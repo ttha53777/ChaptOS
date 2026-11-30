@@ -133,6 +133,10 @@ html[data-theme="dusk"] .fls-grain { mix-blend-mode: screen; filter: invert(1); 
 @keyframes fls-tick { 0%,100% { transform: scaleY(.3); opacity: .35; } 35% { transform: scaleY(1); opacity: 1; } }
 .fls-msg { display: inline-block; transition: opacity .2s, transform .25s var(--fls-spring); }
 .fls-msg.fls-out { opacity: 0; transform: translateY(-5px); }
+/* A reload ("cached") isn't a sign-in: same tile, different line. setMsg()
+   later replaces both spans with plain text. */
+.fls-msg-back, html[data-fls="cached"] .fls-msg-in { display: none; }
+html[data-fls="cached"] .fls-msg-back { display: inline; }
 
 /* ── Phone (under 768px wide) ───────────────────────────────────────────────── */
 @container (max-width: 767px) {

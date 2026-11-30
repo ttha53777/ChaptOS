@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useChapter } from "../../context/ChapterContext";
-import { FLS_BOOT } from "@/lib/first-load-splash";
+import { FLS_BOOT, markSplashSeen } from "@/lib/first-load-splash";
 import { SplashRun } from "./choreography";
 
 /*
@@ -46,6 +46,10 @@ export function FirstLoadSplashDriver({ children }: { children: React.ReactNode 
     // Mount-only: later changes arrive through the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
+
+  // This tab is inside the app now, whether or not the splash played (a client
+  // nav from /join, say), so any later hard load skips it.
+  useEffect(() => { if (orgName) markSplashSeen(); }, [orgName]);
 
   // Beat 2: /api/auth/me resolved, so we know whose chapter this is.
   useEffect(() => {

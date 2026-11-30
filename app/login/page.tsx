@@ -5,7 +5,8 @@ import { APP_NAME } from "@/lib/domains";
 import { BrandMark } from "@/app/components/landing/DoodleSprite";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { forgetSplashSeen } from "@/lib/first-load-splash";
 import { TermsLine } from "@/app/components/TermsLine";
 
 // The login page — deliberately minimal.
@@ -31,6 +32,10 @@ function LoginContent() {
   const [signingIn, setSigningIn] = useState(false);
   const [creating, setCreating]   = useState(false);
   const [error, setError]         = useState<string | null>(null);
+
+  // Signed out or bounced here: the next way into an org is an entrance again,
+  // so the first load splash plays (lib/first-load-splash.ts).
+  useEffect(() => { forgetSplashSeen(); }, []);
 
   async function handleSignIn() {
     setSigningIn(true);

@@ -71,7 +71,7 @@ export function FirstLoadSplash() {
             </div>
             <div className="fls-status">
               <span className="fls-ticks"><i /><i /><i /></span>
-              <span className="fls-msg">Signing you in</span>
+              <span className="fls-msg"><span className="fls-msg-in">Signing you in</span><span className="fls-msg-back">Picking up where you left off</span></span>
             </div>
           </div>
         </div>
