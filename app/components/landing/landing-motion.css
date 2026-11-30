@@ -245,10 +245,26 @@ body:has(.lm){margin:0; background:#FFFCF6; overflow-x:clip}
 
 /* pieces: one box, two faces */
 .lm .pieces{position:absolute; inset:0; z-index:4; pointer-events:none}
-.lm .pc{position:absolute; left:0; top:0; border-radius:10px; overflow:hidden; will-change:transform, width, height}
-.lm .pc-m, .lm .pc-c{position:absolute; inset:0; border-radius:inherit; overflow:hidden}
+/* a piece is a point at its box's centre, moved by transform alone; the note and its dashboard card hang
+   off it as two boxes, each drawn at its own resting size and stretched by transform (see LandingMotion) */
+.lm .pc{position:absolute; left:0; top:0; width:0; height:0; will-change:transform}
+.lm .pc-m, .lm .pc-c{position:absolute; left:0; top:0; transform-origin:0 0}
+.lm .pc-c{overflow:hidden}
+/* a note keeps its rounded paper, edge and shadow; its content is clipped by a plain rectangle inside it, which
+   the compositor does for free (a rounded clip around content scaled apart from it is a mask redrawn per frame) */
+.lm .pc-k{position:absolute; inset:0; overflow:hidden}
+.lm .pc-m{border-radius:10px; box-shadow:0 18px 36px -12px rgba(38,33,27,.28)}
+.lm .pc[data-k="ask"] .pc-m{border-radius:4px}
+/* the card's paper and edge are its ::before, so the box clips its content with a plain rectangle: a rounded
+   clip around content scaled apart from it made the browser redraw the corner mask every frame of a flight
+   (the content's padding keeps it clear of the corners either way) */
+.lm .pc-c::before{content:''; position:absolute; inset:0; border-radius:12px; background:var(--card); border:1.5px solid var(--line)}
+/* only while a piece is in flight do its boxes and their content get layers of their own: at rest they're
+   still, and dropping the layer lets the docked card repaint crisp at its final size */
+.lm .pc.fl .pc-m, .lm .pc.fl .pc-c{will-change:transform, opacity}
+.lm .pc.fl .pc-mi, .lm .pc.fl .pc-ci{will-change:transform}
 .lm .pc-mi, .lm .pc-ci{position:absolute; left:0; top:0; transform-origin:0 0}
-.lm .pc-c{background:var(--card); border:1.5px solid var(--line)}
+
 .lm .pc-ci{padding:10px 12px; display:flex; flex-direction:column; min-width:0}
 /* messy faces */
 .lm .m-note{background:var(--butter); color:var(--note-ink); filter:var(--note-filter)}

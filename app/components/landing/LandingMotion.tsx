@@ -40,7 +40,8 @@ type Scene = { measure?(): void; update(y: number): void; timed?: boolean };
 type Pose = { d: number[]; m: number[] };
 type Piece = {
   el: HTMLElement; k: string; i: number; mi: HTMLElement; ci: HTMLElement; m: HTMLElement; c: HTMLElement; slot: HTMLElement;
-  w0: number; h0: number; pose: Pose; docked: boolean; ox: number; oy: number; w1: number; h1: number; dy: number;
+  w0: number; h0: number; pose: Pose; docked: boolean; ox: number; oy: number; w1: number; h1: number;
+  /** the note at rest: its centre and size on the stage */ cx: number; cy: number; rw: number; rh: number; fl: boolean;
 };
 type OrgView = {
   logo: string; c: string; name: string; meta: string; word: string; nav: [string, string, number?][];
@@ -220,8 +221,11 @@ function mount(): () => void {
     };
     const pcs: Piece[] = $$(".pc", sec).map((el, i) => {
       const k = el.dataset.k!, mi = $(".pc-mi", el), ci = $(".pc-ci", el);
+      // the note's content is clipped by a plain rectangle just inside its rounded paper (see .pc-k). Wrapped
+      // once; a remount finds it wrapped
+      if (!mi.parentElement!.classList.contains("pc-k")) { const kk = document.createElement("div"); kk.className = "pc-k"; mi.before(kk); kk.append(mi); }
       return { el, k, i, mi, ci, m: $(".pc-m", el), c: $(".pc-c", el), slot: $(`.slot[data-k="${k}"]`, df),
-        w0: parseFloat(mi.style.width), h0: parseFloat(mi.style.height), pose: POSE[k], docked: false, ox: 0, oy: 0, w1: 0, h1: 0, dy: 0 };
+        w0: parseFloat(mi.style.width), h0: parseFloat(mi.style.height), pose: POSE[k], docked: false, ox: 0, oy: 0, w1: 0, h1: 0, cx: 0, cy: 0, rw: 0, rh: 0, fl: false };
     });
     // SH is the stage's own height, which follows a phone's browser bar (100dvh) while the rest of the page holds H
     let SH = H, top = 0, len = 1, mob = false, k = 1, dfL = 0, dfT = 0, copyTop = 0, endDy = 0, endS = 1, s0 = 1, wA = 0, wB = 0, lastCycle = 0, wordAt = 0, h1At = 0, seenTo = 0, lastSp = NaN, wasPast = false;
@@ -248,27 +252,39 @@ function mount(): () => void {
           const r = pc.slot.getBoundingClientRect();
           pc.ox = r.left - dr.left; pc.oy = r.top - dr.top; pc.w1 = r.width; pc.h1 = r.height;
           pc.ci.style.width = pc.w1 + "px"; pc.ci.style.height = pc.h1 + "px";
+          pc.c.style.width = pc.w1 + "px"; pc.c.style.height = pc.h1 + "px";
         });
         copy.style.transform = "none";
         api.reswap();
         // a short screen (a phone on its side) shrinks the opening copy so the buttons aren't pinned below the fold
         const ch = copy.offsetHeight; s0 = Math.min(1, (SH - 84) / ch);
         copyTop = Math.max(70, (SH - ch * s0) / 2 - (mob ? 0 : 10)); copy.style.top = copyTop + "px";
-        // on a phone the copy can run into the notes, and a note under a line makes it hard to read: each one
-        // is moved clear of the copy, the upper ones up and the lower ones down (the stage crops them). An
-        // upper one with no room left between the bar and the copy would sit under the logo instead, so it
-        // joins the lower ones. The room counts the note's tilt and its bob, not just its box
-        const cTop = copyTop, cBot = copyTop + ch * s0;
+        // where each note rests. On a phone the copy fills the screen's width, so the notes frame it rather
+        // than sit on it: the two upper ones stand in the margins either side of the eyebrow, between the bar
+        // and the headline (shrunk a little where that gap is short, as it is under Safari's bars), the
+        // top-centre one goes above the copy where there's room and under it where there isn't, and the
+        // lower ones sit clear of the copy's foot (the stage crops them). A box counts the note's tilt and bob
+        const cTop = copyTop, cBot = copyTop + ch * s0, cr = copy.getBoundingClientRect();
         const barB = ($(".sn .nav-in") as HTMLElement | null)?.getBoundingClientRect().bottom ?? 68;
+        const ebR = $(".eyebrow", copy).getBoundingClientRect(), at = (x: number) => W / 2 + (x - cr.left - W / 2) * s0;
+        const ebL = at(ebR.left), ebRt = at(ebR.right), h1T = copyTop + h1.offsetTop * s0;
         pcs.forEach(pc => {
-          const [, Y, R] = pc.pose.m, w0 = pc.w0 * k, h0 = pc.h0 * k, mid = SH / 2 + Y * SH;
-          const half = h0 / 2 + w0 * Math.abs(Math.sin((Math.abs(R) + 1) * Math.PI / 180)) / 2 + 6 + 6;
-          if (!mob) pc.dy = 0;
-          else if (Y >= 0) pc.dy = Math.max(0, cBot - (mid - half));
-          else {
-            const up = Math.min(0, cTop - (mid + half));
-            pc.dy = mid + up - half >= barB - h0 * .2 ? up : cBot + half - mid;
-          }
+          const [X, Y, R] = mob ? pc.pose.m : pc.pose.d, bw = pc.w0 * k, bh = pc.h0 * k;
+          const tall = (w: number, h: number) => h + w * Math.abs(Math.sin((Math.abs(R) + 1) * Math.PI / 180)) + 12;
+          let rk = 1, cx = W / 2 + X * W, cy = SH / 2 + Y * SH;
+          if (mob && Y < 0 && Math.abs(X) > .2) {
+            // the headline's leading is under 1, so its letters rise above the line box: the band stops short of it
+            const t0 = barB - 6, t1 = h1T - 4;
+            rk = Math.min(1, (t1 - t0) / tall(bw, bh));
+            const w = bw * rk;
+            cy = (t0 + t1) / 2;
+            cx = X < 0 ? Math.max(w * .1, Math.min(cx, ebL - 8 - w / 2)) : Math.min(W - w * .1, Math.max(cx, ebRt + 8 + w / 2));
+          } else if (mob && Y < 0) {
+            const half = tall(bw, bh) / 2;
+            cy = cTop - 6 - half >= barB - 6 + half ? Math.min(cy, cTop - 6 - half) : cBot + half;
+          } else if (mob) cy = Math.max(cy, cBot + tall(bw, bh) / 2);
+          pc.cx = cx; pc.cy = cy; pc.rw = bw * rk; pc.rh = bh * rk;
+          pc.m.style.width = pc.rw + "px"; pc.m.style.height = pc.rh + "px";
         });
         const h1H = h1At = h1.offsetHeight, h1Off = h1.offsetTop, bandT = 72, bandH = dfT - 14 - bandT;
         endS = Math.min(mob ? .72 : .58, bandH / h1H);
@@ -299,27 +315,32 @@ function mount(): () => void {
         const rise = (1 - rp) * (SH - dfT + 60);
         df.style.transform = `translate3d(0, ${rise}px, 0)`;
         df.style.opacity = String(clamp(rp * 2.5));
+        /* Docking moves only transforms and opacity, so a phone's compositor carries it and nothing is laid
+           out or repainted per frame. The note (.pc-m) and its dashboard card (.pc-c) are each a box drawn
+           at its own resting size; both are stretched to the size in flight and crossfaded, and the content
+           inside is counter-scaled so it only ever scales evenly (by width, clipped to the height, as the
+           sizing version did). Box shadows, radii and widths no longer change per frame. */
         pcs.forEach(pc => {
-          const [X, Y, R, Z] = mob ? pc.pose.m : pc.pose.d;
-          const t = ease(clamp((p - (.1 + pc.i * .032)) / .4));
-          const w0 = pc.w0 * k, h0 = pc.h0 * k, live = 1 - t;
+          const [, , R, Z] = mob ? pc.pose.m : pc.pose.d;
+          const t = ease(clamp((p - (.1 + pc.i * .032)) / .4)), live = 1 - t;
           const fl = RM ? 0 : Math.sin(now / 1100 + pc.i * 1.7) * 5 * live;
-          const sx = W / 2 + X * W - w0 / 2 + mouse.x * 26 * Z * live;
-          const sy = SH / 2 + Y * SH - h0 / 2 + pc.dy - p * 220 * Z * live + mouse.y * 20 * Z * live + fl;
+          const sx = pc.cx - pc.rw / 2 + mouse.x * 26 * Z * live;
+          const sy = pc.cy - pc.rh / 2 - p * 220 * Z * live + mouse.y * 20 * Z * live + fl;
           const tx = dfL + pc.ox, ty = dfT + rise + pc.oy;
-          const x = lerp(sx, tx, t), yy = lerp(sy, ty, t) - Math.sin(t * Math.PI) * 70;
-          const w = lerp(w0, pc.w1, t), h = lerp(h0, pc.h1, t);
+          const w = lerp(pc.rw, pc.w1, t), h = lerp(pc.rh, pc.h1, t);
+          const x = lerp(sx, tx, t) + w / 2, yy = lerp(sy, ty, t) - Math.sin(t * Math.PI) * 70 + h / 2;
           const rot = lerp(R + (RM ? 0 : Math.sin(now / 1500 + pc.i) * live), 0, t);
-          const st = pc.el.style;
-          st.transform = `translate3d(${x}px, ${yy}px, 0) rotate(${rot}deg)`;
-          st.width = w + "px"; st.height = h + "px";
-          st.borderRadius = lerp(pc.k === "ask" ? 4 : 10, 12, t) + "px";
-          st.boxShadow = `0 ${lerp(18, 0, t)}px ${lerp(36, 0, t)}px -12px rgba(38,33,27,${lerp(.28, 0, t)})`;
+          // the piece is a point at the box's centre; the boxes hang off it
+          pc.el.style.transform = `translate3d(${x}px, ${yy}px, 0) rotate(${rot}deg)`;
           // in flight a note passes under the headline (the copy is 5), never over it, and still over the dashboard (3)
-          st.zIndex = t > 0 && t < 1 ? "4" : "1";
-          pc.mi.style.transform = `scale(${w / pc.w0})`;
+          const fly = t > 0 && t < 1;
+          if (fly !== pc.fl) { pc.fl = fly; pc.el.style.zIndex = fly ? "4" : "1"; pc.el.classList.toggle("fl", fly); }
+          const ms = w / pc.rw, mh = h / pc.rh, cs = w / pc.w1, chh = h / pc.h1;
+          pc.m.style.transform = `translate(${-w / 2}px, ${-h / 2}px) scale(${ms}, ${mh})`;
+          pc.mi.style.transform = `scale(${pc.rw / pc.w0}, ${(pc.rw / pc.w0) * ms / mh})`;
           pc.m.style.opacity = String(1 - clamp(t / .5));
-          pc.ci.style.transform = `scale(${w / pc.w1})`;
+          pc.c.style.transform = `translate(${-w / 2}px, ${-h / 2}px) scale(${cs}, ${chh})`;
+          pc.ci.style.transform = `scale(1, ${cs / chh})`;
           pc.c.style.opacity = String(clamp((t - .42) / .4));
           const d = t >= .999;
           if (d !== pc.docked) { pc.docked = d; pc.slot.style.opacity = d ? "0" : "1"; }
@@ -774,7 +795,7 @@ function mount(): () => void {
       o.fs.forEach((fc, i) => { fc.style.opacity = String(i ? f : 1 - f); fc.style.transform = `scale(${w / o.ws[i] * lift})`; });
     } }, o));
 
-  const askPiece = $('.pc[data-k="ask"]'), askQ = $("#askQ"), Q = askQ.textContent ?? "";
+  const askPiece = $('.pc[data-k="ask"] .pc-c'), askQ = $("#askQ"), Q = askQ.textContent ?? "";
   traveller({
     src: askPiece, dst: askQ,
     // on a phone the bar would sail over the race's headline and copy for a screen and a half
