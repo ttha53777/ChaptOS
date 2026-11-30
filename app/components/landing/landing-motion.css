@@ -145,6 +145,9 @@ body:has(.lm){margin:0; background:#FFFCF6; overflow-x:clip}
 
 /* ── HERO ────────────────────────────────────────────────────────────────── */
 .lm .hero{position:relative; height:300vh}
+/* a phone lets the pin go just after the dashboard has docked and the org types show (p = .82 of the 300vh
+   timeline, see hero.measure): past that it was ~400px of scrolling where nothing moved */
+@media (max-width:759.98px){ .lm .hero{height:264vh} }
 /* dvh: the stage fills the screen whether or not the phone's browser bar is showing (LandingMotion re-fits it) */
 .lm .hero-stage{position:sticky; top:0; height:100vh; height:100dvh; overflow:hidden}
 /* a phone whose dashboard runs past the fold: the stage stops cropping downwards (the section still clips

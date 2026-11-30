@@ -228,17 +228,20 @@ function mount(): () => void {
         w0: parseFloat(mi.style.width), h0: parseFloat(mi.style.height), pose: POSE[k], docked: false, ox: 0, oy: 0, w1: 0, h1: 0, cx: 0, cy: 0, rw: 0, rh: 0, fl: false };
     });
     // SH is the stage's own height, which follows a phone's browser bar (100dvh) while the rest of the page holds H
-    let SH = H, top = 0, len = 1, mob = false, k = 1, dfL = 0, dfT = 0, copyTop = 0, endDy = 0, endS = 1, s0 = 1, wA = 0, wB = 0, lastCycle = 0, wordAt = 0, h1At = 0, seenTo = 0, lastSp = NaN, wasPast = false;
+    let SH = H, top = 0, len = 1, lenP = 1, mob = false, k = 1, dfL = 0, dfT = 0, copyTop = 0, endDy = 0, endS = 1, s0 = 1, wA = 0, wB = 0, lastCycle = 0, wordAt = 0, h1At = 0, seenTo = 0, lastSp = NaN, wasPast = false;
     const api = {
       timed: true,
       reswap() { swap.style.width = "auto"; wA = swA.offsetWidth; wB = swB.offsetWidth; },
       // the scroll position where the headline reads "runs on one page" and the dashboard has docked
-      pageY() { return top + .84 * len; },
+      pageY() { return top + Math.min(.84 * lenP, len); },
       // only a headline that rewrapped moves anything: the copy's fit and the docked size hang off its height
       refit() { if (h1.offsetHeight !== h1At) api.measure(); },
       measure() {
         SH = stage.clientHeight || H;
         top = absTop(sec); len = sec.offsetHeight - SH; mob = W < 760;
+        // the timeline's pace: a phone's shorter pin (264vh) ends at p = .82 of the same 300vh timeline, so
+        // everything moves at the desktop's pace and only the still tail is cut
+        lenP = mob ? len / .82 : len;
         k = W >= 1280 ? .9 : W >= 1000 ? .74 : W >= 760 ? .64 : .5;
         df.style.transform = "none";
         const fw = df.offsetWidth, fh = df.offsetHeight;
@@ -304,7 +307,7 @@ function mount(): () => void {
         const past = y > top + len + SH;
         if (past && wasPast) return;
         wasPast = past;
-        const p = clamp((y - top) / len);
+        const p = clamp((y - top) / lenP);
         const cp = ease(clamp((p - .04) / .44));
         copy.style.transform = `translate3d(0, ${endDy * cp}px, 0) scale(${lerp(s0, endS, cp)})`;
         fades.forEach(f => { const o = 1 - clamp(p / .16); f.style.opacity = String(o); f.style.pointerEvents = o < .5 ? "none" : ""; });
