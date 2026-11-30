@@ -12,14 +12,15 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 .lm{
   --paper:#FFFCF6; --paper-2:#FBF5EA; --paper-3:#F4ECDD; --card:#FFFFFF;
-  --ink:#26211B; --ink-2:#544A3F; --ink-3:#8A7F71;
+  --ink:#26211B; --ink-2:#544A3F; --ink-3:#726759; /* ink-3 was #8A7F71: 3.3–3.8:1 on the papers, now 4.7–5.4 */
   --line:#EBE1CF; --line-2:#DCD0B9;
-  --peach:#FFD5C4;  --peach-soft:#FFEDE5;  --peach-ink:#C9542D;  --peach-bd:#F8D2C2;
+  --peach:#FFD5C4;  --peach-soft:#FFEDE5;  --peach-ink:#B34B28;  --peach-bd:#F8D2C2;
   --sky:#CFE2FF;    --sky-soft:#EAF2FF;    --sky-ink:#2A66C7;    --sky-bd:#CCDFFB;
-  --mint:#C7EFDA;   --mint-soft:#E6F8EF;   --mint-ink:#1B815B;   --mint-bd:#BDE7D2;
-  --butter:#FFE5A0; --butter-soft:#FFF6DC; --butter-ink:#9C6B08; --butter-bd:#F4DFA6;
+  --mint:#C7EFDA;   --mint-soft:#E6F8EF;   --mint-ink:#1A7C57;   --mint-bd:#BDE7D2;
+  --butter:#FFE5A0; --butter-soft:#FFF6DC; --butter-ink:#946608; --butter-bd:#F4DFA6;
   --lilac:#E1D8FF;  --lilac-soft:#F1EDFF;  --lilac-ink:#6244CC;  --lilac-bd:#DCD2FB;
-  --rose:#FFD6E6;   --rose-soft:#FFEDF4;   --rose-ink:#C23C77;   --rose-bd:#F8CEE0;
+  --rose:#FFD6E6;   --rose-soft:#FFEDF4;   --rose-ink:#BD3B74;   --rose-bd:#F8CEE0;
+  /* the peach, mint, butter and rose inks were nudged darker to read at 4.6:1+ on their own -soft fills */
   --teal-ink:#1F8A80;
   --note-ink:#26211B; --note-filter:none; --mark-op:.85;
   --av-ink:rgba(38,33,27,.72);
@@ -161,6 +162,9 @@ body:has(.lm){margin:0; background:#FFFCF6; overflow-x:clip}
   font-family:var(--display); font-weight:700; letter-spacing:-.034em; word-spacing:.04em; line-height:.96;
   font-size:min(clamp(2.9rem, 1rem + 6.6vw, 7rem), (100vw - 32px) / 8.2); font-variation-settings:"opsz" 96;
 }
+/* phones: a touch bigger. The width cap is what sets it here (the widest line is "Your fraternity runs"),
+   so the room comes from 6px of the gutter each side and slightly tighter tracking, not a smaller divisor alone */
+@media (max-width:759.98px){ .lm .h1{margin-inline:-6px; letter-spacing:-.04em; font-size:calc((100vw - 20px) / 8.02)} }
 .lm .oword{display:inline-grid; vertical-align:baseline; text-align:left; transition:width .55s var(--ease-spring)}
 .lm .oword > .ow{grid-area:1/1; justify-self:start; white-space:nowrap; transition:opacity .32s var(--ease-out), filter .32s var(--ease-out), transform .5s var(--ease-spring)}
 .lm .oword > .ow.in{opacity:0; filter:blur(8px); transform:translateY(.35em)}
@@ -505,8 +509,8 @@ body:has(.lm){margin:0; background:#FFFCF6; overflow-x:clip}
 .lm .board-h{display:flex; align-items:center; justify-content:space-between; padding-bottom:12px; border-bottom:1.5px solid rgba(38,33,27,.22)}
 .lm .board .pill{background:rgba(255,255,255,.55); color:#9A3F1E; border-color:rgba(38,33,27,.14)}
 .lm .board .seat{border-bottom-color:rgba(38,33,27,.2)}
-.lm .board .seat .role{color:rgba(38,33,27,.62)}
-.lm .board .seat .new{color:#B4471F}
+.lm .board .seat .role{color:rgba(38,33,27,.72)} /* .62 read at 4.2:1 on the butter note */
+.lm .board .seat .new{color:#9A3F1E} /* the pill's ink; #B4471F was 4.4:1 */
 .lm .board .av{border-color:#FFE5A0}
 .lm .board .to.role{background:#E1D8FF; color:#4F33B3; border-color:transparent}
 .lm .board .board-f{color:rgba(38,33,27,.75)}
@@ -660,6 +664,19 @@ body:has(.lm){margin:0; background:#FFFCF6; overflow-x:clip}
 }
 @media (max-width:760px){
   .lm .hero-copy .eyebrow, .lm .cta-2, .lm .cta-note{text-shadow:0 0 6px var(--paper), 0 0 2px var(--paper), 0 0 12px var(--paper)}
+}
+
+/* phones: nothing a reader is meant to read drops below ~11.5px. The chat's names and times, the day
+   divider, the handoff's units and "new" tags and the card headers were 9–10.5px on a 390px screen */
+@media (max-width:760px){
+  .lm .bub b, .lm .feed .day, .lm .wr-h, .lm .bd .k, .lm .act .pg, .lm .seat .new, .lm .stay .n small{font-size:.72rem}
+  .lm .pv-org small{font-size:.66rem}
+}
+
+/* touch: reveals and swaps move without the blur. Every split word is its own filtered box, and a
+   phone re-rasters each one per frame of the transition; opacity and the lift alone stay on the GPU */
+@media (pointer:coarse){
+  .lm [data-split] .sw > span, .lm [data-rv], .lm .oword > .ow.in, .lm .oword > .ow.out, .lm .osw, .lm .pv-row .lb.out{filter:none}
 }
 
 @media (prefers-reduced-motion: reduce){

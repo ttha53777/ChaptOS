@@ -35,11 +35,12 @@ export function LandingMotion() {
   return null;
 }
 
-type Scene = { measure?(): void; update(y: number): void };
+// timed: it moves on the clock as well as the scroll, so it runs on frames where the page stood still
+type Scene = { measure?(): void; update(y: number): void; timed?: boolean };
 type Pose = { d: number[]; m: number[] };
 type Piece = {
   el: HTMLElement; k: string; i: number; mi: HTMLElement; ci: HTMLElement; m: HTMLElement; c: HTMLElement; slot: HTMLElement;
-  w0: number; h0: number; pose: Pose; docked: boolean; ox: number; oy: number; w1: number; h1: number;
+  w0: number; h0: number; pose: Pose; docked: boolean; ox: number; oy: number; w1: number; h1: number; dy: number;
 };
 type OrgView = {
   logo: string; c: string; name: string; meta: string; word: string; nav: [string, string, number?][];
@@ -220,11 +221,12 @@ function mount(): () => void {
     const pcs: Piece[] = $$(".pc", sec).map((el, i) => {
       const k = el.dataset.k!, mi = $(".pc-mi", el), ci = $(".pc-ci", el);
       return { el, k, i, mi, ci, m: $(".pc-m", el), c: $(".pc-c", el), slot: $(`.slot[data-k="${k}"]`, df),
-        w0: parseFloat(mi.style.width), h0: parseFloat(mi.style.height), pose: POSE[k], docked: false, ox: 0, oy: 0, w1: 0, h1: 0 };
+        w0: parseFloat(mi.style.width), h0: parseFloat(mi.style.height), pose: POSE[k], docked: false, ox: 0, oy: 0, w1: 0, h1: 0, dy: 0 };
     });
     // SH is the stage's own height, which follows a phone's browser bar (100dvh) while the rest of the page holds H
-    let SH = H, top = 0, len = 1, mob = false, k = 1, dfL = 0, dfT = 0, copyTop = 0, endDy = 0, endS = 1, s0 = 1, low = 0, wA = 0, wB = 0, lastCycle = 0, wordAt = 0, h1At = 0, seenTo = 0;
+    let SH = H, top = 0, len = 1, mob = false, k = 1, dfL = 0, dfT = 0, copyTop = 0, endDy = 0, endS = 1, s0 = 1, wA = 0, wB = 0, lastCycle = 0, wordAt = 0, h1At = 0, seenTo = 0, lastSp = NaN, wasPast = false;
     const api = {
+      timed: true,
       reswap() { swap.style.width = "auto"; wA = swA.offsetWidth; wB = swB.offsetWidth; },
       // the scroll position where the headline reads "runs on one page" and the dashboard has docked
       pageY() { return top + .84 * len; },
@@ -252,21 +254,47 @@ function mount(): () => void {
         // a short screen (a phone on its side) shrinks the opening copy so the buttons aren't pinned below the fold
         const ch = copy.offsetHeight; s0 = Math.min(1, (SH - 84) / ch);
         copyTop = Math.max(70, (SH - ch * s0) / 2 - (mob ? 0 : 10)); copy.style.top = copyTop + "px";
-        // on a short phone the copy runs into the lower notes; drop them below it (the stage crops them)
-        low = mob ? Math.max(0, copyTop + ch * s0 - SH * .84) : 0;
+        // on a phone the copy can run into the notes, and a note under a line makes it hard to read: each one
+        // is moved clear of the copy, the upper ones up and the lower ones down (the stage crops them). An
+        // upper one with no room left between the bar and the copy would sit under the logo instead, so it
+        // joins the lower ones. The room counts the note's tilt and its bob, not just its box
+        const cTop = copyTop, cBot = copyTop + ch * s0;
+        const barB = ($(".sn .nav-in") as HTMLElement | null)?.getBoundingClientRect().bottom ?? 68;
+        pcs.forEach(pc => {
+          const [, Y, R] = pc.pose.m, w0 = pc.w0 * k, h0 = pc.h0 * k, mid = SH / 2 + Y * SH;
+          const half = h0 / 2 + w0 * Math.abs(Math.sin((Math.abs(R) + 1) * Math.PI / 180)) / 2 + 6 + 6;
+          if (!mob) pc.dy = 0;
+          else if (Y >= 0) pc.dy = Math.max(0, cBot - (mid - half));
+          else {
+            const up = Math.min(0, cTop - (mid + half));
+            pc.dy = mid + up - half >= barB - h0 * .2 ? up : cBot + half - mid;
+          }
+        });
         const h1H = h1At = h1.offsetHeight, h1Off = h1.offsetTop, bandT = 72, bandH = dfT - 14 - bandT;
         endS = Math.min(mob ? .72 : .58, bandH / h1H);
         endDy = bandT + (bandH - h1H * endS) / 2 - copyTop - h1Off * endS;
+        // measuring cleared the transforms and the swap's width: the next frame writes them all back
+        lastSp = NaN; wasPast = false;
       },
       update(y: number) {
+        // the stage has scrolled off the top: once its last pose is written there's nothing left to move
+        const past = y > top + len + SH;
+        if (past && wasPast) return;
+        wasPast = past;
         const p = clamp((y - top) / len);
         const cp = ease(clamp((p - .04) / .44));
         copy.style.transform = `translate3d(0, ${endDy * cp}px, 0) scale(${lerp(s0, endS, cp)})`;
         fades.forEach(f => { const o = 1 - clamp(p / .16); f.style.opacity = String(o); f.style.pointerEvents = o < .5 ? "none" : ""; });
         const sp = smooth(clamp((p - .44) / .16));
-        swap.style.width = lerp(wA, wB, sp) + "px";
-        swA.style.cssText = `opacity:${1 - sp}; transform:translateY(${-sp * .5}em); filter:blur(${sp * 8}px)`;
-        swB.style.cssText = `opacity:${sp}; transform:translateY(${(1 - sp) * .5}em); filter:blur(${(1 - sp) * 8}px); --mx:${clamp((p - .54) / .1)}`;
+        const mx = clamp((p - .54) / .1);
+        // cssText re-styles the words even when nothing changed, so it's only written when the swap moves.
+        // A phone swaps them without the blur: a filter re-rastered every frame is what it drops frames on
+        if (sp + mx !== lastSp) {
+          lastSp = sp + mx;
+          swap.style.width = lerp(wA, wB, sp) + "px";
+          swA.style.cssText = `opacity:${1 - sp}; transform:translateY(${-sp * .5}em)${TOUCH ? "" : `; filter:blur(${sp * 8}px)`}`;
+          swB.style.cssText = `opacity:${sp}; transform:translateY(${(1 - sp) * .5}em)${TOUCH ? "" : `; filter:blur(${(1 - sp) * 8}px)`}; --mx:${mx}`;
+        }
         const rp = eo(clamp((p - .1) / .42));
         const rise = (1 - rp) * (SH - dfT + 60);
         df.style.transform = `translate3d(0, ${rise}px, 0)`;
@@ -277,7 +305,7 @@ function mount(): () => void {
           const w0 = pc.w0 * k, h0 = pc.h0 * k, live = 1 - t;
           const fl = RM ? 0 : Math.sin(now / 1100 + pc.i * 1.7) * 5 * live;
           const sx = W / 2 + X * W - w0 / 2 + mouse.x * 26 * Z * live;
-          const sy = SH / 2 + Y * SH - h0 / 2 + (Y > .3 ? low : 0) - p * 220 * Z * live + mouse.y * 20 * Z * live + fl;
+          const sy = SH / 2 + Y * SH - h0 / 2 + pc.dy - p * 220 * Z * live + mouse.y * 20 * Z * live + fl;
           const tx = dfL + pc.ox, ty = dfT + rise + pc.oy;
           const x = lerp(sx, tx, t), yy = lerp(sy, ty, t) - Math.sin(t * Math.PI) * 70;
           const w = lerp(w0, pc.w1, t), h = lerp(h0, pc.h1, t);
@@ -339,6 +367,9 @@ function mount(): () => void {
     // where it sits on the way in, before the pin catches it
     race.pre = el => runTop + off(el);
     const tog = (el: Element, c: string, v: boolean) => el.classList.toggle(c, v);
+    // text is only written when it changes: a rewrite, even to the same words, re-laid out and
+    // repainted both lanes on every frame, wherever on the page the reader was
+    const text = (el: HTMLElement, v: string) => { if (el.textContent !== v) el.textContent = v; };
     // each footer holds the room of its longest line from the start: one that grew mid-scroll
     // pushed the page down under the reader's thumb and set off a re-measure of everything
     const reserve = (el: HTMLElement, all: string[]) => {
@@ -368,14 +399,14 @@ function mount(): () => void {
         const [s, f] = win.map(([a, b]) => RM ? END : clamp((y - a) / (b - a)) * END);
         // the group chat
         msgs.forEach((m, i) => tog(m, "on", s >= SLOW[i]));
-        tS.textContent = fmt(clamp(s / 6100) * 1381);
+        text(tS, fmt(clamp(s / 6100) * 1381));
         const ss = s >= 6400 ? 1 : 0; if (ss !== sStage) { sStage = ss; fS.innerHTML = FOOT_S[ss]; }
         // Ask Chapt: the answer, then the follow-up, approved by a person
-        tF.textContent = (f < 2700 ? clamp(f / 2600) * 3.2 : 3.2 + clamp((f - 3300) / 1500) * 2.4).toFixed(1) + " s";
+        text(tF, (f < 2700 ? clamp(f / 2600) * 3.2 : 3.2 + clamp((f - 3300) / 1500) * 2.4).toFixed(1) + " s");
         steps.forEach((st, i) => { tog(st, "on", f >= 200 + i * 650); tog(st, "done", f >= 700 + i * 650); });
         tog(verdict, "on", f >= 2650); tog(turn2, "on", f >= 3300);
         tog(step2, "on", f >= 3700); tog(step2, "done", f >= 4200); tog(writ, "on", f >= 4200);
-        tog(ok, "press", f >= 4950 && f < 5150); tog(writ, "ok", f >= 5150); ok.textContent = f >= 5150 ? "Done" : "Approve";
+        tog(ok, "press", f >= 4950 && f < 5150); tog(writ, "ok", f >= 5150); text(ok, f >= 5150 ? "Done" : "Approve");
         const fs = f >= 5500 ? 2 : f >= 2650 ? 1 : 0; if (fs !== fStage) { fStage = fs; fF.innerHTML = FOOT_F[fs]; }
       }
     };
@@ -813,9 +844,9 @@ function mount(): () => void {
      e: 0 as an element's top meets the bottom of the screen, 1 a screen later.
      c: where its middle sits against the screen's middle (0 centred, ±1 a screen away).
      Only translate / rotate / scale are touched, so the reveal transitions keep theirs. */
-  type Fx = { el: HTMLElement; fn: (el: HTMLElement, e: number, c: number, i: number) => void; i: number; t: number; h: number };
+  type Fx = { el: HTMLElement; fn: (el: HTMLElement, e: number, c: number, i: number) => void; i: number; t: number; h: number; e: number; c: number };
   const FX: Fx[] = [];
-  const fx = (sel: string, fn: Fx["fn"]) => $$(sel).forEach((el, i) => FX.push({ el, fn, i, t: 0, h: 0 }));
+  const fx = (sel: string, fn: Fx["fn"]) => $$(sel).forEach((el, i) => FX.push({ el, fn, i, t: 0, h: 0, e: NaN, c: NaN }));
   // headings sit a little further back than the page
   fx(".hd, .walk-head, .priv-in > div:first-child", (el, e, c) => { el.style.translate = `0 ${c * -45}px`; });
   // the two lanes swing in from either side and settle as one
@@ -831,13 +862,18 @@ function mount(): () => void {
   fx("#faqList .qa", (el, e, c, i) => { const k = 1 - eo(clamp((e - i * .05) / .55)); el.style.translate = `0 ${k * 50}px`; el.style.opacity = String(1 - k); });
   fx("#closeH", (el, e) => { el.style.scale = String(lerp(.9, 1, eo(clamp(e / .9)))); });
   scenes.push({
-    measure() { FX.forEach(f => { f.t = docTop(f.el); f.h = f.el.offsetHeight; }); },
+    measure() { FX.forEach(f => { f.t = docTop(f.el); f.h = f.el.offsetHeight; f.e = f.c = NaN; }); },
     update(y: number) {
       if (RM) return;
       FX.forEach(f => {
         const e = (y + H - f.t) / H, c = (f.t + f.h / 2 - y - H / 2) / H;
         if (e < -.25 || c < -1.8) return; // well off screen: leave it where it was
-        f.fn(f.el, clamp(e), c, f.i);
+        // on touch the drift (c) is left out: moved from script, it trails the finger's momentum scroll and
+        // reads as the page swimming. The settle-in (e) stays, and once settled nothing is written again
+        const ce = clamp(e), cc = TOUCH ? 0 : c;
+        if (ce === f.e && cc === f.c) return;
+        f.e = ce; f.c = cc;
+        f.fn(f.el, ce, cc, f.i);
       });
     }
   });
@@ -855,10 +891,10 @@ function mount(): () => void {
 
   /* ── loop ────────────────────────────────────────────────────────────── */
   const main = $("main", root);
-  let mainH = -1;
+  let mainH = -1, lastY = NaN;
   // on touch, H is the height the page loaded at (browser bar showing) until the width changes:
   // the bar sliding away mid-scroll would otherwise re-place every pinned scene under your thumb
-  function measureAll() { if (!alive) return; if (!TOUCH || innerWidth !== W) H = innerHeight; W = innerWidth; MOB = W < 760; readWash(); scenes.forEach(s => s.measure?.()); mainH = main.offsetHeight; }
+  function measureAll() { if (!alive) return; if (!TOUCH || innerWidth !== W) H = innerHeight; W = innerWidth; MOB = W < 760; readWash(); scenes.forEach(s => s.measure?.()); mainH = main.offsetHeight; lastY = NaN; }
   addEventListener("pointermove", e => { mouse.tx = e.clientX / W * 2 - 1; mouse.ty = e.clientY / H * 2 - 1; }, { passive: true, signal: ac.signal });
   let rt = 0; const remeasure = () => { cancel(rt); rt = later(measureAll, 120); };
   // a height-only resize on touch is the browser bar: only the hero, whose stage tracks it, re-fits
@@ -879,7 +915,9 @@ function mount(): () => void {
     if (Math.abs(tgt - cur) < .1) cur = tgt;
     vel = lerp(vel, cur - prev, .18);
     if (!RM && W > 760) { mouse.x = lerp(mouse.x, mouse.tx, .06); mouse.y = lerp(mouse.y, mouse.ty, .06); }
-    scenes.forEach(s => s.update(cur));
+    // a frame where the page stood still only runs what moves on the clock; the rest would write what's already there
+    const moved = cur !== lastY; lastY = cur;
+    scenes.forEach(s => { if (moved || s.timed) s.update(cur); });
     raf = requestAnimationFrame(frame);
   }
   measureAll();
