@@ -243,8 +243,15 @@ function mount(): () => void {
         df.style.transform = "none";
         const fw = df.offsetWidth, fh = df.offsetHeight;
         dfL = (W - fw) / 2; dfT = Math.min(SH * (mob ? .33 : .3), SH - fh - 74);
+        // a phone's dashboard is taller than what's left under the headline: the headline keeps its band and the
+        // dashboard runs past the fold. The room it runs into is held by the hero's bottom margin, sized off H
+        // (on touch the height the page loaded at), so the browser bar sliding doesn't resize the page mid-scroll
+        if (mob) dfT = Math.max(dfT, Math.min(SH * .33, 200));
         df.style.left = dfL + "px"; df.style.top = dfT + "px";
         ots.style.top = (dfT + fh + 18) + "px";
+        const over = mob ? Math.max(0, Math.round(Math.min(H * .33, 200) + fh + 18 + ots.offsetHeight + 28 - H)) : 0;
+        sec.style.marginBottom = over ? over + "px" : "";
+        stage.classList.toggle("tall", over > 0);
         // the scroll position where the org types under the dashboard leave the top of the screen
         seenTo = top + len + dfT + fh + 18 + ots.offsetHeight;
         const dr = df.getBoundingClientRect();
