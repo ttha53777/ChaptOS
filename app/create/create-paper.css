@@ -832,3 +832,30 @@ html[data-crf-theme="dusk"] .ocp::before{display:none}
 .ocp .tl .kinds{grid-template-columns:minmax(0,1fr); gap:10px}
 .ocp .tl .foot .btn{width:100%}
 }
+
+/* ===== step 6 — the sign-in ticket fits the screen ======================
+   Nothing on the ticket shrinks; it changes shape instead. The step centres in
+   the space between the header and the fixed rail (not a fixed top offset + a
+   110px tail), and where there's width the ticket turns landscape: the stub
+   (mark, title) on the left, the perforation running top-to-bottom, the form
+   on the right, so its height is the form's, not stub + form. */
+.ocp .stage[data-step="build"]:has(> .signwrap){display:grid; align-items:center; padding-top:20px; padding-bottom:84px}
+.ocp .stage[data-step="build"] .signwrap{padding-top:0}
+@media (min-width:900px){
+.ocp .ticket{width:min(880px,100%); display:grid; grid-template-columns:minmax(0,5fr) auto minmax(0,6fr)}
+.ocp .tk-top{display:flex; flex-direction:column; justify-content:center; padding:32px 30px}
+.ocp .perf{width:0; height:auto; border-top:0; border-left:2px dashed var(--line-2); margin:18px 0}
+.ocp .perf::before, .ocp .perf::after{left:-12px}
+.ocp .perf::before{top:-31px; clip-path:inset(50% 0 0 0)}
+.ocp .perf::after{top:auto; right:auto; bottom:-31px; clip-path:inset(0 0 50% 0)}
+.ocp .tk-b{align-content:center; padding:26px 30px}
+}
+/* Phones: the mark sits beside the kicker and title instead of above them. */
+@media (max-width:640px){
+.ocp .stage[data-step="build"]:has(> .signwrap){padding-top:14px; padding-bottom:76px}
+.ocp .tk-top{display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-areas:"kick kick" "mark title" "sub sub"; column-gap:14px; align-items:center; text-align:left; padding-top:22px; padding-bottom:18px}
+.ocp .tk-top .mark{grid-area:mark; margin:0}
+.ocp .tk-top .ch-k{grid-area:kick; justify-content:flex-start; margin:0 0 12px}
+.ocp .tk-top h2{grid-area:title; margin-top:0}
+.ocp .tk-top p{grid-area:sub}
+}
