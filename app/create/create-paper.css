@@ -859,3 +859,7 @@ html[data-crf-theme="dusk"] .ocp::before{display:none}
 .ocp .tk-top h2{grid-area:title; margin-top:0}
 .ocp .tk-top p{grid-area:sub}
 }
+
+/* While the org is being built there's nothing to navigate to — the header
+   (wordmark, paper switch) steps aside and the build has the page. */
+.ocp .shell:has(.bld) .top{display:none}
