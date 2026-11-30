@@ -315,7 +315,8 @@ function mount(): () => void {
           st.width = w + "px"; st.height = h + "px";
           st.borderRadius = lerp(pc.k === "ask" ? 4 : 10, 12, t) + "px";
           st.boxShadow = `0 ${lerp(18, 0, t)}px ${lerp(36, 0, t)}px -12px rgba(38,33,27,${lerp(.28, 0, t)})`;
-          st.zIndex = t > 0 && t < 1 ? "5" : "1";
+          // in flight a note passes under the headline (the copy is 5), never over it, and still over the dashboard (3)
+          st.zIndex = t > 0 && t < 1 ? "4" : "1";
           pc.mi.style.transform = `scale(${w / pc.w0})`;
           pc.m.style.opacity = String(1 - clamp(t / .5));
           pc.ci.style.transform = `scale(${w / pc.w1})`;

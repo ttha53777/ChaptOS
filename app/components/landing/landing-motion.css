@@ -166,6 +166,9 @@ body:has(.lm){margin:0; background:#FFFCF6; overflow-x:clip}
    so the room comes from 6px of the gutter each side and slightly tighter tracking, not a smaller divisor alone */
 @media (max-width:759.98px){ .lm .h1{margin-inline:-6px; letter-spacing:-.04em; font-size:calc((100vw - 20px) / 8.02)} }
 .lm .oword{display:inline-grid; vertical-align:baseline; text-align:left; transition:width .55s var(--ease-spring)}
+/* the gap eases to the new word's width, so mid-roll a longer word (coming in or going out) would run into
+   "runs": it's clipped to the slot sideways only, leaving room above and below for the words to rise and fall */
+.lm .oword{clip-path:inset(-.6em -.08em)}
 .lm .oword > .ow{grid-area:1/1; justify-self:start; white-space:nowrap; transition:opacity .32s var(--ease-out), filter .32s var(--ease-out), transform .5s var(--ease-spring)}
 .lm .oword > .ow.in{opacity:0; filter:blur(8px); transform:translateY(.35em)}
 .lm .oword > .ow.out{opacity:0; filter:blur(8px); transform:translateY(-.35em)}
@@ -355,6 +358,8 @@ body:has(.lm){margin:0; background:#FFFCF6; overflow-x:clip}
 .lm .wr-h{display:flex; justify-content:space-between; font-family:var(--mono); font-size:.66rem; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); padding-bottom:7px; border-bottom:1.5px dashed var(--line-2)}
 .lm .wr{display:flex; align-items:center; gap:9px; padding:8px 0; border-bottom:1px solid var(--line); font-size:.84rem}
 .lm .wr .t{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+/* a narrow phone wraps an answer's line rather than cutting it off ("Sign the trip …") */
+@media (max-width:420px){ .lm .ai .t, .lm .wr .t{white-space:normal; text-overflow:clip; line-height:1.25} }
 .lm .wr .mono{font-size:.76rem; color:var(--ink-2)}
 .lm .wr .pill{width:72px; justify-content:center}
 .lm .wr-f{display:flex; align-items:center; gap:10px; padding-top:9px; font-size:.76rem; color:var(--ink-3)}
