@@ -28,6 +28,7 @@ import { APP_THEME_BOOT } from "@/lib/theme";
 import { landingFontClass } from "./components/landing/fonts";
 import { PaperSprite } from "./components/paper/PaperIcon";
 import { SIDEBAR_RAIL_BOOT } from "@/lib/sidebar-rail";
+import { SiteAnalytics } from "./components/SiteAnalytics";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -91,7 +92,7 @@ export default function RootLayout({
       {/* Blocking, before any paint: stamps data-theme so ivory never flashes
           dusk, and data-sb so a collapsed sidebar never flashes open. */}
       <head><script dangerouslySetInnerHTML={{ __html: APP_THEME_BOOT + SIDEBAR_RAIL_BOOT }} /></head>
-      <body suppressHydrationWarning className="min-h-full flex flex-col"><PaperSprite /><ToastProvider><ChapterProvider><LiveCheckInGate>{children}</LiveCheckInGate><SemesterGate /><TermsGate /><ChatWidgetGate /></ChapterProvider></ToastProvider></body>
+      <body suppressHydrationWarning className="min-h-full flex flex-col"><PaperSprite /><ToastProvider><ChapterProvider><LiveCheckInGate>{children}</LiveCheckInGate><SemesterGate /><TermsGate /><ChatWidgetGate /></ChapterProvider></ToastProvider><SiteAnalytics /></body>
     </html>
   );
 }

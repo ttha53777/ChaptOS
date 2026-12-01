@@ -181,8 +181,11 @@ destination**) · `InstagramTask` · `ChapterAnnouncement` · `PartyEvent` (`the
 | Rate-limit buckets | Brother id, or **client IP** for pre-auth routes | In-memory only, per instance, evaporates on cold start ([rate-limit.ts](lib/rate-limit.ts)) |
 | Interview fallback beacon | Pre-auth. **Reason codes and counters only** — why the `/create` interview dropped from the AI concierge to the scripted path (`reason`, `stage`, `turn`, `elapsedMs`) plus a random per-page-load `sessionId`. **No typed answers, no org name, no transcript, no IP, no user** — the Zod schema drops unknown keys, so nothing else can ride along ([event/route.ts](app/api/ai/interview/event/route.ts)) | Server logs only; no database row. Per Vercel/Sentry retention |
 
-**No product analytics exist.** No Google Analytics, no PostHog, Mixpanel, Segment, Plausible, or
-Vercel Analytics — verified by grep across `app/` and `lib/`. **No advertising or tracking pixels. No
+**Only anonymous page-view counts (added 2026-11-29).** Vercel Web Analytics, mounted in
+`app/layout.tsx` via [SiteAnalytics.tsx](app/components/SiteAnalytics.tsx): cookieless, with no
+cross-site or cross-day identifier. `beforeSend` drops query strings and hashes and collapses
+`/org/<slug>`, `/join/<token>` and `/fundraisers/<id>` to their route patterns, so no org identity or
+invite token reaches Vercel. No Google Analytics, PostHog, Mixpanel, Segment or Plausible. **No advertising or tracking pixels. No
 data sold or shared for cross-context behavioral advertising** (that exact CCPA phrasing matters: it
 lets you state you have no §1798.120 opt-out obligation). This is your strongest privacy claim.
 

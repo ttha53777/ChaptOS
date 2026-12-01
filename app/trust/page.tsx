@@ -155,8 +155,9 @@ export default function TrustPage() {
                 </span>
                 <h4>Nothing is sold or tracked</h4>
                 <p>
-                  No advertising, no data sales, and we don&apos;t use analytics or tracking
-                  tools in the product.
+                  No advertising, no data sales, and no tracking. We count page views
+                  anonymously, without cookies, and never record which organization
+                  you&apos;re in.
                 </p>
               </div>
               <div className="tldr">
@@ -270,9 +271,14 @@ export default function TrustPage() {
                   here.
                 </li>
                 <li>
-                  <strong>We don&apos;t use analytics or tracking tools.</strong>{" "}No Google Analytics, no
-                  PostHog, Mixpanel, Segment, Plausible or Vercel Analytics. No advertising
-                  pixels, no session recorders, no fingerprinting, no third-party cookies.
+                  <strong>We count visits, not people.</strong>{" "}We use Vercel Web Analytics to see how
+                  many people visit and which pages they open. It sets no cookies and
+                  doesn&apos;t follow you across sites or across days. Before a page view is
+                  sent we strip the organization name, invite links and anything after the
+                  &quot;?&quot; from the address, so it reads &quot;someone opened
+                  Treasury&quot;, never which chapter. No Google Analytics, PostHog or
+                  Mixpanel, no advertising pixels, no session recorders, no fingerprinting,
+                  no third-party cookies.
                 </li>
                 <li>
                   <strong>We don&apos;t collect payment details.</strong>{" "}Nothing in the

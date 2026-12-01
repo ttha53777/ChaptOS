@@ -39,6 +39,7 @@
     "@sentry/nextjs": "^10.69.0",
     "@supabase/ssr": "^0.10.3",
     "@supabase/supabase-js": "^2.105.4",
+    "@vercel/analytics": "^2.0.1",
     "ical-generator": "^10.2.0",
     "mammoth": "^1.13.0",
     "marked": "^15.0.12",
