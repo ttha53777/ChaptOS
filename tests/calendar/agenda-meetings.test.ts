@@ -18,7 +18,7 @@ import { ValidationError } from "@/lib/errors";
 import type { RequestContext } from "@/lib/context";
 
 const { complete } = vi.hoisted(() => ({ complete: vi.fn() }));
-vi.mock("@/lib/ai", () => ({ getOpenAI: () => ({ chat: { completions: { create: complete } } }), CHAT_MODEL: "test", MAX_COMPLETION_TOKENS: 100 }));
+vi.mock("@/lib/ai", () => ({ getOpenAI: () => ({ chat: { completions: { create: complete } } }), CHAT_MODEL: "test", LIGHT_MODEL: "test", MAX_COMPLETION_TOKENS: 100 }));
 
 beforeEach(async () => { await resetDb(); complete.mockReset(); });
 afterAll(async () => { await testPrisma.$disconnect(); });

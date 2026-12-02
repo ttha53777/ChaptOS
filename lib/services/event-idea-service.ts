@@ -21,7 +21,7 @@
 
 import type { RequestContext } from "@/lib/context";
 import { ValidationError } from "@/lib/errors";
-import { getOpenAI, CHAT_MODEL } from "@/lib/ai";
+import { getOpenAI, LIGHT_MODEL } from "@/lib/ai";
 import { runProposal, type Proposal } from "@/lib/ai-tools";
 import { logError } from "@/lib/observability";
 import type { EventIdeaInput } from "@/lib/validation/ai";
@@ -135,7 +135,7 @@ async function explainIdea(input: EventIdeaInput, orgId: number): Promise<string
       input.question ? `The officer had asked: ${input.question}` : "",
     ].filter(Boolean).join("\n");
     const completion = await openai.chat.completions.create({
-      model: CHAT_MODEL,
+      model: LIGHT_MODEL,
       // Three short paragraphs, plus gpt-5.x reasoning headroom on the same cap.
       max_completion_tokens: 900,
       // Explaining a familiar kind of event is recall, not deduction — effort

@@ -1,7 +1,7 @@
 import type { RequestContext } from "@/lib/context";
 import { Prisma } from "@/app/generated/prisma/client";
 import { DomainError, ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { getOpenAI, CHAT_MODEL, MAX_COMPLETION_TOKENS } from "@/lib/ai";
+import { getOpenAI, LIGHT_MODEL, MAX_COMPLETION_TOKENS } from "@/lib/ai";
 import { logError } from "@/lib/observability";
 import {
   MEETING_SUMMARY_SCHEMA, buildMeetingSummary, meetingSummaryMarkdown, meetingSummaryData,
@@ -36,7 +36,7 @@ export async function summarizeMeeting(ctx: RequestContext, id: number) {
     let raw: RawMeetingSummary;
     try {
       const completion = await openai.chat.completions.create({
-        model: CHAT_MODEL,
+        model: LIGHT_MODEL,
         max_completion_tokens: MAX_COMPLETION_TOKENS,
         // reasoning_effort rules out a custom temperature on this model.
         reasoning_effort: "none",

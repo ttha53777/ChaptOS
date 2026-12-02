@@ -12,6 +12,13 @@ import { logError } from "@/lib/observability";
 // MAX_COMPLETION_TOKENS below so a model swap stays a one-place change.
 const MODEL = "gpt-5.2";
 
+// Short, single-turn calls (digest narration, the /create interview, meeting
+// summaries, event ideas) run on the mini model: no tool loop, small output
+// caps, reasoning_effort "none". Ask Chapt and recommendSetup stay on MODEL —
+// multi-round tool selection and whole-org setup picks are where a smaller
+// model's judgment shows.
+export const LIGHT_MODEL = "gpt-5.4-mini";
+
 let client: OpenAI | null = null;
 function getClient(): OpenAI | null {
   const key = process.env.OPENAI_API_KEY;
@@ -62,11 +69,13 @@ export const MAX_COMPLETION_TOKENS = 2000;
  * `stream:true`, so we sat on "low" — but that combo was re-probed live
  * (2026-06-14) against the real API and now succeeds, emitting the right
  * first-turn tool call. Switched to "none" for the fastest time-to-first-token
- * on tool-selection turns; fall back to "low" if eval tool-selection regresses.
+ * on tool-selection turns. Moved back to "low" 2026-11-26: with no reasoning the
+ * model pattern-matched instead of thinking (multi-step, "why" and comparison
+ * questions felt dumb); the extra latency is the price of judgment.
  * NOTE: setting any reasoning_effort makes gpt-5.2 reject a non-default
  * temperature, so there's no temperature here — terseness comes from the prompt.
  */
-export const CHAT_REASONING_EFFORT: OpenAI.ReasoningEffort = "none";
+export const CHAT_REASONING_EFFORT: OpenAI.ReasoningEffort = "low";
 
 /**
  * Generate a short natural-language narration from a system prompt + user content.
@@ -78,7 +87,7 @@ export async function narrate(system: string, user: string): Promise<string | nu
   if (!openai) return null;
   try {
     const completion = await openai.chat.completions.create({
-      model: MODEL,
+      model: LIGHT_MODEL,
       // one short sentence of output, plus reasoning headroom (gpt-5.x counts
       // reasoning tokens against this cap). max_completion_tokens replaces the
       // legacy max_tokens, which gpt-5.x rejects.
@@ -200,7 +209,7 @@ export async function interpretInterview(
   if (!openai) return null;
   try {
     const completion = await openai.chat.completions.create({
-      model: MODEL,
+      model: LIGHT_MODEL,
       // Structured picks + a one-liner reply; reasoning tokens count too.
       max_completion_tokens: 700,
       reasoning_effort: "none",

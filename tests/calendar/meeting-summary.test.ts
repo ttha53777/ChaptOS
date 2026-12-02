@@ -7,7 +7,7 @@ import { testPrisma, resetDb } from "../setup/prisma";
 import { createOrg, createBrother, createCalendarEvent } from "../setup/factories";
 
 const { complete } = vi.hoisted(() => ({ complete: vi.fn() }));
-vi.mock("@/lib/ai", () => ({ getOpenAI: () => ({ chat: { completions: { create: complete } } }), CHAT_MODEL: "test", MAX_COMPLETION_TOKENS: 100 }));
+vi.mock("@/lib/ai", () => ({ getOpenAI: () => ({ chat: { completions: { create: complete } } }), CHAT_MODEL: "test", LIGHT_MODEL: "test", MAX_COMPLETION_TOKENS: 100 }));
 beforeEach(async () => { await resetDb(); complete.mockReset(); });
 const reply = (gist: string, actions: { text: string; owner: string | null; due: string | null }[] = [], decisions: string[] = []) =>
   ({ choices: [{ message: { content: JSON.stringify({ gist, decisions, actions }) } }] });
