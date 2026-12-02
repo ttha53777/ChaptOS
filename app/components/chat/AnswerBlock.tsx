@@ -13,6 +13,8 @@ import { ShapeBlock, isKnownShape } from "./shapes";
 import { PlanBlock, isPlanRows } from "./shapes/Plan";
 import { DrawerBlock, isDrawerRows } from "./shapes/Drawers";
 import { CitationChips } from "./CitationChips";
+import { GuideLink } from "./GuideLink";
+import type { ChatGuide } from "@/lib/api-types";
 import { answerTone } from "./tone";
 import { AREA_TILE, AreaGlyph } from "./area-glyphs";
 import { initialsOf, rowAction, type AnswerCitation, type AnswerData, type AnswerRow, type AskBack, type AskBackQuestion, type LedgerStep } from "./types";
@@ -326,7 +328,7 @@ export function DraftVerdict({ text }: { text: string }) {
   );
 }
 
-export function AnswerBlock({ answer, steps, selectedRow, feedback, settleVerdict, onAsk, onPeek, onNav, onIdea, onFeedback, onCite }: {
+export function AnswerBlock({ answer, steps, selectedRow, feedback, settleVerdict, onAsk, onPeek, onNav, onIdea, onFeedback, onCite, guide }: {
   answer: AnswerData;
   /** The verdict was already shown as the draft: don't animate it in again. */
   settleVerdict?: boolean;
@@ -341,6 +343,8 @@ export function AnswerBlock({ answer, steps, selectedRow, feedback, settleVerdic
   onFeedback: (v: "up" | "down") => void;
   /** Open the passage behind a citation chip. */
   onCite: (c: AnswerCitation) => void;
+  /** The help article behind a how-to, linked above the footing. */
+  guide?: ChatGuide;
 }) {
   // A cited row carries its file passages on a line of their own beneath it —
   // a sibling, because the row itself is a button. Uncited rows render exactly
@@ -386,6 +390,7 @@ export function AnswerBlock({ answer, steps, selectedRow, feedback, settleVerdic
       {/* The footing: where it came from, was it useful, what to ask next —
           the same strip under every answer, whatever its body. */}
       <div className="in in-4 foot">
+        {guide && <GuideLink guide={guide} />}
         <div className="footing">
           {/* The working line's chips already name what was read; the
               server's list earns its row only when it adds to them (a file

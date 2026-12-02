@@ -40,6 +40,8 @@ import { ANSWER_TONES, isAnswerTone } from "@/lib/ai-tone";
 import type { AnswerTone } from "@/lib/api-types/chat";
 import { offeredShapeTypes, formsEnabled, kitEnabled, TALLY_METRICS, RANK_METRICS, ROLL_SPLITS, YESNO_TESTS, FIGURE_METRICS, parseShapeRequest, type ShapeRequest } from "@/lib/ai-shape-request";
 import { PLAYBOOK_KEYS } from "@/lib/ai-howto";
+import { SCREEN_KEYS, isScreenKey, type ScreenKey } from "@/lib/ai-screens";
+import { searchHelp } from "@/lib/ai-help";
 import { noteTerms, noteExcerpts } from "@/lib/ai-text";
 import { FILE_TOOLS, FILE_TOOL_NAMES, FILE_TOOL_UI, runFileTool, withCitations, CITE_TAG_RE } from "@/lib/ai-file-tools";
 import type { AnswerCitation, AnswerRowEvent, AskBackArea, ReasonPanel } from "@/lib/api-types";
@@ -739,6 +741,22 @@ export const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   {
     type: "function",
     function: {
+      name: "search_help",
+      description:
+        "Search the ChaptOS help centre: how the app itself works — where a page or setting lives, what a button or status means, who can do what, step-by-step how-tos, billing and accounts. " +
+        "Use it for product questions, never for the chapter's own records. Returns at most 2 articles, each with its click path (where), who can do it (who), steps and the matching passages.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "The question in the user's words, e.g. 'make someone treasurer', 'what does at risk mean'." },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "get_announcement",
       description: "The chapter announcement currently pinned for all members (title, body, link, who posted it, when).",
       parameters: { type: "object", properties: {} },
@@ -1034,7 +1052,7 @@ export const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
                 value:    { type: "string", description: "Right-aligned figure, e.g. '$250' or '2' or 'Thu'. Omit on advisory rows — `tier` fills this slot." },
                 ask:      { type: "string", description: "Follow-up question to send if the user taps this row." },
                 tier:     { type: "string", enum: ["high", "medium", "later"], description: "ADVISORY ONLY: impact. Rows are ranked, so tiers must never improve further down the list." },
-                screen:   { type: "string", enum: ["dashboard", "roster", "events", "attendance", "tasks", "treasury", "dues", "service", "instagram", "parties", "docs", "settings"], description: "ADVISORY ONLY: which screen this change lives on. Tapping the row navigates there." },
+                screen:   { type: "string", enum: SCREEN_KEYS, description: "ADVISORY ONLY: which screen this change lives on (settings_* = that Settings section). Tapping the row navigates there." },
                 date:     { type: "string", description: "The record's YYYY-MM-DD date, for dated records (events, deadlines). Always set it on event rows: it tells same-named meetings apart." },
                 ...(kitEnabled() ? { panel: { type: "string", enum: [...REASON_PANEL_KEYS], description: "shape reasons only: what this reason rests on (gauge = the % vs the bar, strip = specific meetings, rest = the rest of their record)." } } : {}),
               },
@@ -1180,28 +1198,8 @@ export type WireAnswerRow = Omit<AnswerRow, "screen" | "cite" | "date"> & {
   citations?: AnswerCitation[];
 };
 
-/**
- * Where an advisory row points. A closed enum rather than a free href: the
- * values are model-supplied, and mapping them server-side is what keeps a
- * hallucinated (or injected) path from becoming a live link. Unknown keys are
- * dropped, leaving the row to fall back to its `ask`.
- */
-export const SCREEN_PATHS = {
-  dashboard:   { label: "Dashboard",   path: "" },
-  roster:      { label: "Roster",      path: "/brothers" },
-  events:      { label: "Events",      path: "/events" },
-  attendance:  { label: "Attendance",  path: "/attendance" },
-  tasks:       { label: "Timeline",    path: "/tasks" },
-  treasury:    { label: "Treasury",    path: "/treasury" },
-  dues:        { label: "Dues",        path: "/treasury/dues" },
-  service:     { label: "Service",     path: "/service" },
-  instagram:   { label: "Media",       path: "/media" },
-  parties:     { label: "Parties",     path: "/parties" },
-  docs:        { label: "Docs",        path: "/docs" },
-  settings:    { label: "Settings",    path: "/settings" },
-} as const;
-
-export type ScreenKey = keyof typeof SCREEN_PATHS;
+// SCREEN_PATHS lives in lib/ai-screens (shared with the navigator and its tests).
+export { SCREEN_PATHS, type ScreenKey } from "@/lib/ai-screens";
 
 export const ANSWER_TIERS = ["high", "medium", "later"] as const;
 export type AnswerTier = (typeof ANSWER_TIERS)[number];
@@ -1311,9 +1309,7 @@ export function parseComposeAnswer(args: ToolArgs, opts: { maxRows?: number } = 
       // An unknown screen key is dropped rather than fatal: the row still works,
       // it just falls back to its `ask`. This is the check that keeps a
       // model-authored string from ever reaching the client as a link target.
-      const screen = typeof r.screen === "string" && r.screen in SCREEN_PATHS
-        ? (r.screen as ScreenKey)
-        : undefined;
+      const screen = isScreenKey(r.screen) ? r.screen : undefined;
       // A row that points into a file gets room to say what the passage says.
       const cite = citeTags(r.cite, 3);
       rows.push({
@@ -3850,6 +3846,7 @@ const READ_HANDLERS: Record<string, (args: ToolArgs, scoped: Scoped, orgId: numb
   list_dues_payments:      (args, scoped, orgId, _now, access) => listDuesPayments(args, scoped, orgId, access),
   list_dues_charges:       (args, scoped, orgId) => listDuesCharges(args, scoped, orgId),
   search_docs:             (args, scoped) => searchDocs(args, scoped),
+  search_help:             async args => searchHelp(String(args.query ?? "")),
   get_announcement:        (_args, scoped) => getAnnouncement(scoped),
   list_join_requests:      (args, scoped, orgId, _now, access) => listJoinRequests(args, scoped, orgId, access),
   list_attendance_exemptions: (args, scoped, orgId, _now, access) => listAttendanceExemptions(args, scoped, orgId, access),
@@ -4096,6 +4093,15 @@ export const TOOL_UI: Record<string, ToolUiMeta> = {
     },
   },
   search_docs: { verb: "Searching docs", source: "Docs", finding: countFinding("doc") },
+  search_help: {
+    verb: "Checking the help centre",
+    source: "Help centre",
+    finding: r => {
+      if (isErr(r)) return null;
+      const first = (r as { articles?: Array<{ title?: string }> }).articles?.[0]?.title;
+      return typeof first === "string" ? first : "no article";
+    },
+  },
   get_announcement: {
     verb: "Reading the announcement",
     source: "Announcement",

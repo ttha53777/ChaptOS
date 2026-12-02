@@ -26,6 +26,8 @@ import { buildShape, createShapeEvidence, tallyOf, weekOf, type BuiltShape } fro
 import { kitEnabled } from "@/lib/ai-shape-request";
 import type { AnswerRow } from "@/lib/ai-tools";
 import type { AnswerShape, TallyMetric } from "@/lib/api-types/chat";
+import { matchNavigation, resolveNavigation, type NavViewer } from "@/lib/ai-navigate";
+import { sanitizeVocabOverrides } from "@/lib/vocab";
 
 export interface FastPathResult {
   /** The complete answer text, streamed as a single SSE `text` event. */
@@ -290,7 +292,12 @@ export function matchIntent(question: string): { pattern: string; tool: string; 
  * FastPathResult on a confident match, or null to fall through to the normal
  * tool-calling loop. Never throws — any failure is treated as a miss.
  */
-export async function tryFastPath(question: string, scoped: ReturnType<typeof db>, orgId: number, actorId?: number): Promise<FastPathResult | null> {
+export async function tryFastPath(question: string, scoped: ReturnType<typeof db>, orgId: number, actorId?: number, viewer?: NavViewer): Promise<FastPathResult | null> {
+  // "Where is X" first: it costs one config read and only on a match.
+  if (viewer) {
+    const nav = await tryNavigation(question, scoped, viewer);
+    if (nav) return nav;
+  }
   const matched = matchIntent(question);
   if (!matched) return null;
 
@@ -307,5 +314,27 @@ export async function tryFastPath(question: string, scoped: ReturnType<typeof db
     return { text, pattern: intent.pattern, tool: matched.tool, ...(answer ? { answer } : {}) };
   } catch {
     return null; // any throw → fall through to the LLM path
+  }
+}
+
+/**
+ * The navigation fast path (lib/ai-navigate): a question about where something
+ * is, answered from the page table with no model call. Needs the org's switches
+ * (which pages are on, its words for them) and who's asking; a missing config
+ * row means we can't tell what's on, so the model answers instead.
+ */
+async function tryNavigation(question: string, scoped: ReturnType<typeof db>, viewer: NavViewer): Promise<FastPathResult | null> {
+  const match = matchNavigation(question);
+  if (!match) return null;
+  try {
+    const cfg = await scoped.organizationConfig.find() as { enabledWorkflows?: string[]; vocabularyOverrides?: unknown } | null;
+    if (!cfg || !Array.isArray(cfg.enabledWorkflows)) return null;
+    const raw = cfg.vocabularyOverrides;
+    const vocabulary = raw && typeof raw === "object" && !Array.isArray(raw) ? sanitizeVocabOverrides(raw as Record<string, string>) : {};
+    const a = resolveNavigation(match, { enabledWorkflows: cfg.enabledWorkflows, vocabulary }, viewer);
+    if (!a) return null;
+    return { text: a.text, pattern: a.pattern, tool: "navigate", answer: { verdict: a.verdict, rows: a.rows } };
+  } catch {
+    return null;
   }
 }

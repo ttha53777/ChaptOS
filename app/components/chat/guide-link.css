@@ -1,0 +1,17 @@
+/* The help-article link under a how-to answer (GuideLink.tsx). Desktop and the
+   phone sheet alike: one quiet line in the footing's voice, inked on hover. */
+html[data-aesthetic="paper"] .chat-root .cs-guide {
+  order: 0;
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  margin: 12px 6px 0; align-self: flex-start;
+  font-family: var(--font-geist-sans); font-size: 12px; line-height: 1.3;
+  color: var(--muted); text-decoration: none;
+}
+html[data-aesthetic="paper"] .chat-root .cs-guide .gl { flex: none; color: var(--pp-sky-ink); }
+html[data-aesthetic="paper"] .chat-root .cs-guide .t {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px;
+}
+html[data-aesthetic="paper"] .chat-root .cs-guide .out { flex: none; opacity: .6; }
+html[data-aesthetic="paper"] .chat-root .cs-guide:is(:hover, :focus-visible) .t { text-decoration-color: var(--ink); }
+html[data-aesthetic="paper"] .chat-root .cs-guide:is(:hover, :focus-visible) .out { opacity: 1; }

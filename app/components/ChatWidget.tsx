@@ -56,11 +56,12 @@ import {
   type LedgerStep,
   type ProposalCard,
 } from "./chat/types";
+import { GuideLink } from "./chat/GuideLink";
 import "./chat-spotlight.css";
 import "./chat-phone.css";
 import "./chat/spotlight-desk.css";
 import "./chat/chat-attachments.css";
-import { orgHref } from "@/lib/org-paths";
+import { orgHref, orgSubpath } from "@/lib/org-paths";
 
 const PULSE_SEEN_KEY = "chaptos_chat_seen_v1";
 const MAX_HISTORY = 50;
@@ -78,7 +79,7 @@ const STARTERS = [
 // Desktop's welcome asks three whole questions that suit any org, dues or not.
 // The phone keeps STARTERS on its own landing (PhoneLanding).
 const DESK_STARTERS = [
-  { icon: <IcFlag size={15} />, tone: "var(--pp-butter)", q: "What's due for me this week?" },
+  { icon: <IcFlag size={15} />, tone: "var(--pp-butter)", q: "What's on my plate this week?" },
   { icon: <IcCal size={15} />, tone: "var(--pp-sky)", q: "What's happening this week?" },
 ] as const;
 // The third depends on whether the org has a meeting yet. On day one there are
@@ -653,7 +654,9 @@ export function ChatWidget({ brotherId, storageKey }: { brotherId: number; stora
       const res = await orgFetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: payloadHistory, ...(files.ids.length ? { attachmentIds: files.ids } : {}) }),
+        // The page it was opened on, so "how do I add one?" has a subject. The
+        // server only matches it against its screen table (lib/ai-screens).
+        body: JSON.stringify({ messages: payloadHistory, page: orgSubpath(window.location.pathname) + window.location.search, ...(files.ids.length ? { attachmentIds: files.ids } : {}) }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -771,6 +774,12 @@ export function ChatWidget({ brotherId, storageKey }: { brotherId: number; stora
             const ok = refs.filter((r): r is { text: string; ref: { type: RefType; id: number } } =>
               typeof r?.text === "string" && typeof r?.ref?.id === "number" && typeof r?.ref?.type === "string");
             if (ok.length) patchMessage(aid, m => ({ ...m, noteRefs: ok }));
+          }
+        } else if (event === "guide") {
+          const g = parsed as { slug?: unknown; title?: unknown; path?: unknown };
+          if (typeof g.slug === "string" && typeof g.title === "string" && typeof g.path === "string") {
+            const guide = { slug: g.slug, title: g.title, path: g.path };
+            patchMessage(aid, m => ({ ...m, guide }));
           }
         } else if (event === "proposal") {
           flushStage();
@@ -1416,6 +1425,7 @@ export function ChatWidget({ brotherId, storageKey }: { brotherId: number; stora
                               onIdea={openIdea}
                               onFeedback={v => giveFeedback(m, v)}
                               onCite={openCite}
+                              guide={m.guide}
                             />
                           )}
                           {!m.answer && m.content && (
@@ -1426,6 +1436,7 @@ export function ChatWidget({ brotherId, storageKey }: { brotherId: number; stora
                                 refs={m.noteRefs}
                                 onRef={r => openPeek({ kind: r.ref.type === "member" ? "person" : r.ref.type === "transaction" ? "money" : r.ref.type, title: r.text, ref: r.ref })}
                               />
+                              {!isLive && m.guide && <GuideLink guide={m.guide} />}
                             </>
                           )}
                           {/* Status is a slip, never a line of prose that reads like the answer. */}

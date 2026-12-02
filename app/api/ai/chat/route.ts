@@ -10,6 +10,10 @@ import { resolveTone } from "@/lib/ai-tone";
 import { buildSystemPrompt } from "@/lib/ai-prompt";
 import { getPeek } from "@/lib/services/peek-service";
 import { tryFastPath, matchIntent } from "@/lib/ai-fastpath";
+import { isScreenKey, screenForPage, withPage, SCREEN_PATHS as SCREENS } from "@/lib/ai-screens";
+import { helpPreseed, guideFor, guideForSlug } from "@/lib/ai-help";
+import { playbookSlug, playbookFits, PLAYBOOK_KEYS } from "@/lib/ai-howto";
+import { kitEnabled } from "@/lib/ai-shape-request";
 import { buildBrief, briefMessages, BRIEF_STEP, type Brief } from "@/lib/ai-brief";
 import { withIdleTimeout, StreamIdleTimeoutError, STREAM_IDLE_MS } from "@/lib/ai-stream";
 import { assembleToolCalls, stepId, stepNameSettled } from "@/lib/ai-ledger";
@@ -87,9 +91,8 @@ function resolveScreen(row: AnswerRow): WireAnswerRow {
   // only helped a shape find its records; neither ships.
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { screen, cite, date, ...rest } = row;
-  if (!screen) return rest;
+  if (!isScreenKey(screen)) return rest;
   const hit = SCREEN_PATHS[screen];
-  if (!hit) return rest;
   return { ...rest, screen: { label: hit.label, path: hit.path } };
 }
 
@@ -108,7 +111,7 @@ export async function POST(req: NextRequest) {
   const limited = checkMutationRate(ctx.actorId, 20, 60_000);
   if (limited) return limited;
 
-  const body = await req.json().catch(() => null) as { messages?: ClientMessage[]; attachmentIds?: unknown } | null;
+  const body = await req.json().catch(() => null) as { messages?: ClientMessage[]; attachmentIds?: unknown; page?: unknown } | null;
   if (!body || !Array.isArray(body.messages) || body.messages.length === 0) {
     return Response.json({ error: "Invalid request: messages required" }, { status: 400 });
   }
@@ -120,6 +123,10 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) return Response.json({ error: "Invalid request: attachmentIds" }, { status: 400 });
     attachmentIds = parsed.data;
   }
+
+  // The page Ask Chapt was opened on, as a screen key — the client's string is
+  // only matched against lib/ai-screens, never passed on. Unknown → null.
+  const pageScreen = screenForPage(body.page);
 
   // Truncate to last N for safety; the client also caps but trust nothing.
   // Also trim long prior message content — exact verbatim history rarely matters,
@@ -214,6 +221,10 @@ export async function POST(req: NextRequest) {
       let briefChars = 0;
       // True once a read tool other than the brief runs this turn.
       let ranTools = false;
+      // The help article this turn read, for the "Read the guide" link under the
+      // answer. Set only from search_help results (lib/ai-help guideFor), never
+      // from anything the model wrote.
+      let guide: { slug: string; title: string; path: string } | null = null;
       let totalIters = 0;
       let fastPathPattern: string | null = null;
       let answeredStructured = false;
@@ -268,7 +279,7 @@ export async function POST(req: NextRequest) {
         // non-match / error returns null and we fall through to the LLM loop
         // unchanged, so the worst case is "no faster than before," never wrong.
         const latest = history.at(-1);
-        const fast = latest && !fileCtx ? await tryFastPath(latest.content, ctx.db, ctx.orgId, ctx.actorId) : null;
+        const fast = latest && !fileCtx ? await tryFastPath(latest.content, ctx.db, ctx.orgId, ctx.actorId, access) : null;
         if (fast) {
           fastPathPattern = fast.pattern;
           ttftMs = performance.now() - reqStart;
@@ -321,6 +332,46 @@ export async function POST(req: NextRequest) {
             if (step.source && !consulted.includes(step.source)) consulted.push(step.source);
           }
           await touchAttachments(ctx, fileCtx.files.map(f => f.id)).catch(() => {});
+        }
+
+        // A how-to ("how do I make someone treasurer") gets its help article
+        // with the question, as an already-answered search_help call: grounded
+        // in the real screens, and answered in one round instead of two. Local
+        // search, no model call; a miss adds nothing and the model can still
+        // call search_help itself.
+        // Where they are, so "how do I add one?" on Treasury means a transaction.
+        // A screen label from our own table, after the question: the cached
+        // prefix (system prompt, brief, history) doesn't move.
+        if (pageScreen) {
+          messages.push({ role: "system", content: `PAGE: the user has Ask Chapt open on the ${SCREENS[pageScreen].label} page. Use it only to resolve 'this', 'here', 'one' or a missing subject; don't mention it otherwise.` });
+        }
+        const help = !fileCtx && latest ? helpPreseed(withPage(latest.content, pageScreen)) : null;
+        if (help && kitEnabled() && latest) {
+          // The playbooks this question fits, worked out here rather than left
+          // to the model: with a matching article in hand it sometimes wrote
+          // rows of its own instead of the steps drawn from the screen.
+          const q = withPage(latest.content, pageScreen);
+          const fits = PLAYBOOK_KEYS.filter(k => playbookFits(k, q)).slice(0, 3);
+          if (fits.length) {
+            help.result.playbooks = fits;
+            help.result.note = fits.length === 1
+              ? `A playbook covers this: answer with compose_answer shape steps, playbook ${fits[0]}. Keep the verdict to one line that agrees with its steps, and name no path or button the steps don't.`
+              : `Playbooks that may cover this: ${fits.join(", ")}. If one is what was asked, answer with shape steps and that playbook; keep the verdict to one line and name no path or button the steps don't.`;
+          }
+        }
+        if (help) {
+          const id = "help_preseed";
+          messages.push(
+            { role: "assistant", content: null, tool_calls: [{ id, type: "function", function: { name: "search_help", arguments: JSON.stringify(help.args) } }] },
+            { role: "tool", tool_call_id: id, content: JSON.stringify(help.result) },
+          );
+          const ui = TOOL_UI.search_help;
+          const finding = ui.finding?.(help.result, help.args) ?? null;
+          send("step", { id: "help", verb: ui.verb, ...(ui.source ? { source: ui.source } : {}) });
+          send("step_done", { id: "help", ...(finding ? { finding } : {}) });
+          if (ui.source && !consulted.includes(ui.source)) consulted.push(ui.source);
+          ranTools = true;
+          guide = guideFor(help.result);
         }
 
         // One round past MAX_ITERS exists only for the salvage of a silent turn.
@@ -589,6 +640,7 @@ export async function POST(req: NextRequest) {
               // only — no query, nothing added to the wait before the answer.
               refIndex.add(tc.name, resultPayload);
               evidence.add(tc.name, argsObj, resultPayload);
+              if (tc.name === "search_help") guide = guideFor(resultPayload) ?? guide;
             }
             messages.push({
               role: "tool",
@@ -647,7 +699,7 @@ export async function POST(req: NextRequest) {
                   rows: attachRefs(answer.rows, refIndex),
                   access,
                   peek: (type, id) => getPeek(ctx, type, id),
-                  question: history[history.length - 1]?.role === "user" ? history[history.length - 1].content : undefined,
+                  question: history[history.length - 1]?.role === "user" ? withPage(history[history.length - 1].content, pageScreen) : undefined,
                 }) : Promise.resolve(null),
                 answer.askback ? attachPeople(answer.askback, refIndex, ctx.db, ctx.orgId) : Promise.resolve(undefined),
               ]);
@@ -663,6 +715,8 @@ export async function POST(req: NextRequest) {
                 }
                 if (!vc.ok) answer.verdict = vc.fallback;
                 shapeType = built.shape.type;
+                // A playbook's steps carry their own article: link it.
+                if (built.shape.type === "steps") guide = guideForSlug(playbookSlug(built.shape.playbook)) ?? guide;
               }
               // Answered from the brief alone: the ledger says so — one chip
               // for what was read before the question, not an empty trace.
@@ -707,6 +761,9 @@ export async function POST(req: NextRequest) {
           answeredNone = true;
           send("text", { delta: NO_ANSWER_TEXT });
         }
+        // The article behind a how-to, linked under the answer. Not under a
+        // decline or the fallback sentence, which it didn't inform.
+        if (guide && !answeredNone && shapeType !== "decline") send("guide", guide);
         send("done", {});
       } catch (e) {
         // Whatever went wrong, a draft on screen is not the answer.

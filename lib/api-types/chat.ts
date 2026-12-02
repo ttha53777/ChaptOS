@@ -15,6 +15,12 @@ export interface ChatRequest {
   messages: { role: "user" | "assistant"; content: string }[];
   /** Every file currently attached to this conversation (ChatAttachmentInfo.id), on every request. At most 5. */
   attachmentIds?: string[];
+  /**
+   * The page the asker has open, relative to the org ("/treasury?tab=Dues").
+   * Only matched against known screens, to give "how do I add one?" a subject;
+   * anything unrecognised is ignored. The app may omit it.
+   */
+  page?: string;
 }
 
 /**
@@ -54,7 +60,7 @@ export interface AnswerRow {
   ref?: EntityRef;
   /** Impact tier on an advisory row; fills the same slot as `value`. */
   tier?: AnswerTier;
-  /** Server-resolved screen path, relative to the org (e.g. "/treasury/dues"). */
+  /** Server-resolved screen path, relative to the org; may carry a query or hash (e.g. "/treasury?tab=Dues"). */
   screen?: { label: string; path: string };
   /** Where in an attached file this row came from. Only ever a unit the server showed the model this turn. */
   citations?: AnswerCitation[];
@@ -305,11 +311,25 @@ export interface ChatStreamEvents {
   notice: ChatNotice;
   /** After a plain-text reply: names in it that are records this turn read, so a client can make them tappable. */
   note_refs: { refs: Array<{ text: string; ref: EntityRef }> };
+  /**
+   * After the answer: the help-centre article behind it, picked by the server
+   * from what its help search returned. `path` is site-absolute ("/help/dues"),
+   * NOT org-relative like a row's screen — open it on the web as is.
+   */
+  guide: ChatGuide;
   /** End of stream. */
   done: Record<string, never>;
 }
 
 export type ChatStreamEventName = keyof ChatStreamEvents;
+
+/** A help-centre article linked under an answer (the `guide` event). */
+export interface ChatGuide {
+  slug: string;
+  title: string;
+  /** Site-absolute, e.g. "/help/dues". */
+  path: string;
+}
 
 export type LookedSource = "events" | "service" | "programming" | "deadlines" | "docs";
 

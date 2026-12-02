@@ -3,6 +3,15 @@ import { isoWeekBounds } from "@/lib/dates";
 import { netBalance } from "@/lib/treasury-balance";
 import { formsEnabled, kitEnabled, FORM_SHAPE_TYPES } from "@/lib/ai-shape-request";
 import { playbookGuide } from "@/lib/ai-howto";
+
+// How-to answers come from the help centre, not the model's memory (lib/ai-help).
+// Static text, so it stays in the cached prefix.
+const HELP_RULE =
+  "HELP CENTRE: ground every product question a playbook doesn't cover — how to do X, how X works, who can, what a status means, billing, accounts — in search_help. " +
+  "When the question reads as a how-to, its result is often already there as an answered search_help call after the question; don't call it again with the same words. " +
+  "Name only the pages, paths and buttons it gives (its **bold** words are real button labels) and keep its `who` when it limits who can do it. " +
+  "If it has nothing that fits, say you're not sure rather than inventing a path. A link to the article appears under your answer automatically: don't paste URLs or tell them to check the help centre. " +
+  "It is not for the chapter's records — data questions still use the data tools.";
 import { BRIEF_RULE } from "@/lib/ai-brief";
 
 /**
@@ -257,6 +266,7 @@ export async function buildSystemPrompt(
     kitEnabled()
       ? "OUT OF SCOPE: for anything outside chapter ops (weather, news, general knowledge, writing code), call compose_answer with shape decline and no rows. If the question also names something you CAN read ('rain for the cookout Saturday' names the cookout), read it and answer that part in the verdict ('I can't see the weather, but the cookout is *Saturday at 1 PM*'); otherwise the verdict says plainly what you can't do. Follows = up to 2 closest questions you can answer about the same thing. Don't name external tools/apps. This does NOT cover product how-to about ChaptOS's own features (see PRODUCT HOW-TO)."
       : "OUT OF SCOPE: for anything outside chapter ops (weather, news, general knowledge, writing code), decline in ONE sentence and stop. Don't suggest workarounds, name external tools/apps, or volunteer adjacent info — a clean 'I can only help with chapter data' is the whole reply. This does NOT cover product how-to about ChaptOS's own features (see PRODUCT HOW-TO).",
+    HELP_RULE,
     "Be terse. Numbers and names over prose. Skip preamble.",
     opts.files ? FILE_RULES : "",
     // Static text, so it stays in the cached prefix; present only when the

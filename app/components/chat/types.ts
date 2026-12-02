@@ -14,7 +14,7 @@ export type {
   AnswerCitation, ChatAttachmentInfo, AttachmentUnit, FileLimits,
   AnswerTone, AskBackArea, FigureShape, StepsShape, DeclineShape, ReasonsShape, ReasonPanel, QuoteShape, ChatNotice,
 } from "@/lib/api-types";
-import type { AnswerData, AnswerRow, ChatNotice, EntityRef, ProposalDisplayInfo, ProposalPermInfo } from "@/lib/api-types";
+import type { AnswerData, AnswerRow, ChatGuide, ChatNotice, EntityRef, ProposalDisplayInfo, ProposalPermInfo } from "@/lib/api-types";
 
 export type StepStatus = "pending" | "active" | "done";
 
@@ -144,6 +144,8 @@ export interface ChatMessage {
   notice?: ChatNotice;
   /** Names in a plain-text reply that are records this turn read (note_refs). */
   noteRefs?: Array<{ text: string; ref: EntityRef }>;
+  /** The help article behind a how-to answer (the `guide` event). */
+  guide?: ChatGuide;
   /** User turns: names of the files first sent with this message. */
   attachments?: string[];
 }
