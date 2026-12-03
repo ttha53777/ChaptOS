@@ -31,6 +31,7 @@ import { PeekBody } from "~/chat/PeekBody";
 import { ActionsContext, type AnswerActions } from "~/chat/shapes/common";
 import { clearThread, freshIds, openThread, send, setReducedMotion, stop, threadNow, useThread } from "~/chat/thread";
 import type { ChatMsg } from "~/chat/types";
+import { MarkedQuestion } from "~/chat/WorkingLine";
 import { config } from "~/config";
 import { useChatAvailability, usePeek, useUnit } from "~/data/chat";
 import { useEntryOf } from "~/entry/EntryContext";
@@ -127,6 +128,7 @@ export default function Ask() {
     ask,
     cite: ct => { input.current?.blur(); setCite(ct); },
     screen: path => { if (slug) void WebBrowser.openBrowserAsync(`${config.apiUrl}/org/${slug}${path.startsWith("/") ? path : `/${path}`}`); },
+    guide: path => { if (/^\/help\/[a-z0-9-]+$/.test(path)) void WebBrowser.openBrowserAsync(`${config.apiUrl}${path}`); },
   }), [ask, slug]);
 
   const fresh = () => { haptics.tap(); stop(); clearThread(); clearFiles(); setDraft(""); };
@@ -180,7 +182,7 @@ export default function Ask() {
                 onContentSizeChange={(_, h) => { geo.current.contentH = h; follow(); }}
               >
                 {thread.messages.map((msg, i) => msg.role === "user"
-                  ? <UserSlip key={msg.id} msg={msg} />
+                  ? <UserSlip key={msg.id} msg={msg} live={thread.streaming && i === thread.messages.length - 2} />
                   : (
                     <View key={msg.id} onLayout={i === lastAi ? e => { geo.current.lastTop = e.nativeEvent.layout.y; follow(); } : undefined}>
                       <AssistantTurn msg={msg} streaming={thread.streaming && i === thread.messages.length - 1} />
@@ -219,13 +221,13 @@ const ANCHOR_GAP = 14;
 
 const KICKER: Record<string, string> = { member: "Member", event: "Event", task: "Task", transaction: "Transaction" };
 
-function UserSlip({ msg }: { msg: ChatMsg }) {
+function UserSlip({ msg, live }: { msg: ChatMsg; live: boolean }) {
   const { c } = useTheme();
   const m = useMotion();
   const fresh = freshIds.has(msg.id);
   const body = (
     <View style={[styles.slip, { backgroundColor: c.pastel.lilac.soft, borderColor: c.pastel.lilac.border }]}>
-      <T v="body">{msg.content}</T>
+      <MarkedQuestion text={msg.content} live={live} />
       {msg.attachments?.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {msg.attachments.map(n => (

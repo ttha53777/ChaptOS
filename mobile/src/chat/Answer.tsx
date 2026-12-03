@@ -6,7 +6,9 @@
  * with a short rise + fade, once: only turns created in this session animate, so reopening
  * the sheet never replays them (~/chat/thread freshIds).
  *
- * Around it: the live ledger while it works, the folded trace once done, ask-back
+ * Above it: the working line (~/chat/WorkingLine), which stays put for the whole turn:
+ * its status settles into the trace, its chips into the record of what was read, and
+ * the placeholder under it holds the verdict's space. Around it: ask-back
  * questions (chips stage into one Continue per block; a lone single-choice question still
  * sends on the first tap, as on the web), citations into attached files, drafted writes
  * to confirm (proposal cards), and status slips (timed out, cut short, failed, stopped).
@@ -20,13 +22,13 @@ import { haptics } from "~/motion/haptics";
 import { Button } from "~/paper/Button";
 import { useMotion, useTheme } from "~/theme/PaperProvider";
 import { T } from "~/ui/T";
-import { LiveLedger, Trace } from "./Ledger";
 import { Proposal } from "./Proposal";
 import { Prose, Verdict } from "./Rich";
 import { Breakdown, Figure, Tally } from "./shapes/basic";
 import { Rows, TONE_OF, useActions } from "./shapes/common";
 import { Decline, Quote, Reasons, Record, Steps, Week } from "./shapes/more";
 import { freshIds, markReplied } from "./thread";
+import { AnswerSkeleton, WorkingLine } from "./WorkingLine";
 import type { ChatMsg } from "./types";
 
 function Body({ a }: { a: AnswerData }) {
@@ -59,7 +61,11 @@ export function AssistantTurn({ msg, streaming }: { msg: ChatMsg; streaming: boo
   const act = useActions();
   const fresh = freshIds.has(msg.id);
   const a = msg.answer;
-  const working = streaming && !a && !msg.content && !msg.proposals?.length && !msg.notice && !msg.error;
+  const answered = !!a || !!msg.content || !!msg.proposals?.length;
+  const working = streaming && !answered && !msg.notice && !msg.error;
+  // The chips already name what was read; the server's list earns its row only
+  // when it adds to them (a file the answer quotes, say).
+  const consulted = new Set((msg.steps ?? []).filter(s => !s.provisional && s.status === "done").map(s => s.source ?? s.verb));
   const tone = TONE_OF[a?.tone ?? "chapt"] ?? "lilac";
 
   return (
@@ -69,13 +75,23 @@ export function AssistantTurn({ msg, streaming }: { msg: ChatMsg; streaming: boo
         <T v="label" color={c.ink3}>Ask Chapt</T>
       </View>
 
-      {working ? <LiveLedger intent={msg.intent ?? "Searching the records…"} steps={msg.steps ?? []} composing={msg.composing} />
-        : msg.steps?.length ? <Trace steps={msg.steps} /> : null}
+      <WorkingLine
+        steps={msg.steps ?? []}
+        intent={msg.intent ?? "Searching the records…"}
+        composing={msg.composing}
+        live={streaming}
+        startedAt={msg.startedAt}
+        elapsedMs={msg.elapsedMs}
+        stopped={msg.stopped}
+        failed={!!msg.notice || !!msg.error}
+        answered={answered}
+      />
       {/* The headline, streamed ahead of the rows: muted until the answer
-          confirms it. */}
+          confirms it, with the rows' placeholder under it. */}
       {working && msg.draft ? (
         <Enter fresh={fresh} i={0}><View style={{ opacity: 0.55 }}><Verdict text={msg.draft} tone="lilac" /></View></Enter>
       ) : null}
+      {working ? <AnswerSkeleton writing={!!msg.composing} /> : null}
 
       {a ? (
         <>
@@ -88,7 +104,7 @@ export function AssistantTurn({ msg, streaming }: { msg: ChatMsg; streaming: boo
           {a.askback ? <Enter fresh={fresh} i={2}><AskBackBlock askback={a.askback} replied={!!msg.replied} onSend={t => { markReplied(msg.id); act.ask(t); }} /></Enter> : null}
           <Enter fresh={fresh} i={3}>
             <View style={{ gap: 10 }}>
-              {a.sources.length ? (
+              {a.sources.some(s => !consulted.has(s)) ? (
                 <View style={styles.wrap}>
                   {a.sources.map(s => (
                     <View key={s} style={[styles.src, { borderColor: c.line }]}>
@@ -98,6 +114,7 @@ export function AssistantTurn({ msg, streaming }: { msg: ChatMsg; streaming: boo
                   ))}
                 </View>
               ) : null}
+              {msg.guide ? <GuideRow title={msg.guide.title} onOpen={() => act.guide(msg.guide!.path)} /> : null}
               {!a.askback && a.follows.length ? (
                 <View style={styles.wrap}>
                   {a.follows.map(f => (
@@ -115,6 +132,7 @@ export function AssistantTurn({ msg, streaming }: { msg: ChatMsg; streaming: boo
       ) : null}
 
       {msg.content ? <Enter fresh={fresh} i={0}><Prose text={msg.content} refs={msg.noteRefs} onRef={act.peek} /></Enter> : null}
+      {!a && msg.content && msg.guide ? <Enter fresh={fresh} i={1}><GuideRow title={msg.guide.title} onOpen={() => act.guide(msg.guide!.path)} /></Enter> : null}
 
       {msg.proposals?.map(p => <Proposal key={p.id} msgId={msg.id} card={p} />)}
 
@@ -133,6 +151,20 @@ function Slip({ tone, icon, text }: { tone: "butter" | "rose" | "sky"; icon: "al
       <Icon name={icon} size={14} color={p.ink} />
       <T v="meta" color={c.ink2} style={{ flex: 1 }}>{text}</T>
     </View>
+  );
+}
+
+/** "Guide · <article>": the help-centre article behind a how-to, opened on the web. */
+function GuideRow({ title, onOpen }: { title: string; onOpen: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable onPress={() => { haptics.select(); onOpen(); }} accessibilityRole="link" accessibilityLabel={`Open the guide: ${title}`}
+      style={({ pressed }) => [styles.guide, { opacity: pressed ? 0.6 : 1 }]}>
+      <Icon name="doc" size={12} color={c.pastel.sky.ink} />
+      <T v="pill" color={c.ink3}>Guide</T>
+      <T v="pill" color={c.ink} numberOfLines={1} style={{ flexShrink: 1, textDecorationLine: "underline" }}>{title}</T>
+      <Icon name="out" size={11} color={c.ink3} />
+    </Pressable>
   );
 }
 
@@ -208,6 +240,7 @@ function AskBackBlock({ askback, replied, onSend }: { askback: AskBack; replied:
 }
 
 const styles = StyleSheet.create({
+  guide: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", maxWidth: "100%", paddingVertical: 4 },
   who: { flexDirection: "row", alignItems: "center", gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3 },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },

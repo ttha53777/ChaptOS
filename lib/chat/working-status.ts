@@ -1,9 +1,10 @@
 // What the working line says, and which chips it draws — pure, so the wording
-// can be tested without rendering. See WorkingLine.tsx for the design rule
-// these serve: every part of the turn stays where it is and becomes part of
-// the answer.
+// can be tested without rendering and shared by the web widget
+// (app/components/chat/WorkingLine.tsx) and the phone app
+// (mobile/src/chat/WorkingLine.tsx). The design rule these serve: every part
+// of the turn stays where it is and becomes part of the answer.
 
-import type { LedgerStep } from "./types";
+import type { ChatStep } from "./intent";
 
 /** Under this, the status still says it's reading the question; after it, the intent line. */
 export const QUESTION_BEAT_MS = 1500;
@@ -11,7 +12,7 @@ export const QUESTION_BEAT_MS = 1500;
 export type StatusTone = "think" | "read" | "compose" | "done" | "halt";
 
 export interface StatusInput {
-  steps: LedgerStep[];
+  steps: ChatStep[];
   /** The intent line from chat/intent.ts — describes the question, so it can't be wrong. */
   intent: string;
   composing?: boolean;
@@ -53,16 +54,16 @@ function listJoin(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-const labelOf = (s: LedgerStep) => s.source ?? s.verb;
+const labelOf = (s: ChatStep) => s.source ?? s.verb;
 
 /**
  * One chip per record, in the order the records first appeared. Several steps
  * against the same source (three member lookups) share a chip, so the row
  * names records rather than repeating "Roster" three times.
  */
-export function chipsFor(steps: LedgerStep[]): Chip[] {
+export function chipsFor(steps: ChatStep[]): Chip[] {
   const order: string[] = [];
-  const groups = new Map<string, LedgerStep[]>();
+  const groups = new Map<string, ChatStep[]>();
   for (const s of steps) {
     const k = labelOf(s);
     if (!groups.has(k)) { groups.set(k, []); order.push(k); }
@@ -123,11 +124,12 @@ export function statusFor(i: StatusInput): Status | null {
   const settled = chips.filter(c => c.state === "read").length;
   const of = chips.length > 1 ? ` · ${Math.min(settled + Math.max(reading.length, 1), chips.length)} of ${chips.length}` : "";
 
-  if (reading.length === 1) {
+  const only = reading.length === 1 ? reading[0] : undefined;
+  if (only) {
     // One record in hand: its verb says what's happening to it.
-    const active = real.find(s => s.status === "active" && labelOf(s) === reading[0].label)
-      ?? real.find(s => labelOf(s) === reading[0].label)!;
-    return { text: `${active.verb}…${of}`, tone: "read" };
+    const active = real.find(s => s.status === "active" && labelOf(s) === only.label)
+      ?? real.find(s => labelOf(s) === only.label);
+    return { text: `${active?.verb ?? `Reading ${only.label}`}…${of}`, tone: "read" };
   }
   if (reading.length > 1) {
     return { text: `Reading ${listJoin(reading.map(c => c.label))}…${of}`, tone: "read" };

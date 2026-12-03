@@ -1,5 +1,7 @@
-// The serif intent line and the speculative plan rows the ledger shows before
-// the model has named a single tool.
+// The intent line and the guessed chips the working line shows before the
+// model has named a single tool. Shared by the web widget and the phone app
+// (it is in the mobile import whitelist), so it must stay pure: no imports
+// beyond types, no DOM, no React.
 //
 // WHY THIS EXISTS. Between `open` and the first tool-call delta the model is
 // spending reasoning tokens, and nothing is on the wire — the longest single
@@ -11,7 +13,7 @@
 //   • provisional rows are always `pending`; they never spin and never post a
 //     finding, because we have not read anything yet;
 //   • the moment the model names a real tool they are reconciled by source and
-//     the leftovers are dropped (see ChatWidget's `step_start` handling);
+//     the leftovers are dropped (ChatWidget / the app's thread.ts on step_start);
 //   • they are stripped before the trace is persisted, so the audit record only
 //     ever contains records actually consulted;
 //   • no keyword match means NO rows. A blank ledger under the intent line is
@@ -20,7 +22,16 @@
 // Verbs and sources are copied from TOOL_UI (lib/ai-tools.ts) so a guess that
 // turns out right lines up exactly with the real step that replaces it.
 
-import type { LedgerStep } from "./types";
+/** A step as both clients hold it. Each client's own step type matches this shape. */
+export interface ChatStep {
+  id: string;
+  verb: string;
+  source?: string;
+  status: "pending" | "active" | "done";
+  finding?: string;
+  /** A keyword guess shown while the model decides. Never persisted. */
+  provisional?: boolean;
+}
 
 interface Guess {
   /** Substrings that put the question in this subject. */
@@ -88,7 +99,7 @@ export function keywordsFor(question: string): Array<[number, number]> {
   const at: number[] = [];
   let gap = true;
   for (let i = 0; i < question.length; i++) {
-    const ch = question[i].toLowerCase();
+    const ch = question.charAt(i).toLowerCase();
     if (/[a-z0-9]/.test(ch)) { norm += ch; at.push(i); gap = false; }
     else if (!gap) { norm += " "; at.push(i); gap = true; }
   }
@@ -97,10 +108,10 @@ export function keywordsFor(question: string): Array<[number, number]> {
   for (const term of guess.match) {
     let from = 0;
     for (let hit = norm.indexOf(term, from); hit !== -1; hit = norm.indexOf(term, from)) {
-      let s = at[hit];
-      let e = at[hit + term.length - 1] + 1;
-      while (s > 0 && word.test(question[s - 1])) s--;
-      while (e < question.length && word.test(question[e])) e++;
+      let s = at[hit] ?? 0;
+      let e = (at[hit + term.length - 1] ?? s) + 1;
+      while (s > 0 && word.test(question.charAt(s - 1))) s--;
+      while (e < question.length && word.test(question.charAt(e))) e++;
       spans.push([s, e]);
       from = hit + term.length;
     }
@@ -119,7 +130,7 @@ export function keywordsFor(question: string): Array<[number, number]> {
  * Pending rows to show while the model decides. Empty when we can't tell —
  * an empty ledger is better than an invented one.
  */
-export function planFor(question: string): LedgerStep[] {
+export function planFor(question: string): ChatStep[] {
   const guess = guessFor(question);
   if (!guess) return [];
   return guess.plan.map((p, i) => ({
@@ -136,7 +147,7 @@ export function planFor(question: string): LedgerStep[] {
  * is REPLACED in place (the row keeps its position, so nothing jumps); anything
  * else appends. Called for every `step` event.
  */
-export function reconcileStep(steps: LedgerStep[], incoming: LedgerStep): LedgerStep[] {
+export function reconcileStep<T extends ChatStep>(steps: T[], incoming: T): T[] {
   const hit = steps.findIndex(s => s.provisional && s.source === incoming.source);
   if (hit === -1) return [...steps, incoming];
   const next = [...steps];
@@ -145,7 +156,7 @@ export function reconcileStep(steps: LedgerStep[], incoming: LedgerStep): Ledger
 }
 
 /** Drop any guess the model didn't corroborate. Called once the batch is known. */
-export function dropProvisional(steps: LedgerStep[]): LedgerStep[] {
+export function dropProvisional<T extends ChatStep>(steps: T[]): T[] {
   return steps.filter(s => !s.provisional);
 }
 
@@ -158,7 +169,7 @@ export function dropProvisional(steps: LedgerStep[]): LedgerStep[] {
  * Returns the SAME array when nothing needs changing — this runs on every prose
  * delta, and a fresh array each time would rerender the thread per token.
  */
-export function settleLedger(steps: LedgerStep[] | undefined): LedgerStep[] {
+export function settleLedger<T extends ChatStep>(steps: T[] | undefined): T[] {
   if (!steps || steps.length === 0) return steps ?? [];
   const keep = steps.filter(s => !s.provisional && s.status !== "pending");
   const changed = keep.length !== steps.length || keep.some(s => s.status !== "done");
@@ -172,6 +183,6 @@ export function settleLedger(steps: LedgerStep[] | undefined): LedgerStep[] {
  * settled: it never returned, so the trace mustn't list it as read. The slip
  * names the record it broke on.
  */
-export function settleHalted(steps: LedgerStep[] | undefined): LedgerStep[] {
+export function settleHalted<T extends ChatStep>(steps: T[] | undefined): T[] {
   return (steps ?? []).filter(s => !s.provisional && s.status === "done");
 }

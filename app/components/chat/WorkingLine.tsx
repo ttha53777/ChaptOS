@@ -16,7 +16,7 @@
 // This replaced the reasoning ledger, which was a separate panel that lifted
 // away before the answer mounted — a 180ms delay on every answer, and a jump.
 //
-// Honesty rules carry over from chat/intent.ts: a guessed chip never sweeps,
+// Honesty rules carry over from lib/chat/intent.ts: a guessed chip never sweeps,
 // never shows a finding, and is dropped as soon as the batch is known. A
 // chip's finding is the server's step_done finding, never a running count —
 // the row count isn't known until the tool returns, so the sweep is
@@ -25,9 +25,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { IcAlert, IcStop, IcTick, KindGlyph } from "./icons";
-import { keywordsFor } from "./intent";
+import { keywordsFor } from "@/lib/chat/intent";
 import type { LedgerStep } from "./types";
-import { chipsFor, fmtElapsed, statusFor, type Chip, type StatusTone } from "./working-status";
+import { chipsFor, fmtElapsed, statusFor, type Chip, type StatusTone } from "@/lib/chat/working-status";
 import "./working-line.css";
 
 /** Record → the glyph its screen uses. Unknown sources get the dot. */

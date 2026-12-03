@@ -19,8 +19,10 @@ export interface AnswerActions {
   screen: (path: string) => void;
   /** Open a cited passage of an attached file. */
   cite: (c: AnswerCitation) => void;
+  /** A site-absolute help page (/help/<slug>), opened on the web. */
+  guide: (path: string) => void;
 }
-export const ActionsContext = createContext<AnswerActions>({ peek: () => {}, ask: () => {}, screen: () => {}, cite: () => {} });
+export const ActionsContext = createContext<AnswerActions>({ peek: () => {}, ask: () => {}, screen: () => {}, cite: () => {}, guide: () => {} });
 export const useActions = () => useContext(ActionsContext);
 
 const KNOWN_REFS: RefType[] = ["member", "event", "task", "transaction"];

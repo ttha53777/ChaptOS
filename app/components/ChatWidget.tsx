@@ -40,7 +40,7 @@ import { ExcerptSheet } from "./chat/ExcerptSheet";
 import { parseCitations } from "./chat/CitationChips";
 import { refreshDuesStandings } from "../hooks/useDuesStandings";
 import { dropOtherPeoplesChats } from "../lib/local-session";
-import { dropProvisional, intentFor, planFor, reconcileStep, settleHalted, settleLedger } from "./chat/intent";
+import { dropProvisional, intentFor, planFor, reconcileStep, settleHalted, settleLedger } from "@/lib/chat/intent";
 import {
   newId,
   rowAction,
@@ -623,7 +623,7 @@ export function ChatWidget({ brotherId, storageKey }: { brotherId: number; stora
     const userMsg: ChatMessage = { id: newId(), role: "user", content: trimmed, ...(files.newNames.length ? { attachments: files.newNames } : {}) };
     // Seed the ledger with what the question is plainly about, so the wait while
     // the model decides isn't a blank panel. These rows are pending-only guesses
-    // (see chat/intent.ts) — the real steps replace or evict them.
+    // (see lib/chat/intent.ts) — the real steps replace or evict them.
     const assistantMsg: ChatMessage = {
       id: newId(),
       role: "assistant",

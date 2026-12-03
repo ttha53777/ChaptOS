@@ -6,7 +6,7 @@
  * them wrong is silent — a mis-keyed step never settles, and a half-streamed
  * name posts the wrong verb against the wrong record.
  *
- * Client (app/components/chat/intent): the guessed rows shown while the model
+ * Client (lib/chat/intent, shared with the app): the guessed rows shown while the model
  * decides, and the rules that stop them outliving the guess.
  */
 
@@ -19,7 +19,7 @@ import {
   planFor,
   reconcileStep,
   settleLedger,
-} from "@/app/components/chat/intent";
+} from "@/lib/chat/intent";
 import type { LedgerStep } from "@/app/components/chat/types";
 
 const slot = (over: Partial<ToolCallSlot> = {}): ToolCallSlot => ({ id: "call_1", name: "", argsBuf: "", ...over });

@@ -2,7 +2,7 @@
  * The Ask Chapt conversation on this phone: one thread per chapter, kept in
  * AsyncStorage (like the web's localStorage history; the server keeps no thread).
  *
- * send() appends the question and an assistant turn seeded with the guessed ledger
+ * send() appends the question and an assistant turn seeded with the guessed chips
  * (~/chat/intent), then reads the stream (~/chat/stream). Ledger events are staged
  * ~90ms apart (tightening as the queue deepens) so a batch cascades instead of landing
  * at once; every terminal event (answer, text, proposal, notice, done, abort, failure)
@@ -16,7 +16,7 @@ import type { AnswerData } from "@/lib/api-types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSyncExternalStore } from "react";
 import { createStore } from "~/state/store";
-import { dropProvisional, intentFor, planFor, reconcileStep, settleLedger } from "./intent";
+import { dropProvisional, intentFor, planFor, reconcileStep, settleHalted, settleLedger } from "./intent";
 import { ChatHttpError, ChatOffError, streamChat } from "./stream";
 import type { ChatMsg, LedgerStep, ProposalCard } from "./types";
 
@@ -36,6 +36,15 @@ export function setReducedMotion(r: boolean) { reduced = r; }
 
 let abort: AbortController | null = null;
 const stage = { q: [] as Array<() => void>, timer: null as ReturnType<typeof setTimeout> | null };
+
+/**
+ * Stamp how long the turn took, once: the first thing that replaces the working
+ * line's placeholder (an answer, prose, a card) or the end of the turn if nothing
+ * did. Kept on the message so the settled line can say "Read 2 records in 6.6s".
+ */
+function stampElapsed(m: ChatMsg): ChatMsg {
+  return m.elapsedMs !== undefined || !m.startedAt ? m : { ...m, elapsedMs: Date.now() - m.startedAt };
+}
 
 function setMessages(f: (m: ChatMsg[]) => ChatMsg[]) {
   const s = store.get();
@@ -136,7 +145,7 @@ export async function send(question: string, files: { ids: string[]; newNames: s
   stage.q.length = 0;
 
   const user: ChatMsg = { id: newId(), role: "user", content: text, ...(files.newNames.length ? { attachments: files.newNames } : {}) };
-  const asst: ChatMsg = { id: newId(), role: "assistant", content: "", steps: planFor(text), intent: intentFor(text) };
+  const asst: ChatMsg = { id: newId(), role: "assistant", content: "", steps: planFor(text), intent: intentFor(text), startedAt: Date.now() };
   freshIds.add(asst.id);
   const history = [...s.messages, user].map(m => ({ role: m.role, content: messageText(m) })).filter(m => m.content.trim()).slice(-12);
   store.set({ ...s, messages: [...s.messages, user, asst], streaming: true });
@@ -193,12 +202,12 @@ export async function send(question: string, files: { ids: string[]; newNames: s
             ...(Array.isArray(a.citations) ? { citations: a.citations } : {}),
             ...(a.tone ? { tone: a.tone } : {}),
           };
-          patch(aid, m => ({ ...m, answer, steps: settleLedger(m.steps) }));
+          patch(aid, m => stampElapsed({ ...m, answer, steps: settleLedger(m.steps) }));
           break;
         }
         case "text":
           flushStage();
-          patch(aid, m => (m.notice ? m : { ...m, content: m.content + (ev.data.delta ?? ""), draft: m.answer ? m.draft : undefined, steps: settleLedger(m.steps) }));
+          patch(aid, m => (m.notice ? m : stampElapsed({ ...m, content: m.content + (ev.data.delta ?? ""), draft: m.answer ? m.draft : undefined, steps: settleLedger(m.steps) })));
           break;
         case "notice":
           flushStage();
@@ -211,18 +220,23 @@ export async function send(question: string, files: { ids: string[]; newNames: s
             if (ok.length) patch(aid, { noteRefs: ok });
           }
           break;
+        case "guide": {
+          const g = ev.data;
+          if (typeof g?.slug === "string" && typeof g.title === "string" && typeof g.path === "string") patch(aid, { guide: { slug: g.slug, title: g.title, path: g.path } });
+          break;
+        }
         case "proposal": {
           flushStage();
           const p = ev.data;
           if (p.action && p.endpoint && p.method && p.payload && p.display && p.perm) {
             const card: ProposalCard = { ...p, sig: typeof p.sig === "string" ? p.sig : null, id: newId(), state: "pending" };
-            patch(aid, m => ({ ...m, proposals: [...(m.proposals ?? []), card] }));
+            patch(aid, m => stampElapsed({ ...m, proposals: [...(m.proposals ?? []), card] }));
           }
           break;
         }
         case "done":
           flushStage();
-          patch(aid, m => ({ ...m, draft: m.answer ? m.draft : undefined, steps: settleLedger(m.steps), composing: false }));
+          patch(aid, m => stampElapsed({ ...m, draft: m.answer ? m.draft : undefined, steps: settleLedger(m.steps), composing: false }));
           break;
         case "open":
           break;
@@ -233,13 +247,14 @@ export async function send(question: string, files: { ids: string[]; newNames: s
     flushStage();
     if (!live()) { /* switched away */ }
     else if ((e as { name?: string })?.name === "AbortError") {
-      patch(aid, m => ({ ...m, stopped: true, steps: settleLedger(m.steps), composing: false, draft: m.answer ? m.draft : undefined }));
+      // A step still running never returned, so it is dropped rather than listed as read.
+      patch(aid, m => stampElapsed({ ...m, stopped: true, steps: settleHalted(m.steps), composing: false, draft: m.answer ? m.draft : undefined }));
     } else {
       const status = e instanceof ChatHttpError ? e.status : undefined;
       const message = e instanceof ChatHttpError || e instanceof ChatOffError ? e.message : undefined;
       patch(aid, m => {
         const at = (m.steps ?? []).find(st => !st.provisional && st.status === "active")?.source;
-        return { ...m, error: { ...(at ? { at } : {}), ...(status ? { status } : {}), ...(message ? { message } : {}) }, steps: settleLedger(m.steps), composing: false, draft: m.answer ? m.draft : undefined };
+        return stampElapsed({ ...m, error: { ...(at ? { at } : {}), ...(status ? { status } : {}), ...(message ? { message } : {}) }, steps: settleHalted(m.steps), composing: false, draft: m.answer ? m.draft : undefined });
       });
     }
   } finally {

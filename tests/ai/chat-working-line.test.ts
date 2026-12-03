@@ -1,5 +1,5 @@
 /**
- * The working line's words and chips (app/components/chat/working-status) and
+ * The working line's words and chips (lib/chat/working-status) and
  * the question marks (intent.keywordsFor).
  *
  * The rules worth pinning are the honesty ones: a guess never reads as a
@@ -8,8 +8,8 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { chipsFor, fmtElapsed, statusFor, QUESTION_BEAT_MS, type StatusInput } from "@/app/components/chat/working-status";
-import { intentFor, keywordsFor, planFor, settleHalted } from "@/app/components/chat/intent";
+import { chipsFor, fmtElapsed, statusFor, QUESTION_BEAT_MS, type StatusInput } from "@/lib/chat/working-status";
+import { intentFor, keywordsFor, planFor, settleHalted } from "@/lib/chat/intent";
 import type { LedgerStep } from "@/app/components/chat/types";
 
 const step = (id: string, over: Partial<LedgerStep> = {}): LedgerStep => ({
