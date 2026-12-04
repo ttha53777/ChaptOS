@@ -5,8 +5,9 @@
  *   briefing     "THURSDAY, NOVEMBER 19, 2026 · WEEK OF NOV 16–22", "The weeks *ahead*.",
  *                the digest read off the calendar (or the quiet line); day one says what
  *                the page is for instead
- *   add          Add to my calendar · Add Deadline (MANAGE_TASKS, the task form in place)
- *                · Add Event (MANAGE_EVENTS, the event form; meetings can repeat)
+ *   head         "Timeline" with officers' Add (one sheet: Event, MANAGE_EVENTS, or
+ *                Deadline, MANAGE_TASKS), Add to my calendar, and the org stamp
+ *                (timeline/Head.tsx, the Timeline mobile mock)
  *   day one      nothing on the calendar at all: three pictures and the gated buttons
  *   controls     the filter with counts, Legend, Timeline / Calendar (remembered)
  *   review       officers (MANAGE_ATTENDANCE): "N excuses awaiting review" → the review sheet
@@ -33,7 +34,7 @@ import {
 } from "@/lib/timeline/rows";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams, type Href } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type ScrollViewInstance } from "react-native";
 import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -41,12 +42,12 @@ import { isApiError, errorMessage } from "~/api/errors";
 import { weekRange } from "~/dash/Brief";
 import { byStart, isOver, timeText } from "~/dash/UpNextCard";
 import { useCalendar, useEventTypes } from "~/data/calendar";
-import { localDay } from "~/data/home";
+import { localDay, refreshLive, setCheckedIn, useLiveCheckIn, useScreenFocused } from "~/data/home";
 import { useMedia } from "~/data/media";
 import { deleteEvent, refreshAfterEventWrite, usePendingExcuses } from "~/data/meetings";
 import { useRoster, useTasks } from "~/data/tasks";
 import { useEntryOf } from "~/entry/EntryContext";
-import { Icon } from "~/icons/Icon";
+import Svg, { Path } from "react-native-svg";
 import { EventForm } from "~/meetings/EventForm";
 import { ExcuseReview } from "~/meetings/ExcuseReview";
 import { canAttendance, canEvents } from "~/meetings/model";
@@ -65,10 +66,14 @@ import { DeleteSlip } from "~/timeline/DeleteSlip";
 import { EventSheet, SubscribeSheet, type SheetOfficer } from "~/timeline/EventSheet";
 import { SlotView, useSlot } from "~/shell/slot";
 import {
-  AddButtons, EndLine, FilterEmpty, FilterSeg, LegendButton, MonthHead, PastBar, ReviewBand, Spine, TodayMarker, ViewSwitch, type TimelineView,
+  EndLine, FilterEmpty, MonthHead, PastBar, ReviewBand, Spine, startClock, TodayMarker, Toolbar, typeOf, type TimelineView, type TodayCheckIn,
 } from "~/timeline/Line";
+import { catFor } from "~/timeline/look";
+import { ThisWeek } from "~/timeline/ThisWeek";
+import { AddChoice, TimelineHead } from "~/timeline/Head";
 import { DaySheet, MonthGrid, type Ym } from "~/timeline/MonthGrid";
-import { useNow } from "~/today/live";
+import { useNow, windowView } from "~/today/live";
+import { checkInRefusal } from "~/today/refusal";
 import { PageBrief } from "~/ui/PageBrief";
 import { T } from "~/ui/T";
 import { pressedDim } from "~/motion/press";
@@ -98,12 +103,16 @@ export default function Timeline() {
 
   const cal = useCalendar();
   const types = useEventTypes();
+  const { c } = useTheme();
   const tasks = useTasks();
   const media = useMedia(isNavVisible("Instagram", workflows));
   const roster = useRoster();
   const pending = usePendingExcuses(officerAtt);
   const today = localDay();
   const now = useNow(true, false);
+  const focused = useScreenFocused();
+  const live = useLiveCheckIn(focused);
+  const [stuck, setStuck] = useState(false);
 
   const [layer, setLayer] = useState<CalLayer>("all");
   const [view, setView] = useState<TimelineView>("timeline");
@@ -121,6 +130,7 @@ export default function Timeline() {
   const [take, setTake] = useState<CalendarEvent | null>(null);
   const [review, setReview] = useState(false);
   const [feed, setFeed] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [hidden, setHidden] = useState<Set<number>>(() => new Set());
   const [tearing, setTearing] = useState<number | null>(null);
   const [landed, setLanded] = useState<number | null>(null);
@@ -141,12 +151,22 @@ export default function Timeline() {
   // past: rebuild on that (the ids that are over), not on every tick. Rebuilding per tick
   // made new event arrays, so every memoized Spine and Row redrew once a minute.
   const overKey = filtered.filter(overAt).map(e => e.id).join(",");
+  // the feed sheet's "What shows up": the next three on the line
+  const feedRows = useMemo(() => (rows?.all ?? []).filter(e => e.date >= today).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3).map(e => {
+    const clock = startClock(e);
+    return {
+      id: e.id, date: e.date, title: e.title,
+      when: `${e.category === "deadline" ? "All day · due" : clock ?? "All day"}${e.location ? ` · ${e.location}` : ""}`,
+      fill: catFor(e.category, typeOf(types.data, e.category), c).fill,
+    };
+  }), [rows, today, types.data, c]);
   const line = useMemo(() => buildTimeline(filtered, today, byStart, overAt), [filtered, today, overKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const overduePast = rows ? overdueInPast(line, rows.doneById) : 0;
   const week = weekOf(today);
-  const overdueTasks = (tasks.data ?? []).filter(t => t.status !== "done" && t.dueDate != null && t.dueDate < today).length;
+  // The sticky note's count: every deadline row past its day that nobody ticked (tasks and posts).
+  const overdueRows = rows ? rows.all.filter(e => e.date < today && rows.doneById.get(e.id) === false) : [];
   const digest = rows ? timelineDigest({
-    all: rows.all, today, weekStart: week.start, weekEnd: week.end, overdue: overdueTasks,
+    all: rows.all, today, weekStart: week.start, weekEnd: week.end, overdue: 0,
     compare: byStart, isOver: overAt, start: e => timeText(e)?.split(" – ")[0] ?? null,
   }) : null;
   const lastEvent = rows?.all.length ? [...rows.all].sort(byStart)[rows.all.length - 1]! : null;
@@ -213,6 +233,11 @@ export default function Timeline() {
   const onSpineY = useCallback((block: string, y: number) => { spineY.current.set(block, y); }, []);
   const onRowY = useCallback((block: string, id: number, y: number) => { rowY.current.set(id, { month: block, y }); }, []);
   const placeToday = () => { todayY.value = lineY.current + markerY.current; };
+  const barY = useSharedValue(-1);
+  useAnimatedReaction(
+    () => barY.value >= 0 && scrollY.value > 0 && scrollY.value >= barY.value - 1,
+    (next, prev) => { if (next !== prev) scheduleOnRN(setStuck, next); },
+  );
   const yOf = (id: number) => {
     const r = rowY.current.get(id);
     const b = r ? blockY.current.get(r.month) : undefined;
@@ -284,34 +309,61 @@ export default function Timeline() {
   const addEvent = officerEvents ? () => setForm({ editing: null }) : undefined;
   const addDeadline = officerTasks ? () => setTaskForm(true) : undefined;
 
-  const brief = (
-    <PageBrief key="brief" pill={dateLabel} kicker={`Week of ${weekRange(week.start, week.end)}`}
-      lead={dayOne ? "Everything you have on, " : "The weeks "} mark={dayOne ? "on one line" : "ahead"} markTone="sky"
-      sub={dayOne ? "Add an event or a deadline once. It takes its place on the line by date, everyone can see it, and on the day they tap in." : null}
-      digest={dayOne ? null : digest}
-      quiet={!dayOne && !digest && rows ? `Everything ${me.org?.name ?? "your chapter"} has on — meetings, events, deadlines — on one line through the term. It starts filling in with your first event.` : null} />
-  );
+  // The tear-off strip under today's ticket: while this member can still tap in, or once they have.
+  const liveNow = live.data ?? null;
+  const win = liveNow ? windowView(liveNow, live.dataUpdatedAt, now).win : null;
+  const checkIn: TodayCheckIn = liveNow && liveNow.event.date === today && (liveNow.me.checkedIn || win === "open" || win === "closing") ? {
+    eventId: liveNow.event.id, here: liveNow.me.checkedIn, at: liveNow.me.checkedInAt,
+    onCheckIn: async () => {
+      try {
+        await setCheckedIn(liveNow.event.id, true);
+        toast.show("You're checked in.", { detail: liveNow.event.title, tone: "mint" });
+        return true;
+      } catch (e) {
+        const why = checkInRefusal(e);
+        toast.error(why.title, { detail: why.detail });
+        void refreshLive();
+        return false;
+      }
+    },
+  } : null;
 
-  let body;
-  if (!rows && cal.isError) body = <ErrorState title="Couldn't load the Timeline." error={cal.error} onRetry={() => void cal.refetch()} />;
-  else if (!rows) body = <View style={{ gap: 12 }}><SkeletonCard lines={2} lead /><SkeletonCard lines={2} lead /><SkeletonCard lines={2} lead /></View>;
-  else if (dayOne) body = <TimelineDayOne canEvents={officerEvents} canDeadlines={officerTasks} onAddEvent={() => setForm({ editing: null })} onAddDeadline={() => setTaskForm(true)} />;
-  else body = (
-    <View style={{ gap: 16 }}>
-      <FilterSeg value={layer} counts={counts} onChange={setLayer} />
-      <View style={styles.controls}>
-        <LegendButton types={types.data} workflows={workflows} />
-        <ViewSwitch value={view} onChange={switchView} />
-      </View>
-      {officerAtt && waiting > 0 ? <ReviewBand count={waiting} onReview={() => setReview(true)} /> : null}
+  // "N deadlines are overdue →": open Earlier on the line and bring the first one into view.
+  const showOverdue = () => {
+    setLayer("all");
+    switchView("timeline");
+    setEarlier(true);
+    const first = overdueRows[0];
+    if (first) setTimeout(() => { const y = yOf(first.id); if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, y - 200), animated: true }); }, 360);
+  };
 
-      {view === "calendar" ? (
-        <MonthGrid events={filtered} types={types.data} month={calMonth} dir={calDir} today={today} picked={calDay}
-          onMonth={(mo, d) => { setCalDir(d); setCalMonth(mo); }} onDay={setCalDay} />
-      ) : line.pastCount === 0 && line.upcoming.length === 0 ? (
-        <FilterEmpty onAll={layer !== "all" ? () => setLayer("all") : undefined} />
-      ) : (
-        <View onLayout={(e: LayoutChangeEvent) => { lineY.current = e.nativeEvent.layout.y; placeToday(); }}>
+  const kids: ReactNode[] = [];
+  const add = (n: ReactNode) => { kids.push(n); return kids.length - 1; };
+  add(<TimelineHead key="head" onAdd={addEvent || addDeadline ? () => setAdding(true) : undefined} onFeed={() => setFeed(true)} />);
+  if (rows) add(<StaleNote key="stale" updatedAt={cal.dataUpdatedAt} failed={cal.isError} onRetry={() => void refresh()} />);
+  let barAt = -1;
+  if (!rows && cal.isError) add(<ErrorState key="err" title="Couldn't load the Timeline." error={cal.error} onRetry={() => void cal.refetch()} />);
+  else if (!rows) add(<View key="skel" style={{ gap: 12 }}><SkeletonCard lines={2} lead /><SkeletonCard lines={2} lead /><SkeletonCard lines={2} lead /></View>);
+  else if (dayOne) {
+    add(<PageBrief key="brief" pill={dateLabel} kicker={`Week of ${weekRange(week.start, week.end)}`} lead="Everything you have on, " mark="on one line" markTone="sky"
+      sub="Add an event or a deadline once. It takes its place on the line by date, everyone can see it, and on the day they tap in." />);
+    add(<TimelineDayOne key="dayone" canEvents={officerEvents} canDeadlines={officerTasks} onAddEvent={() => setForm({ editing: null })} onAddDeadline={() => setTaskForm(true)} />);
+  } else {
+    add(<ThisWeek key="week" all={rows.all} types={types.data} today={today} weekStart={week.start} digest={digest} overdue={overdueRows.length} onDay={setCalDay} onOverdue={showOverdue} />);
+    if (officerAtt && waiting > 0) add(<ReviewBand key="review" count={waiting} onReview={() => setReview(true)} />);
+    barAt = add(
+      <View key="bar" onLayout={(e: LayoutChangeEvent) => { barY.value = e.nativeEvent.layout.y; }}>
+        <Toolbar value={layer} counts={counts} onChange={setLayer} view={view} onView={switchView} types={types.data} workflows={workflows} stuck={stuck} />
+      </View>,
+    );
+    if (view === "calendar") {
+      add(<MonthGrid key="cal" events={filtered} types={types.data} month={calMonth} dir={calDir} today={today} picked={calDay}
+        onMonth={(mo, d) => { setCalDir(d); setCalMonth(mo); }} onDay={setCalDay} />);
+    } else if (line.pastCount === 0 && line.upcoming.length === 0) {
+      add(<FilterEmpty key="empty" onAll={layer !== "all" ? () => setLayer("all") : undefined} />);
+    } else {
+      add(
+        <View key="line" style={{ paddingTop: 4 }} onLayout={(e: LayoutChangeEvent) => { lineY.current = e.nativeEvent.layout.y; placeToday(); }}>
           {line.pastCount > 0 ? (
             <PastBar label="Earlier" count={`${line.pastCount} event${line.pastCount === 1 ? "" : "s"}`} overdue={overduePast} open={earlier} onPress={() => setEarlier(o => !o)} />
           ) : null}
@@ -335,36 +387,36 @@ export default function Timeline() {
               <View key={g.id} onLayout={(e: LayoutChangeEvent) => { blockY.current.set(g.id, e.nativeEvent.layout.y); }}>
                 <MonthHead group={g} open onToggle={() => toggleMonth(g.id)} />
                 <Spine block={g.id} events={g.events} types={types.data} today={today} doneById={rows.doneById} ownerById={rows.ownerById}
-                  landed={landed} tearing={tearing} onOpen={openRow} onLayoutY={onSpineY} onRowLayout={onRowY} />
+                  landed={landed} tearing={tearing} checkIn={checkIn} onOpen={openRow} onLayoutY={onSpineY} onRowLayout={onRowY} />
               </View>
             );
           })}
 
           {lastEvent ? <EndLine last={lastEvent.date} onAdd={addEvent} /> : null}
-        </View>
-      )}
-    </View>
-  );
+        </View>,
+      );
+    }
+  }
 
   return (
-    <Screen title="Timeline" large org onRefresh={refresh} scrollY={scrollY} scrollRef={scrollRef} holdPosition={earlier}
+    <Screen title="Timeline" ownHead onRefresh={refresh} scrollY={scrollY} scrollRef={scrollRef} holdPosition={earlier}
+      sticky={barAt >= 0 ? [barAt] : undefined}
       overlay={rows && !dayOne && view === "timeline" ? <JumpPill scrollY={scrollY} todayY={todayY} onJump={y => scrollRef.current?.scrollTo({ y: Math.max(0, y - 80), animated: true })} /> : null}>
-      {rows ? <StaleNote key="stale" updatedAt={cal.dataUpdatedAt} failed={cal.isError} onRetry={() => void refresh()} /> : null}
-      {brief}
-      {!dayOne ? <AddButtons key="add" onCalendar={() => setFeed(true)} onDeadline={addDeadline} onEvent={addEvent} /> : null}
-      {body}
-
-      <SlotView slot={opened}>{eventSheet}</SlotView>
-      <DaySheet date={calDay} events={filtered} types={types.data} today={today} doneById={rows?.doneById ?? new Map()}
-        onClose={() => setCalDay(null)} onOpen={e => { setCalDay(null); setOpenId(e.id); }}
-        onAdd={addEvent ? () => { setCalDay(null); setForm({ editing: null }); } : undefined} />
-      <EventForm open={form != null} kind="event" editing={form?.editing ?? null} onClose={() => setForm(null)}
-        onSaved={id => { if (form?.editing) setTimeout(() => land(id), 200); else setAwaiting(id); }} />
-      <TaskForm open={taskForm} task={null} onClose={() => setTaskForm(false)} />
-      <DeleteSlip event={delAsk} types={types.data} onKeep={() => setDelAsk(null)} onDelete={startDelete} />
-      <TakeAttendance event={take} onClose={() => setTake(null)} />
-      <ExcuseReview open={review} onClose={() => setReview(false)} />
-      <SubscribeSheet open={feed} onClose={() => setFeed(false)} />
+      {[
+        ...kids,
+        <SlotView key="slot" slot={opened}>{eventSheet}</SlotView>,
+        <DaySheet key="day" date={calDay} events={filtered} types={types.data} today={today} doneById={rows?.doneById ?? new Map()} ownerById={rows?.ownerById}
+          onClose={() => setCalDay(null)} onOpen={e => { setCalDay(null); setOpenId(e.id); }}
+          onAdd={addEvent ? () => { setCalDay(null); setForm({ editing: null }); } : undefined} />,
+        <EventForm key="form" open={form != null} kind="event" editing={form?.editing ?? null} onClose={() => setForm(null)}
+          onSaved={id => { if (form?.editing) setTimeout(() => land(id), 200); else setAwaiting(id); }} />,
+        <TaskForm key="task" open={taskForm} task={null} onClose={() => setTaskForm(false)} />,
+        <DeleteSlip key="del" event={delAsk} types={types.data} onKeep={() => setDelAsk(null)} onDelete={startDelete} />,
+        <TakeAttendance key="take" event={take} onClose={() => setTake(null)} />,
+        <ExcuseReview key="rev" open={review} onClose={() => setReview(false)} />,
+        <AddChoice key="addc" open={adding} onClose={() => setAdding(false)} onEvent={addEvent} onDeadline={addDeadline} />,
+        <SubscribeSheet key="feed" open={feed} onClose={() => setFeed(false)} upcoming={feedRows} />,
+      ]}
     </Screen>
   );
 }
@@ -394,11 +446,13 @@ function JumpPill({ scrollY, todayY, onJump }: { scrollY: SharedValue<number>; t
   );
   const st = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: m.reduced ? 0 : (1 - shown.value) * 12 }] }));
   return (
-    <Animated.View style={[styles.jumpWrap, { bottom: tabBar + 16 }, st]} pointerEvents="box-none">
+    <Animated.View style={[styles.jumpWrap, { bottom: tabBar + 18 }, st]} pointerEvents="box-none">
       <Pressable onPress={() => onJump(todayY.value)} accessibilityRole="button" accessibilityLabel="Jump to today"
-        style={({ pressed }) => [[styles.jump, { backgroundColor: c.ink, boxShadow: c.sh2 }], pressed && pressedDim]}>
-        <Icon name={dir === "up" ? "chev-u" : "chev-d"} size={14} color={c.paper} />
-        <T v="pill" color={c.paper}>Today</T>
+        style={({ pressed }) => [[styles.jump, { backgroundColor: c.ink, boxShadow: `2.5px 2.5px 0 ${c.pastel.peach.fill}, 0 6px 18px rgba(0,0,0,0.18)` }], pressed && pressedDim]}>
+        <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={c.paper} strokeWidth={2.4} strokeLinecap="round">
+          <Path d={dir === "up" ? "M6 15l6-6 6 6" : "M6 9l6 6 6-6"} />
+        </Svg>
+        <T v="bodyStrong" size={13} lh={1.2} color={c.paper}>Today</T>
       </Pressable>
     </Animated.View>
   );

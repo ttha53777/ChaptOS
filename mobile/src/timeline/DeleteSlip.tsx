@@ -16,7 +16,7 @@ import { useDeletePreview } from "~/data/meetings";
 import { catOf, timeText } from "~/dash/UpNextCard";
 import { Icon, type IconName } from "~/icons/Icon";
 import { haptics } from "~/motion/haptics";
-import { Button } from "~/paper/Button";
+import { Btn } from "./bits";
 import { Sheet } from "~/shell/sheets";
 import { useTheme } from "~/theme/PaperProvider";
 import { T } from "~/ui/T";
@@ -60,14 +60,14 @@ export function DeleteSlip({ event, types, onKeep, onDelete }: {
   const chips = p ? chipsFor(p) : [];
 
   return (
-    <Sheet open onClose={onKeep} size="fit" tone={blocked ? "peach" : "rose"} icon={blocked ? "lock" : "trash"}
+    <Sheet open onClose={onKeep} size="fit" look="paper" tone={blocked ? "peach" : "rose"} icon={blocked ? "lock" : "trash"}
       kicker={blocked ? "Can’t delete" : "Delete event"} title={blocked ? `You can’t delete ${event.title}` : `Delete ${event.title}?`}
       footer={
         <View style={{ flex: 1, gap: 10 }}>
           <T v="meta" color={c.ink3}>{blocked ? "Nothing was deleted." : "You’ll have a few seconds to undo."}</T>
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <Button label={blocked ? "OK" : "Keep it"} variant="soft" onPress={onKeep} style={{ flex: 1 }} />
-            {!blocked ? <Button label="Delete event" tone="rose" icon="trash" onPress={() => onDelete(event, takesRecords(p))} style={{ flex: 1.3 }} /> : null}
+            <Btn label={blocked ? "OK" : "Keep it"} kind="ghost" block onPress={onKeep} />
+            {!blocked ? <Btn label="Delete" a11y="Delete event" kind="rose" icon="trash" block onPress={() => onDelete(event, takesRecords(p))} /> : null}
           </View>
         </View>
       }>

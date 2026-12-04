@@ -12,7 +12,8 @@ U6 (Members & profile), U7 (More / Me), U2 (entry screens), U8 (Ask Chapt) and U
 `GET /api/brothers`); a tick from Today or Tasks goes through `src/tasks/tick.ts`, so both
 caches agree. Timeline runs on `GET /api/calendar` plus the dated tasks (sheet: per-event
 attendance and minutes summary; writes: supply claims, excuses, action items, deadline
-ticks through `src/tasks/tick.ts`). Members runs on `GET /api/brothers` (card:
+ticks through `src/tasks/tick.ts`; its look follows `_design/Timeline Mobile Mock.html`:
+this-week card, door-stub rows, today's check-in ticket, paper sheets, calendar feed sheet). Members runs on `GET /api/brothers` (card:
 `GET /api/brothers/[id]/profile`; writes: my photo via `/api/auth/avatar`, my name here via
 `PATCH /api/brothers/[id]`). The tab bar is the website's phone bar
 (`app/components/MobileTabBar.tsx`): Home · Timeline · [Create] · Members (the org's word,

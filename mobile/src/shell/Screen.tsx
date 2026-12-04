@@ -77,6 +77,10 @@ export interface ScreenProps {
    *  chapter switcher), a small caps kicker over a display title, and `right`. The page
    *  draws its own heading in the content, as the web page does. */
   toolbar?: { kicker?: string; title: string };
+  /** The page draws its own title row at the top of the content (Timeline's head: title,
+   *  actions and the org stamp in one row). No bar and no large title; a paper strip
+   *  covers the status bar so content never scrolls under the clock. */
+  ownHead?: boolean;
 }
 
 /**
@@ -89,8 +93,8 @@ function ScreenStatusBar({ style }: { style: "light" | "dark" }) {
   return stacked ? null : <StatusBar style={style} />;
 }
 
-export function Screen({ title, large: largeProp, subtitle, back, onBack, org, right, onRefresh, bare, footer, children, statusBar, sticky, scrollY, scrollRef, holdPosition, overlay, toolbar }: ScreenProps) {
-  const large = largeProp && !toolbar;
+export function Screen({ title, large: largeProp, subtitle, back, onBack, org, right, onRefresh, bare, footer, children, statusBar, sticky, scrollY, scrollRef, holdPosition, overlay, toolbar, ownHead }: ScreenProps) {
+  const large = largeProp && !toolbar && !ownHead;
   const { c, dark } = useTheme();
   const m = useMotion();
   const insets = useSafeAreaInsets();
@@ -139,7 +143,7 @@ export function Screen({ title, large: largeProp, subtitle, back, onBack, org, r
   const ios = Platform.OS === "ios";
   const goBack = onBack ?? (() => (router.canGoBack() ? router.back() : undefined));
 
-  const top = insets.top + (toolbar ? TOOLBAR_H : BAR_H);
+  const top = insets.top + (ownHead ? 0 : toolbar ? TOOLBAR_H : BAR_H);
   const stuck = !!sticky?.length;
   // Children indices → content indices: the hero, when there is one, is child 0.
   const stickyHeaderIndices = stuck ? sticky!.map(i => i + (large ? 1 : 0)) : undefined;
@@ -147,7 +151,7 @@ export function Screen({ title, large: largeProp, subtitle, back, onBack, org, r
     ref: ref as never,
     onScroll,
     scrollEventThrottle: 16,
-    contentContainerStyle: [styles.body, toolbar && styles.webBody, { paddingTop: stuck ? (large ? 4 : 8) : top + (toolbar ? 16 : large ? 4 : 8) }],
+    contentContainerStyle: [styles.body, toolbar && styles.webBody, ownHead && styles.ownBody, { paddingTop: ownHead ? (stuck ? 11 : top + 11) : stuck ? (large ? 4 : 8) : top + (toolbar ? 16 : large ? 4 : 8) }],
     scrollIndicatorInsets: { top: stuck ? 0 : top - insets.top },
     keyboardShouldPersistTaps: "handled" as const,
     stickyHeaderIndices,
@@ -187,7 +191,9 @@ export function Screen({ title, large: largeProp, subtitle, back, onBack, org, r
       </Animated.View>
 
       {/* the bar, over the scroll */}
-      {toolbar ? (
+      {ownHead ? (
+        <View style={[styles.bar, { height: top, backgroundColor: c.paper }]} pointerEvents="none" />
+      ) : toolbar ? (
         <View style={[styles.bar, styles.toolbar, { paddingTop: insets.top, height: top, backgroundColor: c.paper, borderBottomColor: c.line }]}>
           <WebToolbar kicker={toolbar.kicker} title={toolbar.title} back={back} onBack={goBack} />
           {right ? <View style={styles.tbRight}>{right}</View> : null}
@@ -277,6 +283,8 @@ const styles = StyleSheet.create({
   back: { flexDirection: "row", alignItems: "center", gap: 2, paddingVertical: 6, paddingRight: 4, maxWidth: "100%" },
   // web .dash { padding: 16px }
   webBody: { paddingHorizontal: 16, gap: 14 },
+  // the Timeline mock's 16pt page gutter, 16pt between blocks
+  ownBody: { paddingHorizontal: 16 },
   toolbar: { borderBottomWidth: 1.5, paddingHorizontal: 16, gap: 12 },
   tbRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   footer: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12, borderTopWidth: 1.5 },

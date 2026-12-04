@@ -22,7 +22,11 @@ import { Sheet } from "./sheets";
 
 type Org = { name: string; logoUrl: string | null };
 
-export function OrgStamp() {
+/** "butter" is the header stamp everywhere; "lilac" is the Timeline head's (42pt, lilac,
+ *  ink hard shadow, display initials), as the Timeline mobile mock draws it. */
+export type StampLook = "butter" | "lilac";
+
+export function OrgStamp({ look = "butter" }: { look?: StampLook } = {}) {
   const entry = useEntryOf("ready");
   const [open, setOpen] = useState(false);
   if (!entry) return null;
@@ -38,7 +42,7 @@ export function OrgStamp() {
         accessibilityLabel={many ? `${org.name}. Switch chapter` : org.name}
         hitSlop={8}
       >
-        <StampFace org={org} />
+        <StampFace org={org} look={look} size={look === "lilac" ? 42 : SIZE} />
       </Pressable>
       {many ? <OrgSheet me={me} open={open} onClose={() => setOpen(false)} /> : null}
     </>
@@ -47,9 +51,10 @@ export function OrgStamp() {
 
 const SIZE = 34;
 
-export function StampFace({ org, size = SIZE, tilt = -4 }: { org: Org; size?: number; tilt?: number }) {
+export function StampFace({ org, size = SIZE, tilt = -4, look = "butter" }: { org: Org; size?: number; tilt?: number; look?: StampLook }) {
   const { c } = useTheme();
   const m = useMotion();
+  const lilac = look === "lilac";
   const [shown, setShown] = useState(org);
   const flip = useSharedValue(0); // 0 face-on, 1 edge-on
   const op = useSharedValue(1);
@@ -77,10 +82,13 @@ export function StampFace({ org, size = SIZE, tilt = -4 }: { org: Org; size?: nu
   }));
 
   return (
-    <Animated.View style={[styles.stamp, { width: size, height: size, borderColor: c.ink, backgroundColor: c.note.fill.butter }, hard(c.pastel.peach.fill, 2), style]}>
+    <Animated.View style={[styles.stamp, { width: size, height: size, borderColor: c.ink },
+      lilac ? [{ backgroundColor: c.pastel.lilac.fill, borderRadius: 12 }, hard(c.ink, 2)] : [{ backgroundColor: c.note.fill.butter }, hard(c.pastel.peach.fill, 2)], style]}>
       {shown.logoUrl
-        ? <Image source={{ uri: shown.logoUrl }} style={{ width: size - 3, height: size - 3, borderRadius: 7 }} />
-        : <T v="pill" color={c.note.ink} style={{ fontSize: size * 0.34 }}>{initials(shown.name)}</T>}
+        ? <Image source={{ uri: shown.logoUrl }} style={{ width: size - 3, height: size - 3, borderRadius: lilac ? 10 : 7 }} />
+        : lilac
+          ? <T v="subhead" size={15} ls={0} color="#26211B" style={{ fontFamily: "Bricolage-700" }}>{initials(shown.name)}</T>
+          : <T v="pill" size={size * 0.34} color={c.note.ink}>{initials(shown.name)}</T>}
     </Animated.View>
   );
 }

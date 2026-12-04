@@ -62,6 +62,13 @@ export interface SheetProps {
   ownClose?: boolean;
   children?: ReactNode;
   accessibilityLabel?: string;
+  /** "paper": the Timeline mobile mock's sheet (`.sheet`, `.sh-h`, `.sh-b`, `.sh-f`): the
+   *  page's paper with no ink border or butter edge, 28pt corners, a dot + mono kicker in
+   *  the tone's ink (or `ink`), a flat paper-3 close, and the title (if any) as a 24pt
+   *  display head at the top of the body. */
+  look?: "paper";
+  /** Paper look: the kicker's ink when it isn't one of the tones (a custom event type). */
+  ink?: string;
 }
 
 /* ── registry ─────────────────────────────────────────────────────────────────── */
@@ -284,6 +291,8 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
 
   const height = size === "fit" ? undefined : fullH;
   const bottomPad = props.footer ? 0 : insets.bottom;
+  const paper = props.look === "paper";
+  const kInk = props.ink ?? c.pastel[tone].ink;
 
   return (
     <Animated.View
@@ -297,12 +306,21 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
       accessibilityLabel={props.accessibilityLabel ?? props.title}
     >
       {/* web .bsheet: a 3pt pastel edge above the ink border (box-shadow 0 -3px 0) */}
-      <View style={[styles.edge, { backgroundColor: c.pastel.butter.fill }]} />
-      <View style={[styles.inner, { backgroundColor: c.card, borderColor: c.ink }, size !== "fit" && { flex: 1 }]}>
+      {paper ? null : <View style={[styles.edge, { backgroundColor: c.pastel.butter.fill }]} />}
+      <View style={[styles.inner, { backgroundColor: c.card, borderColor: c.ink }, paper && [styles.pInner, { backgroundColor: c.paper }], size !== "fit" && { flex: 1 }]}>
         <GestureDetector gesture={pan}>
           <View>
-            <View style={styles.grab}><View style={[styles.grabBar, { backgroundColor: c.line2 }]} /></View>
-            {(props.title || props.kicker) ? (
+            <View style={[styles.grab, paper && styles.pGrab]}><View style={[styles.grabBar, paper && styles.pGrabBar, { backgroundColor: c.line2 }]} /></View>
+            {paper ? (
+              <View style={styles.pHead}>
+                <View style={styles.pKick}>
+                  {props.kicker ? <View style={[styles.pDot, { backgroundColor: kInk }]} /> : null}
+                  {props.kicker ? <T v="kicker" size={11} ls={1.2 / 11} color={kInk} numberOfLines={1} style={{ flexShrink: 1 }}>{props.kicker}</T> : null}
+                </View>
+                {props.actions}
+                {!locked && <PaperX onPress={requestClose} />}
+              </View>
+            ) : (props.title || props.kicker) ? (
               <View style={styles.head}>
                 {props.icon ? <Tile icon={props.icon} tone={tone} size={32} /> : null}
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -320,15 +338,16 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
         ) : (
           <ScrollView
             style={size === "fit" ? styles.fitScroll : { flex: 1 }}
-            contentContainerStyle={[styles.body, { paddingBottom: 18 + bottomPad }]}
+            contentContainerStyle={[styles.body, paper && styles.pBody, { paddingBottom: (paper ? 20 : 18) + bottomPad }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {paper && props.title ? <T v="title" size={24} lh={1.15} ls={-0.6 / 24} style={{ fontFamily: "Bricolage-700" }} accessibilityRole="header">{props.title}</T> : null}
             {props.children}
           </ScrollView>
         )}
         {props.footer ? (
-          <View style={[styles.foot, { borderTopColor: c.line, backgroundColor: c.paper2, paddingBottom: 12 + insets.bottom }]}>{props.footer}</View>
+          <View style={[styles.foot, paper && styles.pFoot, { borderTopColor: c.line, backgroundColor: paper ? c.paper : c.paper2, paddingBottom: 12 + insets.bottom }]}>{props.footer}</View>
         ) : null}
       </View>
     </Animated.View>
@@ -345,7 +364,27 @@ export function CloseX({ onPress, label = "Close" }: { onPress: () => void; labe
   );
 }
 
+/** The paper look's close: a flat 34pt paper-3 disc (`.x`). */
+function PaperX({ onPress }: { onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}
+      style={({ pressed }) => [[styles.pX, { backgroundColor: c.paper3 }], pressed && pressedDim]}>
+      <Icon name="x" size={14} color={c.ink2} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  pInner: { borderWidth: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, boxShadow: "0 -8px 30px rgba(0,0,0,0.2)" },
+  pGrab: { paddingTop: 8, paddingBottom: 0 },
+  pGrabBar: { width: 38 },
+  pHead: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 12, paddingHorizontal: 16, paddingBottom: 6 },
+  pKick: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 },
+  pDot: { width: 9, height: 9, borderRadius: 5 },
+  pX: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
+  pBody: { paddingTop: 8, gap: 20 },
+  pFoot: { borderTopWidth: 1 },
   root: { flex: 1, backgroundColor: "black" }, // the phone behind the canvas, as in the mock (theme-independent)
   canvas: { flex: 1, overflow: "hidden", transformOrigin: "50% 0%" },
   // web mobile-shell.css .bsheet / .bsheet-grab / .bsheet-h / .bsheet-x / .bsheet-b

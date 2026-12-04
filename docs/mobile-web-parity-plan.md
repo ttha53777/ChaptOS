@@ -269,6 +269,9 @@ attendance, excuses, minutes link), Add event/deadline forms (`CalendarEventForm
 two-page, repeat for meetings), event-landing and event-delete (tear + undo) motions.
 Excuses filing lives here and in Chapter, as on the web; the app's Excuses page stays
 in Yours (app-only keep) and shares the same filing sheet and write.
+The phone page's look is `_design/Timeline Mobile Mock.html` as it renders (not the web's
+ledger CSS): own header, This week card, sticky toolbar, door-stub rows, check-in ticket,
+paper-look sheets (`Sheet look="paper"`), the Calendar feed sheet. Mobile-only.
 
 ### Phase 4 — Members
 Web `brothers/page.tsx`: standing segmented bar + chips, search, roster rows, join

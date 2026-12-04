@@ -33,6 +33,8 @@ import { alpha, type Tone } from "~/theme/palette";
 import { useMotion, useTheme } from "~/theme/PaperProvider";
 import { daysFrom, monthDay } from "~/today/time";
 import { T } from "~/ui/T";
+import { Box, Btn, Dash, Lbl } from "./bits";
+import { useLook } from "./look";
 
 type Group = "attended" | "excused" | "unexcused";
 const GROUPS: { key: Group; label: string; tone: Tone }[] = [
@@ -44,7 +46,11 @@ const GROUPS: { key: Group; label: string; tone: Tone }[] = [
 const reasonSchema = submitExcuseInput.shape.reason;
 
 /** `mineOnly`: just my line and the excuse (the minutes sheet draws who came itself, as name chips). */
-export function AttendanceBlock({ event, meId, today, mineOnly }: { event: CalendarEvent; meId: number; today: string; mineOnly?: boolean }) {
+export function AttendanceBlock({ event, meId, today, mineOnly, look, ink }: {
+  event: CalendarEvent; meId: number; today: string; mineOnly?: boolean;
+  /** "mock": the Timeline mobile mock's attendance (`.box` / `.dash` / a quiet line, no counts). */
+  look?: "mock"; ink?: string;
+}) {
   const { c } = useTheme();
   const att = useEventAttendance(event.id);
   const mine = useMyAttendance();
@@ -61,6 +67,7 @@ export function AttendanceBlock({ event, meId, today, mineOnly }: { event: Calen
   const absent = !!att.data?.unexcused.some(a => a.brotherId === meId);
   const myExcuse = (excuses.data ?? []).find(x => x.calendarEventId === event.id) ?? null;
   const noTerm = useNoTerm();
+  const lk = useLook();
   const canFile = !noTerm && !here && (!myExcuse || myExcuse.status === "rejected");
 
   const file = (reason: string) => {
@@ -75,6 +82,43 @@ export function AttendanceBlock({ event, meId, today, mineOnly }: { event: Calen
       },
     });
   };
+
+  if (look === "mock") {
+    const waiting = myExcuse && myExcuse.status !== "rejected";
+    return (
+      <View>
+        <Lbl ink={ink}>Attendance</Lbl>
+        {here ? (
+          <Box tint={{ bg: c.pastel.mint.soft, bd: c.pastel.mint.border }}>
+            <Icon name="check" size={18} color={c.pastel.mint.ink} />
+            <T v="bodyStrong" size={15} style={{ flex: 1 }}>{past ? "You were here." : "You're checked in."}</T>
+          </Box>
+        ) : waiting || filing ? (
+          <FiledNote state={filing ?? "shown"}
+            onLanded={() => { haptics.soft(); toast.show("Excuse filed", { detail: "An officer will look at it." }); }}
+            onGone={() => { setFiling(null); const f = afterGone.current; afterGone.current = null; f?.(); }}>
+            <Box tint={{ bg: c.pastel.butter.soft, bd: c.pastel.butter.border }}>
+              <T v="bodyStrong" size={15} color={c.pastel.butter.ink} style={{ flex: 1 }}>{myExcuse?.status === "approved" ? "Excused" : "Waiting for review"}</T>
+            </Box>
+          </FiledNote>
+        ) : myExcuse?.status === "rejected" ? (
+          <MyLine here={false} past={past} absent={absent} excuse={myExcuse} filing={null} onLanded={() => undefined} onGone={() => undefined}
+            onResubmit={noTerm ? undefined : () => { setDraft(myExcuse.reason); setFormOpen(true); }} />
+        ) : canFile ? (
+          <Dash>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <T v="bodyStrong" size={15}>{past ? "Missed it?" : "Can't make it?"}</T>
+              <T v="meta" size={13} lh={1.45} color={lk.ink3} style={{ marginTop: 2 }}>{past ? "You can still file a late excuse." : "It's required. File an excuse and an officer will look at it."}</T>
+            </View>
+            <Btn label="Excuse" kind="butter" onPress={() => setFormOpen(true)} />
+          </Dash>
+        ) : null}
+        {noTerm && !here ? <T v="meta" size={13} color={lk.ink3} style={{ marginTop: 9 }}>{NO_TERM_LINE}</T> : null}
+        <T v="meta" size={13} lh={1.45} color={lk.ink3} style={{ marginTop: 9 }}>{past ? "Attendance was taken." : "No attendance yet."}</T>
+        <ExcuseSheet paper open={formOpen} event={event} draft={draft} setDraft={setDraft} onClose={() => setFormOpen(false)} onSubmit={file} />
+      </View>
+    );
+  }
 
   return (
     <View style={{ gap: 12 }}>
@@ -230,7 +274,9 @@ const short = (name: string) => {
 
 /* ── the excuse form ──────────────────────────────────────────────────────────── */
 
-export function ExcuseSheet({ open, event, draft, setDraft, onClose, onSubmit, forName }: {
+export function ExcuseSheet({ open, event, draft, setDraft, onClose, onSubmit, forName, paper }: {
+  /** The Timeline mock's paper sheet (only the timeline's event sheet asks for it). */
+  paper?: boolean;
   open: boolean; event: CalendarEvent; draft: string; setDraft: (s: string) => void; onClose: () => void; onSubmit: (reason: string) => void;
   /** An officer filing for someone else (it's approved as it's filed). */
   forName?: string | null;
@@ -244,8 +290,9 @@ export function ExcuseSheet({ open, event, draft, setDraft, onClose, onSubmit, f
     onSubmit(r.data);
   };
   return (
-    <Sheet open={open} onClose={onClose} title={forName ? `Excuse ${forName.split(" ")[0]}` : "File an excuse"} kicker={`${event.title} · ${monthDay(event.date)}`} tone="butter" icon="clip"
-      footer={<Button label={forName ? "Excuse them" : "File it"} icon={forName ? "check" : "send"} tone="butter" block onPress={submit} style={{ flex: 1 }} />}>
+    <Sheet open={open} onClose={onClose} title={forName ? `Excuse ${forName.split(" ")[0]}` : "File an excuse"} kicker={`${event.title} · ${monthDay(event.date)}`} tone="butter" icon="clip" look={paper ? "paper" : undefined}
+      footer={paper ? <Btn label={forName ? "Excuse them" : "File it"} icon="check" kind="butter" block onPress={submit} />
+        : <Button label={forName ? "Excuse them" : "File it"} icon={forName ? "check" : "send"} tone="butter" block onPress={submit} style={{ flex: 1 }} />}>
       <View style={[styles.pad, { backgroundColor: c.pastel.butter.soft, borderColor: c.pastel.butter.border }]}>
         <View style={[styles.padMargin, { backgroundColor: alpha(c.pastel.rose.ink, 0.45) }]} />
         <TextInput value={draft} onChangeText={t => { setDraft(t); if (err) setErr(null); }} multiline autoFocus maxLength={1000}

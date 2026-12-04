@@ -20,7 +20,7 @@ import type { LiveCheckIn } from "@/lib/api-types";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { ApiError, NetworkError, errorMessage } from "~/api/errors";
+import { ApiError, errorMessage } from "~/api/errors";
 import { refreshLive, setCheckedIn, useLiveCheckIn } from "~/data/home";
 import { CheckInTicket, type CheckInTicketHandle } from "~/moments/CheckInTicket";
 import { Avatar } from "~/paper/bits";
@@ -32,23 +32,10 @@ import { EmptyState, ErrorState, SkeletonCard } from "~/shell/states";
 import { toast } from "~/shell/toast";
 import { useTheme } from "~/theme/PaperProvider";
 import { endedLine, ticketFace, useNow, windowView } from "~/today/live";
+import { checkInRefusal } from "~/today/refusal";
 import { T } from "~/ui/T";
 
-/** Why the server said no, in words a member can act on. `short` goes under the button. */
-function refusal(e: unknown): { title: string; detail: string; short: string } {
-  if (e instanceof NetworkError) {
-    return { title: "You're offline", detail: "Nothing was recorded. Check in again once you're connected.", short: "Not sent: you're offline." };
-  }
-  if (e instanceof ApiError) {
-    if (e.status === 409) return { title: "You're already accounted for", detail: e.message, short: e.message };
-    if (e.status === 400 && /not open|closed/i.test(e.message)) {
-      return { title: "Check-in closed first", detail: "The window closed before your tap reached the server. Nothing was recorded.", short: "The window had closed." };
-    }
-    if (e.status === 404) return { title: "That meeting is gone", detail: "It may have been deleted. Nothing was recorded.", short: "The meeting is gone." };
-  }
-  const msg = errorMessage(e, "Couldn't check you in.");
-  return { title: "Couldn't check you in", detail: msg, short: msg };
-}
+const refusal = checkInRefusal;
 
 export default function CheckIn() {
   const live = useLiveCheckIn(true);
