@@ -301,3 +301,45 @@ describe("RLS: ChatAttachment (Ask Chapt files)", () => {
     expect(await _dbWithClient(b.id, appPrisma as any).chatAttachment.orgActiveChars()).toBe(1);
   });
 });
+
+describe("RLS: AiUsage (Ask Chapt daily allowance)", () => {
+  const day = new Date("2026-12-04T00:00:00Z");
+
+  it("counts turns per member per org per day, and each org sees only its own", async () => {
+    const a = await createOrg("Alpha", "alpha");
+    const b = await createOrg("Beta", "beta");
+    const m = await createBrother({ orgId: a.id });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const dbA = _dbWithClient(a.id, appPrisma as any);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const dbB = _dbWithClient(b.id, appPrisma as any);
+    expect(await dbA.aiUsage.forMember(m.id).takeTurn(day)).toBe(1);
+    expect(await dbA.aiUsage.forMember(m.id).takeTurn(day)).toBe(2);
+    // The same person in another org starts their own count.
+    expect(await dbB.aiUsage.forMember(m.id).takeTurn(day)).toBe(1);
+    // A new day starts over.
+    expect(await dbA.aiUsage.forMember(m.id).takeTurn(new Date("2026-12-05T00:00:00Z"))).toBe(1);
+    await dbA.aiUsage.forMember(m.id).addTokens(day, { prompt: 1000, cached: 800, completion: 50 });
+
+    const rowsA = await asOrg(a.id, tx => tx.aiUsage.findMany({ where: { day }, select: { turns: true, promptTokens: true, cachedTokens: true, completionTokens: true } }));
+    expect(rowsA).toEqual([{ turns: 2, promptTokens: 1000, cachedTokens: 800, completionTokens: 50 }]);
+    expect(await asOrg(b.id, tx => tx.aiUsage.count())).toBe(1);
+    expect(await asOrg(null, tx => tx.aiUsage.count())).toBe(0);
+  });
+
+  it("concurrent turns all count", async () => {
+    const a = await createOrg("Alpha", "alpha");
+    const m = await createBrother({ orgId: a.id });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const dbA = _dbWithClient(a.id, appPrisma as any);
+    const totals = await Promise.all(Array.from({ length: 5 }, () => dbA.aiUsage.forMember(m.id).takeTurn(day)));
+    expect([...totals].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it("WITH CHECK blocks writing usage into another org", async () => {
+    const a = await createOrg("Alpha", "alpha");
+    const b = await createOrg("Beta", "beta");
+    const m = await createBrother({ orgId: b.id });
+    await expect(asOrg(a.id, tx => tx.aiUsage.create({ data: { organizationId: b.id, brotherId: m.id, day, turns: 1 } }))).rejects.toThrow();
+  });
+});

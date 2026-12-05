@@ -70,6 +70,7 @@ model Organization {
   duesWaivers             DuesWaiver[]
   chatApprovals           ChatApproval[]
   chatAttachments         ChatAttachment[]
+  aiUsage                 AiUsage[]
   budgets                 Budget[]
   activityLogs            ActivityLog[]
   announcements           ChapterAnnouncement[]
@@ -292,6 +293,7 @@ model Brother {
   duesWaivers           DuesWaiver[]
   chatApprovals         ChatApproval[]
   chatAttachments       ChatAttachment[]
+  aiUsage               AiUsage[]
   // Ledger rows attributed to this member — dues payments. Without this link,
   // "does the roster agree with the ledger?" is a question the DB cannot answer.
   transactions          Transaction[]
@@ -1577,6 +1579,28 @@ model ChatAttachment {
   @@index([organizationId, ownerId, threadId])
   @@index([organizationId, ownerId, createdAt])
   @@index([expiresAt])
+}
+
+// Ask Chapt model turns per member per day (the org's own calendar day): the
+// daily cap counts `turns`, and the token sums show where the AI spend goes.
+// Instant answers (the fast path, "where is X") never touch it. Written only
+// through ctx.db.aiUsage.forMember(brotherId) (lib/services/ai-usage-service).
+model AiUsage {
+  id               Int      @id @default(autoincrement())
+  organizationId   Int
+  brotherId        Int
+  day              DateTime @db.Date
+  turns            Int      @default(0)
+  promptTokens     Int      @default(0)
+  cachedTokens     Int      @default(0)
+  completionTokens Int      @default(0)
+  updatedAt        DateTime @default(now()) @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brother      Brother      @relation(fields: [brotherId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, brotherId, day])
+  @@index([organizationId, day])
 }
 
 model Budget {

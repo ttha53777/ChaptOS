@@ -14,6 +14,7 @@ import { isScreenKey, screenForPage, withPage, SCREEN_PATHS as SCREENS } from "@
 import { helpPreseed, guideFor, guideForSlug } from "@/lib/ai-help";
 import { playbookSlug, playbookFits, PLAYBOOK_KEYS } from "@/lib/ai-howto";
 import { kitEnabled } from "@/lib/ai-shape-request";
+import { takeChatTurn, recordChatTokens, capReply, type ChatTurn } from "@/lib/services/ai-usage-service";
 import { buildBrief, briefMessages, BRIEF_STEP, type Brief } from "@/lib/ai-brief";
 import { withIdleTimeout, StreamIdleTimeoutError, STREAM_IDLE_MS } from "@/lib/ai-stream";
 import { assembleToolCalls, stepId, stepNameSettled } from "@/lib/ai-ledger";
@@ -227,6 +228,11 @@ export async function POST(req: NextRequest) {
       let guide: { slug: string; title: string; path: string } | null = null;
       let totalIters = 0;
       let fastPathPattern: string | null = null;
+      // The daily allowance (lib/services/ai-usage-service): this turn's count,
+      // whether it was refused, and whether the help centre was consulted.
+      let usage: ChatTurn | null = null;
+      let capped = false;
+      let askedHelp = false;
       let answeredStructured = false;
       let answeredProposal = false;
       let answeredNone = false;
@@ -301,6 +307,22 @@ export async function POST(req: NextRequest) {
           return; // finally{} still runs: emits the timing line + closes the stream
         }
 
+        // ── Daily allowance ─────────────────────────────────────────────────
+        // Only turns that reach the model count, so the instant answers above
+        // stay free and keep working past the cap. A counting failure lets the
+        // turn through: the cap guards spend, it must never take chat down.
+        try {
+          usage = await takeChatTurn(ctx);
+        } catch (err) {
+          console.error("[ai-usage] couldn't count the turn; letting it through", err);
+        }
+        if (usage && !usage.ok && usage.limit !== null) {
+          capped = true;
+          send("text", { delta: capReply(usage.limit, usage.timeZone) });
+          send("done", {});
+          return;
+        }
+
         const [systemPrompt, brief] = await Promise.all([systemPromptPromise, briefPromise]);
         const messages: OpenAI.Chat.Completions.ChatCompletionMessageParam[] = [
           { role: "system", content: systemPrompt },
@@ -372,6 +394,7 @@ export async function POST(req: NextRequest) {
           if (ui.source && !consulted.includes(ui.source)) consulted.push(ui.source);
           ranTools = true;
           guide = guideFor(help.result);
+          askedHelp = true;
         }
 
         // One round past MAX_ITERS exists only for the salvage of a silent turn.
@@ -640,7 +663,7 @@ export async function POST(req: NextRequest) {
               // only — no query, nothing added to the wait before the answer.
               refIndex.add(tc.name, resultPayload);
               evidence.add(tc.name, argsObj, resultPayload);
-              if (tc.name === "search_help") guide = guideFor(resultPayload) ?? guide;
+              if (tc.name === "search_help") { guide = guideFor(resultPayload) ?? guide; askedHelp = true; }
             }
             messages.push({
               role: "tool",
@@ -781,6 +804,10 @@ export async function POST(req: NextRequest) {
         }
         send("done", {});
       } finally {
+        if (usage) {
+          await recordChatTokens(ctx, usage.day, { prompt: promptTokens, cached: cachedTokens, completion: completionTokens })
+            .catch(err => console.error("[ai-usage] couldn't record tokens", err));
+        }
         // One structured timing line per request. iters/perIterMs expose the
         // LLM round-trip cost (the dominant latency); toolMs the DB cost.
         logTiming({
@@ -793,6 +820,17 @@ export async function POST(req: NextRequest) {
             // On a fast-path hit there are no LLM iterations; the pattern name
             // tells us which deterministic answer served it.
             fastPath: fastPathPattern,
+            // What kind of question it was, for seeing where the spend goes.
+            kind: capped ? "capped"
+              : fastPathPattern?.startsWith("nav") ? "navigate"
+              : fastPathPattern ? "fastpath"
+              : attachmentCount ? "files"
+              : askedHelp ? "howto"
+              : answeredNone ? "none"
+              : ranTools ? "data"
+              : "brief",
+            // Model turns the asker has used today, this one included (null: not counted).
+            turnsToday: usage?.used ?? null,
             // How the request resolved: structured compose_answer, fast-path, or prose.
             // "none": the answer guard's fallback sentence was all the user got.
             answered: answeredStructured ? "structured" : answeredProposal ? "proposal" : fastPathPattern ? "fastpath" : answeredNone ? "none" : "text",

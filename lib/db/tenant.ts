@@ -1885,6 +1885,40 @@ export const CHAT_ATTACHMENT_META = {
 
 export type ChatAttachmentMeta = Prisma.ChatAttachmentGetPayload<{ select: typeof CHAT_ATTACHMENT_META }>;
 
+/**
+ * Ask Chapt daily usage (AiUsage). Keyed by member and the org's calendar day;
+ * there is no generic update — a turn is counted, and tokens are added to it.
+ */
+function scopedAiUsage(orgId: number, run: Run) {
+  return {
+    forMember(brotherId: number) {
+      if (!Number.isInteger(brotherId) || brotherId <= 0) {
+        throw new Error(`aiUsage.forMember(): brotherId must be a positive integer, got ${JSON.stringify(brotherId)}`);
+      }
+      const where = (day: Date) => ({ organizationId_brotherId_day: { organizationId: orgId, brotherId, day } });
+      return {
+        /** Count one model turn on `day` (atomic upsert); the day's total, this one included. */
+        async takeTurn(day: Date): Promise<number> {
+          const row = await run(p => p.aiUsage.upsert({
+            where: where(day),
+            create: { organizationId: orgId, brotherId, day, turns: 1 },
+            update: { turns: { increment: 1 } },
+            select: { turns: true },
+          }));
+          return row.turns;
+        },
+        /** Add a turn's token usage to `day`'s row (a no-op if the turn was never counted). */
+        async addTokens(day: Date, t: { prompt: number; cached: number; completion: number }): Promise<void> {
+          await run(p => p.aiUsage.updateMany({
+            where: { organizationId: orgId, brotherId, day },
+            data: { promptTokens: { increment: t.prompt }, cachedTokens: { increment: t.cached }, completionTokens: { increment: t.completion } },
+          }));
+        },
+      };
+    },
+  };
+}
+
 /** Advisory-lock namespace for per-member upload serialization (see 734921/734922 for orgs). */
 const CHAT_ATTACHMENT_LOCK_NS = 734923;
 
@@ -2273,6 +2307,7 @@ export function db(orgId: number) {
     duesWaiver:          scopedDuesWaiver(orgId, run),
     chatApproval:        scopedChatApproval(orgId, run),
     chatAttachment:      scopedChatAttachment(orgId, run),
+    aiUsage:             scopedAiUsage(orgId, run),
     notificationPreference: scopedNotificationPreference(orgId, run),
     pushMessage:         scopedPushMessage(orgId, run),
     joinRequest:         scopedJoinRequest(orgId, run),
@@ -2407,6 +2442,7 @@ export function _dbWithClient(orgId: number, client: P) {
     duesWaiver:          scopedDuesWaiver(orgId, run),
     chatApproval:        scopedChatApproval(orgId, run),
     chatAttachment:      scopedChatAttachment(orgId, run),
+    aiUsage:             scopedAiUsage(orgId, run),
     notificationPreference: scopedNotificationPreference(orgId, run),
     pushMessage:         scopedPushMessage(orgId, run),
     joinRequest:         scopedJoinRequest(orgId, run),
