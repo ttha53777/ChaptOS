@@ -47,15 +47,17 @@ interface Source {
   asks: RegExp;
   screen: ScreenKey;
   perm: PermSpec | null;
-  /** The help article: the Guide link, and the steps when `steps` is absent. */
+  /** The help article: the Guide link, and where the steps come from. */
   slug: string;
   crumbs: string[];
-  /** Written against the screen. Absent: drawn from the article. */
-  steps?: Step[];
-  /** Drawn steps only: which of the article's steps (0-based) are this how-to. */
+  /** The article's steps block with this `id`. Absent: its first steps block. */
+  block?: string;
+  /** Which of the block's steps (0-based) are this how-to. */
   pick?: number[];
-  /** Drawn steps only: use the article's reference table, for an article with no numbered steps. */
+  /** Use the article's reference table, for an article with no numbered steps. */
   fromTable?: true;
+  /** Form fields to show under each step, by position — the article's prose can't carry them. */
+  fields?: string[][];
 }
 
 export interface Playbook {
@@ -67,8 +69,6 @@ export interface Playbook {
   screen: { label: string; path: string };
   perm: PermSpec | null;
   slug: string;
-  /** True when the steps came from the article (the label check reads these). */
-  drawn: boolean;
 }
 
 const SET = { name: "MANAGE_SETTINGS", label: "Manage settings" } as const;
@@ -79,19 +79,17 @@ const EVENTS = { name: "MANAGE_EVENTS", label: "Manage events" } as const;
 const ADMIN = { name: "ORG_ADMIN", label: "an org admin" } as const;
 
 const SOURCES = {
-  // ── Written against the screen ────────────────────────────────────────────
+  // ── A named steps block in the article ─────────────────────────────────────
+  // Each comment names the component its **bold** labels come from; the
+  // playbook test greps the app for every one.
   // app/org/[slug]/settings/sections/CustomMetricsSection.tsx
   custom_metric: {
     when: "track a new number per member (study hours, reps, books read)",
     asks: /\b(custom )?metrics?\b|\btrack(ing)?\b.*\b(per member|each member|hours|reps|books|number)\b|\bnew (stat|number|kpi)\b/i,
     slug: "member-fields",
     crumbs: ["Settings", "Custom metrics", "Add metric"],
-    steps: [
-      { title: "Name it", hint: "The slug can't be changed later. Unit is optional.", fields: ["Name", "Slug", "Unit"] },
-      { title: "Set the goal per member", hint: "At or above it counts as on track.", fields: ["Goal (per member)"] },
-      { title: "Draw the at-risk line", hint: "Under it counts as at risk. Watch is an optional middle band.", fields: ["At Risk below", "Watch below"] },
-      { title: "Pick the KPI card headline", fields: ["KPI card headline"] },
-    ],
+    block: "custom-metric",
+    fields: [["Name", "Slug", "Unit"], ["Goal (per member)"], ["At Risk below", "Watch below"], ["KPI card headline"]],
     screen: "settings_custom_metrics",
     perm: SET,
   },
@@ -101,11 +99,8 @@ const SOURCES = {
     asks: /\bthresholds?\b|\bat[- ]risk\b|\bon watch\b|\bwatch (line|band|list)\b|\b(service )?hours? goal\b|\bcut-?off\b/i,
     slug: "standing",
     crumbs: ["Settings", "Thresholds"],
-    steps: [
-      { title: "Attendance", hint: "In percent.", fields: ["At risk below", "Watch below"] },
-      { title: "GPA", fields: ["At risk below", "Watch below"] },
-      { title: "Service", fields: ["Hours goal"] },
-    ],
+    block: "thresholds",
+    fields: [["At risk below", "Watch below"], ["At risk below", "Watch below"], ["Hours goal"]],
     screen: "settings_thresholds",
     perm: SET,
   },
@@ -115,12 +110,8 @@ const SOURCES = {
     asks: /\b(log|record|add|enter|track)\b.*\b(expense|income|payment|purchase|money|transaction|spend(ing)?|receipt)s?\b|\b(expense|income|transaction)s?\b.*\b(log|record|add|enter)\b/i,
     slug: "treasury-basics",
     crumbs: ["Treasury", "Log money"],
-    steps: [
-      { title: "Pick income or expense", fields: ["Type"] },
-      { title: "Fill in the amount", fields: ["Amount ($)", "Category", "Date"] },
-      { title: "Say what it was", fields: ["Description"] },
-      { title: "Link it to an event", hint: "Optional.", fields: ["Linked Events"] },
-    ],
+    block: "log",
+    fields: [["Type"], ["Amount ($)", "Category", "Date"], ["Description"], ["Linked Events"]],
     screen: "treasury",
     perm: TRE,
   },
@@ -131,11 +122,7 @@ const SOURCES = {
     asks: /\binvit(e|es|ing|ation)\b|\bjoin link\b|\b(add|get|bring|onboard)\b.*\b(people|members?|brothers?|sisters?|someone|new)\b/i,
     slug: "invite-people",
     crumbs: ["Roster", "Invite"],
-    steps: [
-      { title: "Open Invite on the Roster", hint: "No working link? Create a link (expires in 7 days)." },
-      { title: "Copy the link and send it", hint: "Anyone who opens it signs in with Google and asks to join. The link alone never gets anyone in." },
-      { title: "Review & approve each request", hint: "Requests wait at the top of the Roster. You can hand them a role as you approve." },
-    ],
+    block: "invite",
     screen: "roster",
     perm: SET,
   },
@@ -145,24 +132,19 @@ const SOURCES = {
     asks: /\bcheck[- ]?in\b|\b(take|track|do)\b.*\battendance\b.*\b(live|during|now|today|at the meeting)\b/i,
     slug: "attendance",
     crumbs: ["Dashboard", "Open check-in"],
-    steps: [
-      { title: "Open check-in when the meeting starts", hint: "From the dashboard, or the quick actions on a phone." },
-      { title: "Members check themselves in", hint: "From their phones. Attendance goes on each member's record." },
-    ],
+    block: "checkin",
     screen: "dashboard",
     perm: ATT,
   },
-  // app/org/[slug]/timeline/page.tsx — the event sheet's "Mark who attended"
+  // app/org/[slug]/chapter/page.tsx "Take attendance" / "Edit attendance"; the
+  // article adds the Timeline's "Mark who attended" for other events.
   mark_attendance: {
     when: "record attendance after a meeting already happened",
     asks: /\b(mark|record|enter|take|log|fix|update)\b.*\b(attendance|attended|present|who (came|showed))\b|\battendance\b.*\b(after|past|last|yesterday)\b/i,
     slug: "attendance",
-    crumbs: ["Timeline", "The meeting", "Mark who attended"],
-    steps: [
-      { title: "Open the meeting on Timeline" },
-      { title: "Mark who attended" },
-    ],
-    screen: "timeline",
+    crumbs: ["Meetings", "The meeting", "Take attendance"],
+    block: "by-hand",
+    screen: "meetings",
     perm: ATT,
   },
   // app/components/members/MemberSpotlight.tsx — "Excuse" on a missed meeting
@@ -171,10 +153,7 @@ const SOURCES = {
     asks: /\bexcus(e|ed|ing)\b/i,
     slug: "excuses-and-exemptions",
     crumbs: ["Roster", "Their card", "Excuse"],
-    steps: [
-      { title: "Open their card from the Roster" },
-      { title: "Excuse the meeting they missed", hint: "An excused meeting doesn't count for or against them." },
-    ],
+    block: "excuse",
     screen: "roster",
     perm: ATT,
   },
@@ -184,10 +163,7 @@ const SOURCES = {
     asks: /\bexempt(ion)?\b|\b(abroad|co-?op|inactive|leave of absence)\b/i,
     slug: "excuses-and-exemptions",
     crumbs: ["Roster", "Their card", "Mark exempt…"],
-    steps: [
-      { title: "Open their card from the Roster" },
-      { title: "Mark exempt…", hint: "They drop out of every mandatory event this semester and never show as at risk for it." },
-    ],
+    block: "exempt",
     screen: "roster",
     perm: ATT,
   },
@@ -198,11 +174,7 @@ const SOURCES = {
     asks: /\b(make|give|assign|set|appoint|promote|hand)\b.*\b(roles?|treasurer|president|officer|secretary|chair|vp|position)\b|\b(new|change) (treasurer|president|officer|secretary)\b/i,
     slug: "roles-and-permissions",
     crumbs: ["Settings", "Roles"],
-    steps: [
-      { title: "Open Settings → Roles", hint: "By role shows each role and who holds it; By person shows each member's roles." },
-      { title: "Give it to someone", hint: "On the role's card. Or Give a role next to the person, under By person." },
-      { title: "Pick who gets it", hint: "You can only hand out roles ranked below your own." },
-    ],
+    block: "give",
     screen: "settings_roles",
     perm: { name: "MANAGE_ROLES", label: "Manage roles" },
   },
@@ -212,11 +184,7 @@ const SOURCES = {
     asks: /\b(turn|switch)\b.*\b(on|off)\b|\b(hide|show|enable|disable|remove|reorder)\b.*\b(pages?|tabs?|features?|sidebar|widgets?)\b|\bworkflows?\b/i,
     slug: "turn-pages-on-and-off",
     crumbs: ["Settings", "Workflows"],
-    steps: [
-      { title: "Open Settings → Workflows" },
-      { title: "Switch pages on or off", hint: "Dashboard and Timeline are always on. Hidden never means deleted: turn a page back on and everything is still there." },
-      { title: "Save changes" },
-    ],
+    block: "pages",
     screen: "settings_workflows",
     perm: SET,
   },
@@ -226,11 +194,7 @@ const SOURCES = {
     asks: /\b(add|schedule|create|set up|make|book|plan)\b.*\bmeetings?\b|\b(recurring|weekly|biweekly) meetings?\b/i,
     slug: "meetings-and-minutes",
     crumbs: ["Meetings", "Add meeting"],
-    steps: [
-      { title: "Add meeting on the Meetings page", hint: "Name, date, time and place." },
-      { title: "Decide on Required attendance", hint: "Required counts toward standing and sends excuses for review. Optional takes no roll." },
-      { title: "Start the notes from a template, or blank", hint: "Repeat weekly or every 2 weeks, until the end of the term." },
-    ],
+    block: "add",
     screen: "meetings",
     perm: EVENTS,
   },
@@ -240,11 +204,7 @@ const SOURCES = {
     asks: /\bminutes\b|\b(write|take|add|record|type)\b.*\bnotes\b|\bsummar\w*\b.*\bmeetings?\b/i,
     slug: "meetings-and-minutes",
     crumbs: ["Meetings", "The meeting"],
-    steps: [
-      { title: "Open the meeting on the Meetings page" },
-      { title: "Write the notes", hint: "Write action items like “- Dev to send the budget by Oct 10”." },
-      { title: "Summarize", hint: "Pulls out the decisions and who owes what. If the notes change, Re-summarize." },
-    ],
+    block: "minutes",
     screen: "meetings",
     perm: EVENTS,
   },
@@ -254,11 +214,7 @@ const SOURCES = {
     asks: /\b(add|create|make|assign|give|new|set)\b.*\b(tasks?|to-?dos?|deadlines?)\b/i,
     slug: "tasks-and-polls",
     crumbs: ["Tasks", "New task"],
-    steps: [
-      { title: "New task on the Tasks page" },
-      { title: "Say what and when", hint: "A title, an optional due date and a note. A due date puts it on the Timeline as a deadline." },
-      { title: "Choose who it's for", hint: "People, roles, or Everyone — every member doing their own, or one person for the chapter." },
-    ],
+    block: "task",
     screen: "tasks",
     perm: { name: "MANAGE_TASKS", label: "Manage tasks" },
   },
@@ -269,11 +225,7 @@ const SOURCES = {
     asks: /\bpolls?\b|\b(create|start|set up|make|run|hold)\b.*\bvotes?\b|\bvote on\b/i,
     slug: "tasks-and-polls",
     crumbs: ["Tasks", "New poll"],
-    steps: [
-      { title: "New poll on the Tasks page" },
-      { title: "Ask the question", hint: "Then Add a choice until you have them all, and an optional Close date." },
-      { title: "The whole chapter votes", hint: "It sits on everyone's plate until they vote. Results stay hidden until you've voted or it closes." },
-    ],
+    block: "poll",
     screen: "tasks",
     perm: { name: "MANAGE_POLLS", label: "Manage polls" },
   },
@@ -283,33 +235,24 @@ const SOURCES = {
     asks: /\b(add|create|schedule|put|make|new|post)\b.*\bevents?\b|\bon the (calendar|timeline)\b/i,
     slug: "timeline-and-events",
     crumbs: ["Timeline", "Add event"],
-    steps: [
-      { title: "Add event on the Timeline" },
-      { title: "Give it a name, a type, a date and time", hint: "The type sets its colour and where it shows up." },
-      { title: "Decide on Required attendance", hint: "That's what makes it take a roll and accept excuses. Location and notes are optional." },
-    ],
+    block: "add",
     screen: "timeline",
     perm: EVENTS,
   },
 
   // lib/fundraising/ledger.ts copy: LIST.newOne "New fundraiser", COMPOSE.go
   // "Start the shopping list", "Add supply" (parts.tsx), LIST.heroAct "Wrap it up".
-  // The help article's "Plan it / Count up" are its headings, not buttons.
   plan_fundraiser: {
     when: "plan a fundraiser (bake sale, car wash, raffle) and count up what it made",
     asks: /\bfundrais\w*\b|\b(bake sale|car wash|raffle)s?\b/i,
     slug: "fundraisers",
     crumbs: ["Fundraisers", "New fundraiser"],
-    steps: [
-      { title: "New fundraiser on the Fundraisers page", hint: "A name, a date, and optionally a time, a place and a goal. Call it “bake sale” or “car wash” and it suggests the supplies." },
-      { title: "Start the shopping list", hint: "Add supply for everything you buy, with what it cost." },
-      { title: "Wrap it up after the day", hint: "Type in the one total that came in. What it made is that, minus the supplies." },
-    ],
+    block: "plan",
     screen: "fundraisers",
     perm: { name: "MANAGE_FUNDRAISING", label: "Manage fundraising" },
   },
 
-  // ── Drawn from the help article ───────────────────────────────────────────
+  // ── The article's first steps block (or its table) ────────────────────────
   approve_join_request: {
     when: "approve or turn down someone who asked to join",
     asks: /\bjoin requests?\b|\b(approv\w*|accept|let)\b.*\b(requests?|join\w*|members?|someone|people|them|in)\b|\bpending (members|requests|people)\b/i,
@@ -422,9 +365,11 @@ function flat(t: string): string {
 }
 
 /**
- * Pure: one numbered help step → a Steps rail entry. A bold lead ("**Who's
- * paying?** Everyone…") becomes the title; otherwise the first sentence does,
- * when it's short; the rest is the hint. Exported for tests.
+ * Pure: one numbered help step → a Steps rail entry. A bold lead that is the
+ * whole first sentence ("**Who's paying?** Everyone…", "**Summarize**. It…")
+ * becomes the title; otherwise the first sentence does, when it's short, with
+ * any bold in it flattened ("**Add meeting** on the Meetings page."). The rest
+ * is the hint. Exported for tests.
  */
 export function stepFromText(raw: string): Step {
   const step = splitStep(raw.replace(/^(Anyone|Everyone|Admins?|Officers?):\s*/, ""));
@@ -433,8 +378,10 @@ export function stepFromText(raw: string): Step {
 }
 
 function splitStep(raw: string): Step {
-  const lead = raw.match(/^\*\*([^*]+)\*\*\s*[—–-]?\s*([\s\S]*)$/);
-  if (lead) {
+  const lead = raw.match(/^\*\*([^*]+)\*\*([\s\S]*)$/);
+  // The bold ends the sentence: nothing after it, punctuation or a dash next,
+  // or its own closing punctuation ("**Who's paying?** …").
+  if (lead && (!lead[2].trim() || /^[.:!?]|^\s*[—–-]/.test(lead[2]) || (/[.?!:]$/.test(lead[1]) && /^\s/.test(lead[2])))) {
     const hint = flat(lead[2]);
     return { title: flat(lead[1]).replace(/[.:]$/, ""), ...(hint ? { hint } : {}) };
   }
@@ -444,33 +391,39 @@ function splitStep(raw: string): Step {
   return { title: text.replace(/\.$/, "") };
 }
 
+/** The article text a playbook's steps come from: its table rows, or its steps block items. */
+function rawSteps(a: Article, s: Source): string[] {
+  if (s.fromTable) {
+    const t = a.body.find((b): b is Extract<Block, { k: "table" }> => b.k === "table");
+    return t ? t.rows.map(r => r.join(" ")) : [];
+  }
+  const block = a.body.find((b): b is Extract<Block, { k: "steps" }> => b.k === "steps" && (s.block === undefined || b.id === s.block));
+  if (!block) return [];
+  return s.pick ? s.pick.map(i => block.items[i]).filter((x): x is string => !!x) : block.items;
+}
+
 function drawSteps(a: Article, s: Source): Step[] {
   if (s.fromTable) {
     const table = a.body.find((b): b is Extract<Block, { k: "table" }> => b.k === "table");
     return table ? table.rows.map(([k, v]) => ({ title: flat(k), hint: flat(v) })) : [];
   }
-  const block = a.body.find((b): b is Extract<Block, { k: "steps" }> => b.k === "steps");
-  if (!block) return [];
-  const items = s.pick ? s.pick.map(i => block.items[i]).filter((x): x is string => !!x) : block.items;
-  return items.slice(0, 8).map(stepFromText);
+  return rawSteps(a, s).slice(0, 8).map((text, i) => {
+    const step = stepFromText(text);
+    const fields = s.fields?.[i];
+    return fields?.length ? { ...step, fields: [...fields] } : step;
+  });
 }
 
-/** The raw article text of a drawn playbook's steps, for the label check. */
+/** The raw article text of a playbook's steps, for the label check. */
 export function drawnStepSource(key: PlaybookKey): string[] {
   const s: Source = SOURCES[key];
   const a = ARTICLES_BY_SLUG.get(s.slug);
-  if (!a || s.steps) return [];
-  if (s.fromTable) {
-    const t = a.body.find((b): b is Extract<Block, { k: "table" }> => b.k === "table");
-    return t ? t.rows.map(r => r.join(" ")) : [];
-  }
-  const block = a.body.find((b): b is Extract<Block, { k: "steps" }> => b.k === "steps");
-  return block ? (s.pick ? s.pick.map(i => block.items[i] ?? "") : block.items) : [];
+  return a ? rawSteps(a, s) : [];
 }
 
 function resolve(s: Source): Playbook | null {
   const article = ARTICLES_BY_SLUG.get(s.slug);
-  const steps = s.steps ?? (article ? drawSteps(article, s) : []);
+  const steps = article ? drawSteps(article, s) : [];
   // A renamed article or a lost steps block drops the playbook rather than
   // drawing an empty rail; the tests catch it before it ships.
   if (!article || steps.length === 0) return null;
@@ -482,7 +435,6 @@ function resolve(s: Source): Playbook | null {
     screen: { ...SCREEN_PATHS[s.screen] },
     perm: s.perm,
     slug: s.slug,
-    drawn: !s.steps,
   };
 }
 

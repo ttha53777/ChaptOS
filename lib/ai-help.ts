@@ -233,7 +233,8 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trim
 export function trimArticle(a: Article, query: string): HelpHit {
   const q = new Set(tokens(query));
   const where = a.body.find((b): b is Extract<Block, { k: "where" }> => b.k === "where");
-  const steps = a.body.find((b): b is Extract<Block, { k: "steps" }> => b.k === "steps");
+  // Every steps block: an article can hold several how-tos (Polls and Tasks).
+  const stepItems = a.body.flatMap(b => (b.k === "steps" ? b.items : []));
 
   const passages: Array<{ text: string; score: number }> = [];
   for (const b of a.body) {
@@ -255,7 +256,7 @@ export function trimArticle(a: Article, query: string): HelpHit {
     who: a.who,
     ...(where ? { where: where.path.join(" › ") } : {}),
     summary: clip(plain(a.lede), 400),
-    ...(steps ? { steps: steps.items.slice(0, 8).map(s => clip(plain(s), 220)) } : {}),
+    ...(stepItems.length ? { steps: stepItems.slice(0, 10).map(s => clip(plain(s), 220)) } : {}),
     points,
   };
 }

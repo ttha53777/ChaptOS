@@ -15,3 +15,6 @@ html[data-aesthetic="paper"] .chat-root .cs-guide .t {
 html[data-aesthetic="paper"] .chat-root .cs-guide .out { flex: none; opacity: .6; }
 html[data-aesthetic="paper"] .chat-root .cs-guide:is(:hover, :focus-visible) .t { text-decoration-color: var(--ink); }
 html[data-aesthetic="paper"] .chat-root .cs-guide:is(:hover, :focus-visible) .out { opacity: 1; }
+/* Under a plain reply, line up with its text, not the rule beside it
+   (.note: 2px rule + 16px pad; the base rule already gives 6px). */
+html[data-aesthetic="paper"] .chat-root .note + .cs-guide { margin-left: 18px; }

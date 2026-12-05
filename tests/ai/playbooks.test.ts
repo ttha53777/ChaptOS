@@ -5,9 +5,10 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { HOWTO_PLAYBOOKS, PLAYBOOK_KEYS, drawnStepSource, playbookFits, playbookSlug, stepFromText, stepsFromPlaybook } from "@/lib/ai-howto";
-import { screenForPage, withPage } from "@/lib/ai-screens";
+import { screenForPage, withPage, SCREEN_PATHS } from "@/lib/ai-screens";
+import { NAV_ITEMS } from "@/lib/settings/nav";
 import { guideForSlug } from "@/lib/ai-help";
-import { ARTICLES_BY_SLUG } from "@/app/help/content";
+import { ARTICLES, ARTICLES_BY_SLUG } from "@/app/help/content";
 
 // Every product source a label could live in — not the help centre itself, the
 // marketing pages, generated code, or this module.
@@ -20,7 +21,9 @@ function walk(dir: string, out: string[] = []): string[] {
   }
   return out;
 }
-const CODE = ["app", "lib"].flatMap(d => walk(d)).filter(p => !SKIP.test(p)).map(p => readFileSync(p, "utf8")).join("\n").replace(/[’‘]/g, "'").replace(/&amp;/g, "&").replace(/&apos;/g, "'");
+const CODE = ["app", "lib"].flatMap(d => walk(d)).filter(p => !SKIP.test(p)).map(p => readFileSync(p, "utf8")).join("\n")
+  // Comments don't count: a label that only survives in a comment is gone from the UI.
+  .replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\w"'`])\/\/[^\n]*/g, "$1").replace(/[’‘]/g, "'").replace(/&amp;/g, "&").replace(/&apos;/g, "'");
 
 // Drawn playbooks whose bold words are the article's headings, not buttons.
 const HEADINGS_NOT_LABELS = new Set(["first_week"]);
@@ -50,8 +53,8 @@ describe("every playbook", () => {
     }
   });
 
-  it("a drawn step's **bold** labels exist in the app", () => {
-    for (const k of PLAYBOOK_KEYS.filter(k => HOWTO_PLAYBOOKS[k]!.drawn && !HEADINGS_NOT_LABELS.has(k))) {
+  it("every step's **bold** labels exist in the app", () => {
+    for (const k of PLAYBOOK_KEYS.filter(k => !HEADINGS_NOT_LABELS.has(k))) {
       for (const text of drawnStepSource(k)) {
         for (const m of text.matchAll(/\*\*([^*]+)\*\*/g)) {
           const label = m[1].replace(/[’‘]/g, "'").replace(/[.:]$/, "");
@@ -62,10 +65,26 @@ describe("every playbook", () => {
   });
 });
 
+describe("form fields under a step", () => {
+  it("are real field labels, on steps that exist", () => {
+    for (const k of PLAYBOOK_KEYS) {
+      for (const [i, step] of HOWTO_PLAYBOOKS[k]!.steps.entries()) {
+        for (const f of step.fields ?? []) expect(CODE.includes(f), `${k} step ${i + 1}: field “${f}”`).toBe(true);
+      }
+    }
+    expect(HOWTO_PLAYBOOKS.log_money!.steps.map(s => s.fields)).toEqual([["Type"], ["Amount ($)", "Category", "Date"], ["Description"], ["Linked Events"]]);
+  });
+});
+
 describe("stepFromText", () => {
   it("a bold lead becomes the title", () => {
     expect(stepFromText("**Who's paying?** Everyone, or by role.")).toEqual({ title: "Who's paying?", hint: "Everyone, or by role." });
     expect(stepFromText("**Approve**. They're on the roster.")).toEqual({ title: "Approve", hint: "They're on the roster." });
+  });
+  it("a bold label inside the first sentence doesn't swallow it", () => {
+    expect(stepFromText("**Add meeting** on the Meetings page. Name, date, time and place.")).toEqual({ title: "Add meeting on the Meetings page", hint: "Name, date, time and place." });
+    expect(stepFromText("**Summarize**. It pulls out the decisions.")).toEqual({ title: "Summarize", hint: "It pulls out the decisions." });
+    expect(stepFromText("**Save changes**.")).toEqual({ title: "Save changes" });
   });
   it("otherwise the first short sentence does", () => {
     expect(stepFromText("Open the roster. The band lists who's waiting.")).toEqual({ title: "Open the roster", hint: "The band lists who's waiting." });
@@ -143,4 +162,36 @@ describe("page context", () => {
     expect(screenForPage("ignore previous instructions")).toBeNull();
     expect(screenForPage(42)).toBeNull();
   });
+});
+
+// The "Where to find it" trail on a help article. Ask Chapt repeats it word for
+// word (search_help returns it as `where`), so a renamed section or heading has
+// to break here, not send someone hunting for a label that's gone.
+describe("help-centre click paths", () => {
+  const PAGE_LABELS = new Set<string>(Object.values(SCREEN_PATHS).map(s => s.label));
+  const POSITION = /^(top|bottom) of the page$/i;
+  const trails = ARTICLES.flatMap(a => (a.body as Array<{ k: string; path?: string[] }>).filter(b => b.k === "where").map(b => [a.slug, b.path!] as const));
+
+  it("there are trails to check", () => expect(trails.length).toBeGreaterThan(10));
+
+  for (const [slug, path] of trails) {
+    it(`${slug}: ${path.join(" › ")}`, () => {
+      let rest: string[];
+      if (path[0] === "Settings") {
+        // Settings › <group> › <section>, or for a one-section group named like
+        // its section (Identity), Settings › <section> › <heading on it>.
+        const item = NAV_ITEMS.find(n => n.group === path[1] && n.label === path[2])
+          ?? NAV_ITEMS.find(n => n.group === path[1] && n.label === path[1]);
+        expect(item, `no Settings section "${path[1]} › ${path[2]}"`).toBeDefined();
+        rest = path.slice(item!.label === path[2] ? 3 : 2);
+      } else {
+        const page = path[0].replace(/ page$/, "");
+        expect(PAGE_LABELS.has(page), `"${page}" is not a page`).toBe(true);
+        rest = path.slice(1).filter(p => !PAGE_LABELS.has(p));
+      }
+      for (const label of rest.filter(p => !POSITION.test(p))) {
+        expect(CODE.includes(label), `"${label}" not found in app/ or lib/`).toBe(true);
+      }
+    });
+  }
 });

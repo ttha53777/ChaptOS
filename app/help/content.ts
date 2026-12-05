@@ -36,7 +36,8 @@ export type Block =
   /** Sub-heading inside an article. Also an "On this page" entry. */
   | { k: "h"; t: string }
   /** Numbered procedure. The numbers match the pins in the article's figure. */
-  | { k: "steps"; items: string[] }
+  /** `id` names the block for a how-to playbook (lib/ai-howto) that draws its steps. */
+  | { k: "steps"; items: string[]; id?: string }
   /** Bulleted list. `tone` swaps the marker for a tick or a cross. */
   | { k: "list"; items: string[]; tone?: "check" | "no" }
   /** Callout. warn/flag/good render as sticky notes; the default is a calm aside. */
@@ -378,6 +379,15 @@ export const ARTICLES: Article[] = [
       { k: "where", path: ["Settings", "Membership", "Invitations"] },
       { k: "p", t: "**Invite people** in your profile menu opens the same screen." },
       {
+        k: "steps",
+        id: "invite",
+        items: [
+          "Open **Invite** on the Roster. No working link? **Create a link** — it expires in 7 days.",
+          "Copy the link and send it. Anyone who opens it signs in with Google and asks to join. The link alone never gets anyone in.",
+          "**Review & approve** each request. They wait at the top of the Roster, and you can hand someone a role as you approve.",
+        ],
+      },
+      {
         k: "table",
         head: ["Setting", "What it does"],
         rows: [
@@ -524,6 +534,16 @@ export const ARTICLES: Article[] = [
           ["Media", "The social posts calendar."],
         ],
       },
+      { k: "h", t: "Giving someone a role" },
+      {
+        k: "steps",
+        id: "give",
+        items: [
+          "Open Settings → Roles. **By role** shows each role and who holds it; **By person** shows each member's roles.",
+          "**Give it to someone** on the role's card. Or **Give a role** next to the person, under By person.",
+          "Pick who gets it. You can only hand out roles ranked below your own.",
+        ],
+      },
       { k: "h", t: "Rank is the part people miss" },
       {
         k: "p",
@@ -667,8 +687,18 @@ export const ARTICLES: Article[] = [
       { k: "h", t: "Custom metrics — a number with a goal" },
       { k: "where", path: ["Settings", "Operations", "Custom metrics"] },
       {
+        k: "steps",
+        id: "custom-metric",
+        items: [
+          "Name it. The slug can't be changed later; a unit is optional.",
+          "Set the goal per member. At or above it counts as on track.",
+          "Draw the at-risk line. Under **At Risk below** counts as at risk; **Watch below** is an optional middle band.",
+          "Pick the KPI card headline. It's how the dashboard adds the metric up.",
+        ],
+      },
+      {
         k: "p",
-        t: "Give it a name, an optional unit, a goal per member, an **At Risk below** number and, optionally, a **Watch below** number, plus how the dashboard headline adds it up. Values are entered on each member's card. Deleting a metric keeps the values but stops showing it.",
+        t: "Values are entered on each member's card. Deleting a metric keeps the values but stops showing it.",
       },
       {
         k: "note",
@@ -692,6 +722,15 @@ export const ARTICLES: Article[] = [
     cap: "The defaults. Every cutoff is yours to change in Thresholds.",
     body: [
       { k: "where", path: ["Settings", "Operations", "Thresholds"] },
+      {
+        k: "steps",
+        id: "thresholds",
+        items: [
+          "**Attendance** — the at-risk and watch cutoffs, in percent.",
+          "**GPA** — the same two cutoffs.",
+          "**Service** — the hours goal each member should reach.",
+        ],
+      },
       {
         k: "table",
         head: ["Badge", "When"],
@@ -795,8 +834,18 @@ export const ARTICLES: Article[] = [
       },
       { k: "h", t: "Recording a transaction" },
       {
+        k: "steps",
+        id: "log",
+        items: [
+          "Pick income or expense. Every row is one or the other.",
+          "Fill in the amount. Plus a category and the date.",
+          "Say what it was. A payment method is optional, and **Scheduled** marks an expense that isn't paid yet.",
+          "Link it to an event. Optional.",
+        ],
+      },
+      {
         k: "p",
-        t: "Income or expense, a category, the amount, date and description, an optional payment method, optional linked events, and the Scheduled switch. A **Dues** income row attributed to a member also lowers what that member owes — see [dues](/help/dues).",
+        t: "A **Dues** income row attributed to a member also lowers what that member owes — see [dues](/help/dues).",
       },
       { k: "h", t: "The opening balance" },
       { k: "where", path: ["Settings", "Operations", "Opening balance"] },
@@ -1015,10 +1064,17 @@ export const ARTICLES: Article[] = [
           "One of your own can be deleted once no event uses it.",
         ],
       },
+      { k: "h", t: "Adding an event" },
       {
-        k: "p",
-        t: "Adding an event needs the Events permission: give it a name, a type, a date and time, and choose whether it has **Required attendance** — that's what makes it take a roll and accept excuses. A location, notes and [more details](/help/event-details) are optional.",
+        k: "steps",
+        id: "add",
+        items: [
+          "**Add event** on the Timeline. It needs the Events permission.",
+          "Give it a name, a type, a date and time. The type sets its colour and where it shows up.",
+          "Decide on **Required attendance**. That's what makes it take a roll and accept excuses.",
+        ],
       },
+      { k: "p", t: "A location, notes and [more details](/help/event-details) are optional." },
       {
         k: "note",
         tone: "info",
@@ -1076,18 +1132,32 @@ export const ARTICLES: Article[] = [
     body: [
       { k: "h", t: "Adding a meeting" },
       {
-        k: "list",
+        k: "steps",
+        id: "add",
         items: [
-          "Name, date, time and place.",
-          "**Required attendance** counts toward standing and sends excuses for review. Optional means no roll is taken.",
-          "Start the notes from an **agenda template**, or blank.",
-          "**Repeat** weekly or every 2 weeks, until the end of the term or an earlier date — up to 52 meetings. Each one is its own meeting, so editing one never touches the rest.",
+          "**Add meeting** on the Meetings page. Name, date, time and place.",
+          "Decide on **Required attendance**. It counts toward standing and sends excuses for review; optional means no roll is taken.",
+          "Start the notes from an agenda template, or blank.",
+          "**Repeat** it if it's a regular meeting. Weekly or every 2 weeks, until the end of the term or an earlier date — up to 52 meetings. Each one is its own meeting, so editing one never touches the rest.",
         ],
       },
       { k: "h", t: "Minutes" },
       {
         k: "p",
-        t: "Writing the minutes needs the Events permission; everyone can read them. Write action items like “- Dev to send the budget by Oct 10” and **Summarize** pulls out the decisions and who owes what. If the notes change, **Re-summarize**. An action item can be ticked off by an officer or by the person it's assigned to. Copy, download or print the minutes from the meeting's menu.",
+        t: "Writing the minutes needs the Events permission; everyone can read them.",
+      },
+      {
+        k: "steps",
+        id: "minutes",
+        items: [
+          "Open the meeting on the Meetings page.",
+          "Write the notes. Write action items like “- Dev to send the budget by Oct 10”.",
+          "**Summarize**. It pulls out the decisions and who owes what. If the notes change, **Re-summarize**.",
+        ],
+      },
+      {
+        k: "p",
+        t: "An action item can be ticked off by an officer or by the person it's assigned to. Copy, download or print the minutes from the meeting's menu.",
       },
       {
         k: "note",
@@ -1118,9 +1188,10 @@ export const ARTICLES: Article[] = [
       { k: "h", t: "Live check-in" },
       {
         k: "steps",
+        id: "checkin",
         items: [
           "On the dashboard, choose **Open check-in** and pick the event. Tonight's is picked for you; earlier ones are there for corrections.",
-          "Members tap **I'm here** — on the dashboard, or from the bar that follows them onto any other page.",
+          "Members tap **I'm here**. On the dashboard, or from the bar that follows them onto any other page.",
           "The window lasts 60 minutes. **Close & record attendance** ends it sooner. Closing marks everyone who didn't tap in as absent; **Reopen check-in** is there if you closed too early.",
         ],
       },
@@ -1132,8 +1203,16 @@ export const ARTICLES: Article[] = [
       },
       { k: "h", t: "By hand" },
       {
+        k: "steps",
+        id: "by-hand",
+        items: [
+          "Open the meeting on the Meetings page.",
+          "**Take attendance**. Mark each person present, absent or excused; **Edit attendance** corrects it later.",
+        ],
+      },
+      {
         k: "p",
-        t: "Open the meeting on the Meetings page and choose **Take attendance**, or **Edit attendance** to correct it later. Correcting one person leaves everyone else's check-in alone.",
+        t: "Any other event takes its roll on the Timeline: open it and use **Mark who attended**. Correcting one person leaves everyone else's check-in alone.",
       },
       { k: "h", t: "How the percentage is built" },
       {
@@ -1179,6 +1258,24 @@ export const ARTICLES: Article[] = [
         k: "p",
         t: "Waiting excuses show under **Needs you** in the sidebar for whoever can decide them. An excuse filed by someone who holds the Attendance permission is approved automatically.",
       },
+      { k: "h", t: "Excusing someone yourself" },
+      {
+        k: "steps",
+        id: "excuse",
+        items: [
+          "Open their card from the Roster.",
+          "**Excuse** the meeting they missed. An excused meeting doesn't count for or against them.",
+        ],
+      },
+      { k: "h", t: "Marking someone exempt" },
+      {
+        k: "steps",
+        id: "exempt",
+        items: [
+          "Open their card from the Roster.",
+          "**Mark exempt…** and pick why. They drop out of every required event this term and never show as at risk for it.",
+        ],
+      },
       {
         k: "note",
         tone: "good",
@@ -1202,8 +1299,13 @@ export const ARTICLES: Article[] = [
     body: [
       { k: "h", t: "Tasks" },
       {
-        k: "p",
-        t: "A title, an optional due date and notes, and who it's for: members, roles, or **Everyone**. A task with a due date shows on the Timeline as a deadline.",
+        k: "steps",
+        id: "task",
+        items: [
+          "**New task** on the Tasks page.",
+          "Say what and when. A title, an optional due date and notes. A due date puts it on the Timeline as a deadline.",
+          "Choose who it's for. Members, roles, or **Everyone** — every member doing their own, or one person for the chapter.",
+        ],
       },
       {
         k: "table",
@@ -1218,13 +1320,21 @@ export const ARTICLES: Article[] = [
       },
       { k: "h", t: "Polls" },
       {
+        k: "steps",
+        id: "poll",
+        items: [
+          "**New poll** on the Tasks page.",
+          "Ask the question. Then **Add a choice** until you have 2 to 10, and an optional **Close date**.",
+          "The whole chapter votes. It sits in everyone's **On your plate** until they vote.",
+        ],
+      },
+      {
         k: "list",
         items: [
-          "A question, 2 to 10 choices and an optional close date. There's no picking voters: every new poll goes to the whole chapter.",
+          "There's no picking voters: every new poll goes to the whole chapter.",
           "Everyone on the roster votes, including anyone who joins while it's open. One choice each, changeable while the poll is open.",
           "Results stay hidden until you've voted or the poll closes. Whoever manages polls always sees them, plus who hasn't voted yet.",
           "The choices lock once the first vote is in.",
-          "An open poll sits in each member's **On your plate** on the dashboard until they vote.",
           "A poll made before this change still goes only to the people it was sent to.",
         ],
       },
@@ -1256,7 +1366,7 @@ export const ARTICLES: Article[] = [
           "Choose your org's time zone.",
           "Choose **Turn on for members**. A check runs for about a minute and switches it on by itself.",
           "Anyone: Timeline → **Add to my calendar**.",
-          "**Add to Google Calendar** (from a computer; it then syncs to your phone), or **Open in Apple Calendar** and choose Subscribe.",
+          "**Add to Google Calendar** from a computer — it then syncs to your phone. Or **Open in Apple Calendar** and choose Subscribe.",
         ],
       },
       {
@@ -1421,10 +1531,11 @@ export const ARTICLES: Article[] = [
     body: [
       {
         k: "steps",
+        id: "plan",
         items: [
-          "**Plan it** — a name, a date, and optionally a time, a place and a goal. Name it “bake sale”, “car wash”, “raffle” or similar and it suggests a shopping list. Then list the supplies and what each cost.",
-          "**Count up** after the day: one total for what came in.",
-          "Made = came in − supplies.",
+          "**New fundraiser** on the Fundraisers page. A name, a date, and optionally a time, a place and a goal. Name it “bake sale”, “car wash”, “raffle” or similar and it suggests a shopping list.",
+          "Start the shopping list. **Add supply** for everything you buy, with what it cost.",
+          "**Wrap it up** after the day. Type in the one total that came in. What it made is that, minus the supplies.",
         ],
       },
       {
@@ -1833,9 +1944,18 @@ export const ARTICLES: Article[] = [
     body: [
       { k: "where", path: ["Settings", "Operations", "Workflows"] },
       {
+        k: "steps",
+        id: "pages",
+        items: [
+          "Open Settings → Workflows.",
+          "Switch pages on or off. Dashboard and Timeline are always on; everything else can be hidden, and hidden never means deleted.",
+          "**Save changes**.",
+        ],
+      },
+      { k: "p", t: "The same screen also lets you:" },
+      {
         k: "list",
         items: [
-          "Turn a whole page on or off. **Dashboard and Timeline are always on**; everything else can be hidden.",
           "Turn off dashboard widgets you don't use — the announcement, the four headline numbers, the health widget, On your plate, member tracking.",
           "Reorder the sidebar within each group — here, or by dragging items in the sidebar itself.",
         ],
@@ -1903,7 +2023,7 @@ export const ARTICLES: Article[] = [
     lede: "A sorority, a marching band and a robotics team do not use the same nouns. Swap them once and the app follows.",
     cap: "Sidebar labels and page headings follow as soon as you save.",
     body: [
-      { k: "where", path: ["Settings", "Identity", "Vocabulary"] },
+      { k: "where", path: ["Settings", "Identity", "Your words"] },
       {
         k: "table",
         head: ["Group", "Words"],
