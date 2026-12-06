@@ -10,6 +10,7 @@ export class NotesSaveQueue {
 
   constructor(private save: (generation: number) => Promise<void>, private onError: (error: unknown) => void) {}
   get pending() { return this.generation > this.acknowledged; }
+  get isDisposed() { return this.disposed; }
 
   changed(delay = 2000) {
     if (this.disposed) return;

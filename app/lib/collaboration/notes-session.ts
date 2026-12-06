@@ -8,6 +8,13 @@ import { NotesSaveQueue } from "./notes-save-queue";
 import { applyPeerUpdate } from "./notes-peer-update";
 
 const REMOTE = "notes:remote", SERVER = "notes:server";
+const KEEPALIVE_LIMIT = 60_000;
+/** How long a closed pad keeps retrying its last save before telling the user. */
+const CLOSE_RETRY_MS = 120_000;
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Timed out")), Math.max(0, ms)); })]).finally(() => clearTimeout(timer));
+}
 const COLORS = ["#a78bfa", "#6ec8b3", "#e8b66c", "#df93ac", "#7fb3e5"];
 export function noteColor(id: number) { return COLORS[Math.abs(id) % COLORS.length]; }
 export function bytes64(bytes: Uint8Array): string {
@@ -61,10 +68,7 @@ export class NotesSession {
     this.doc.getText("notes");
     this.queue = new NotesSaveQueue(async generation => {
       this.setStatus({ saving: "saving", error: undefined });
-      const response = await this.request<NotesSnapshot>("", { method: "PATCH", body: JSON.stringify({
-        protocolVersion: NOTES_VERSION, notesDoc: bytes64(Y.encodeStateAsUpdate(this.doc)), generation,
-        lastSeenSeq: this.bootstrap.notesDocSeq,
-      }) });
+      const response = await this.request<NotesSnapshot>("", { method: "PATCH", body: this.saveBody(generation) });
       if (this.destroyed) return;
       this.applyServer(response);
       this.setStatus({ saving: this.queue.generation === generation ? "saved" : "pending", error: undefined });
@@ -128,6 +132,8 @@ export class NotesSession {
     document.addEventListener("visibilitychange", this.onVisibility);
     window.addEventListener("online", this.onOnline);
     window.addEventListener("offline", this.onOffline);
+    window.addEventListener("pagehide", this.onPageHide);
+    window.addEventListener("beforeunload", this.onBeforeUnload);
     // Never continue using a recovered document after an account change.
     this.authSubscription = this.client.auth.onAuthStateChange((_event, session) => {
       if (session && session.user.id === this.bootstrap.actor.authUserId) return;
@@ -295,24 +301,78 @@ export class NotesSession {
   private onOnline = () => { if (this.ready) { void this.connect().catch(() => {}); void this.reconcile().catch(() => {}); void this.queue.flush().catch(() => {}); } };
   private onOffline = () => { this.stopTyping(); this.disconnect(); this.setStatus({ connection: "Offline" }); };
 
+  /** The complete document as a save body — the same shape every PATCH sends. */
+  private saveBody(generation: number) {
+    return JSON.stringify({ protocolVersion: NOTES_VERSION, notesDoc: bytes64(Y.encodeStateAsUpdate(this.doc)), generation, lastSeenSeq: this.bootstrap.notesDocSeq });
+  }
+  /**
+   * A tab close kills ordinary fetches, so the last edits go as a keepalive
+   * request. Not acknowledged: if the page comes back (bfcache) the queue still
+   * holds them and saves again, which merges as a no-op on the server.
+   */
+  private onPageHide = () => {
+    if (!this.queue.pending || this.destroyed) return;
+    const body = this.saveBody(this.queue.generation);
+    // Browsers cap keepalive bodies at 64KB; larger documents wait in IndexedDB.
+    if (body.length > KEEPALIVE_LIMIT) return;
+    try {
+      void fetch(`/api/calendar/${this.eventId}/notes`, { method: "PATCH", body, keepalive: true, credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "x-org-slug": this.slug } }).catch(() => {});
+    } catch { /* IndexedDB keeps the document for the next open. */ }
+  };
+  private onBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (!this.queue.pending || this.destroyed) return;
+    void this.queue.flush().catch(() => {});
+    event.preventDefault();
+    event.returnValue = "";
+  };
+
   async flush() { if (!this.ready) throw new Error("Notes are not ready to save."); await this.queue.flush(); return this.lastSnapshot ?? this.bootstrap; }
 
-  /** Finish the captured session independently of a later URL or mounted editor. */
-  async close() {
+  /**
+   * Finish the captured session independently of a later URL or mounted editor.
+   * The editor is gone by now, so a failed final save keeps retrying here in the
+   * background (with the unload guards still armed) instead of being dropped.
+   * `onUnsaved` fires if the edits still haven't reached the server when it gives
+   * up; they stay in IndexedDB and merge in the next time this meeting opens.
+   */
+  async close(onUnsaved?: () => void) {
     this.stopTyping();
-    try { await Promise.race([this.queue.flush(), new Promise(resolve => setTimeout(resolve, 15_000))]); }
-    catch { /* IndexedDB retains the document for authorized recovery next open. */ }
+    this.leaveRoom();
+    const deadline = Date.now() + CLOSE_RETRY_MS;
+    for (let attempt = 0; this.queue.pending && !this.queue.isDisposed && !this.destroyed && Date.now() < deadline; attempt++) {
+      try { await withTimeout(this.queue.flush(), deadline - Date.now()); }
+      catch (error) {
+        const status = (error as { status?: number }).status;
+        // Anything but a timeout, rate limit, network or server error won't fix itself.
+        if (status && status !== 429 && status < 500) break;
+        await new Promise(resolve => setTimeout(resolve, Math.min(Math.max(0, deadline - Date.now()), 15_000, 1000 * 2 ** attempt)));
+      }
+    }
+    const unsaved = this.queue.pending && !this.destroyed;
     this.destroy();
+    if (unsaved) onUnsaved?.();
   }
 
-  destroy() {
-    this.destroyed = true; this.ready = false; this.queue.dispose();
+  /** Leave the live room and stop reacting to the page; saving can continue. */
+  private leaveRoom() {
+    this.ready = false;
     clearTimeout(this.wireTimer); clearTimeout(this.typingTimer); clearInterval(this.poll); clearInterval(this.peopleTimer);
-    this.awareness.setLocalState(null);
-    this.send({ v: 1, event: "update", awareness: bytes64(encodeAwarenessUpdate(this.awareness, [this.doc.clientID])) });
+    if (this.awareness.getLocalState() !== null) {
+      this.awareness.setLocalState(null);
+      this.send({ v: 1, event: "update", awareness: bytes64(encodeAwarenessUpdate(this.awareness, [this.doc.clientID])) });
+    }
     this.disconnect(); this.authSubscription?.unsubscribe();
     document.removeEventListener("visibilitychange", this.onVisibility); window.removeEventListener("online", this.onOnline); window.removeEventListener("offline", this.onOffline);
     this.doc.off("update", this.onUpdate); this.awareness.off("update", this.onAwareness);
-    this.awareness.destroy(); void this.persistence?.destroy(); this.doc.destroy(); this.listeners.clear();
+    this.listeners.clear();
+  }
+
+  destroy() {
+    if (this.destroyed) return;
+    this.leaveRoom();
+    this.destroyed = true; this.queue.dispose();
+    window.removeEventListener("pagehide", this.onPageHide); window.removeEventListener("beforeunload", this.onBeforeUnload);
+    this.awareness.destroy(); void this.persistence?.destroy(); this.doc.destroy();
   }
 }

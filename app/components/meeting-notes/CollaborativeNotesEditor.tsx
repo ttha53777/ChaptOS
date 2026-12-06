@@ -66,11 +66,16 @@ function countStats(doc: string, targets: MentionTarget[]) {
   return { words: (doc.match(/[^\s#*\-[\]@]\S*/g) ?? []).length, mentions, todos, done };
 }
 
-export default function CollaborativeNotesEditor({ eventId, slug, ref, onSaved, onState, onPeers, mentions, fallback, dateLabel, fromAgenda, onCopy, accessory }: {
+export default function CollaborativeNotesEditor({ eventId, slug, ref, onSaved, onState, onPeers, onUnsaved, mentions, fallback, dateLabel, fromAgenda, onCopy, accessory }: {
   eventId: number; slug: string; ref?: Ref<NotesEditorHandle>;
   onSaved: (value: NotesSnapshot) => void;
   onState: (state: NotesStatus) => void;
   onPeers: (peers: Collaborator[]) => void;
+  /**
+   * The pad closed but its last edits never reached the server (it retries for a
+   * while first). They're kept on this device and merge in on the next open.
+   */
+  onUnsaved?: () => void;
   /** People and roles the minutes can @mention. */
   mentions: MentionTarget[];
   /** The last saved minutes, for "Read last saved copy" when the pad can't open. */
@@ -90,7 +95,7 @@ export default function CollaborativeNotesEditor({ eventId, slug, ref, onSaved, 
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const sessionRef = useRef<NotesSession | null>(null);
-  const callbacks = useRef({ onSaved, onState, onPeers, onCopy }); callbacks.current = { onSaved, onState, onPeers, onCopy };
+  const callbacks = useRef({ onSaved, onState, onPeers, onCopy, onUnsaved }); callbacks.current = { onSaved, onState, onPeers, onCopy, onUnsaved };
   const mentionsRef = useRef(mentions); mentionsRef.current = mentions;
   const accessoryRef = useRef(accessory); accessoryRef.current = accessory;
   const [attempt, setAttempt] = useState(0);
@@ -194,7 +199,7 @@ export default function CollaborativeNotesEditor({ eventId, slug, ref, onSaved, 
     }).catch(error => {
       if (!cancelled) { const next: NotesStatus = { saving: "error", connection: "Unavailable", error: error instanceof Error ? error.message : "Couldn't open notes." }; setStatus(next); callbacks.current.onState(next); }
     });
-    return () => { cancelled = true; unsubscribe(); view?.destroy(); viewRef.current = null; sessionRef.current = null; void session.close(); };
+    return () => { cancelled = true; unsubscribe(); view?.destroy(); viewRef.current = null; sessionRef.current = null; void session.close(() => callbacks.current.onUnsaved?.()); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, slug, attempt]);
 

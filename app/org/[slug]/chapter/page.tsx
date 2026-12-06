@@ -917,6 +917,7 @@ function MeetingDetailOverlay({
                     onSaved={onNotesSaved}
                     onState={setSharedStatus}
                     onPeers={setCollaborators}
+                    onUnsaved={() => toast.error(`The last edits to the minutes for “${event.title}” didn’t save. They’re kept on this device — open the meeting again to send them.`)}
                     mentions={mentions}
                     fallback={event.description ?? ""}
                     dateLabel={localDate(event.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
@@ -1155,24 +1156,47 @@ export default function ChapterPage() {
   }, []);
 
   // ── Autosave ─────────────────────────────────────────────────────────────────
-  const flushSave = useCallback(async (id: number, value: string) => {
-    if (value === savedValues.current[id]) return;
+  // One save in flight per meeting, always carrying the newest draft: two
+  // overlapping PATCHes can land out of order and leave older text on the server.
+  const latestDrafts = useRef<Record<number, string>>({});
+  const inflightSaves = useRef<Partial<Record<number, Promise<void>>>>({});
+  const selectedIdRef = useRef(selectedId); selectedIdRef.current = selectedId;
+  const eventsRef = useRef(events); eventsRef.current = events;
+  const flushSave = useCallback((id: number, value: string): Promise<void> => {
+    latestDrafts.current[id] = value;
     clearTimeout(timers.current[id]);
-    setSaveState(s => ({ ...s, [id]: "saving" }));
-    try {
-      const updated = await requestJson<CalendarEvent>(`/api/calendar/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description: value }),
-      });
-      savedValues.current[id] = value;
-      setEvents(prev => prev.map(e => e.id === id ? { ...e, description: value, notesUpdatedAt: updated.notesUpdatedAt ?? e.notesUpdatedAt, notesContentRevision: updated.notesContentRevision ?? e.notesContentRevision } : e));
-      setSaveState(s => ({ ...s, [id]: "saved" }));
-      clearTimeout(saveResetTimers.current[id]);
-      saveResetTimers.current[id] = setTimeout(() => setSaveState(s => ({ ...s, [id]: "idle" })), 2000);
-    } catch {
-      setSaveState(s => ({ ...s, [id]: "error" }));
-    }
+    if (inflightSaves.current[id]) return inflightSaves.current[id];
+    if (value === savedValues.current[id]) return Promise.resolve();
+    const run = (async () => {
+      setSaveState(s => ({ ...s, [id]: "saving" }));
+      try {
+        while (latestDrafts.current[id] !== savedValues.current[id]) {
+          const sending = latestDrafts.current[id];
+          const updated = await requestJson<CalendarEvent>(`/api/calendar/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ description: sending }),
+          });
+          savedValues.current[id] = sending;
+          setEvents(prev => prev.map(e => e.id === id ? { ...e, description: sending, notesUpdatedAt: updated.notesUpdatedAt ?? e.notesUpdatedAt, notesContentRevision: updated.notesContentRevision ?? e.notesContentRevision } : e));
+        }
+        setSaveState(s => ({ ...s, [id]: "saved" }));
+        clearTimeout(saveResetTimers.current[id]);
+        saveResetTimers.current[id] = setTimeout(() => setSaveState(s => ({ ...s, [id]: "idle" })), 2000);
+      } catch {
+        setSaveState(s => ({ ...s, [id]: "error" }));
+        // The overlay may already be closed, so its "Not saved" line is gone.
+        if (selectedIdRef.current !== id) {
+          const title = eventsRef.current.find(e => e.id === id)?.title ?? "this meeting";
+          toast.error(`Couldn’t save the minutes for “${title}”. They’re kept here — open the meeting to try again.`);
+        }
+      } finally {
+        delete inflightSaves.current[id];
+      }
+    })();
+    inflightSaves.current[id] = run;
+    return run;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function handleNotesChange(id: number, value: string) {
@@ -1191,6 +1215,9 @@ export default function ChapterPage() {
         flushSave(selectedId, pendingDraft);
       }
     }
+    // Reopening a meeting whose last save failed retries it.
+    const unsaved = notesDraft[id];
+    if (unsaved !== undefined && unsaved !== savedValues.current[id] && !inflightSaves.current[id]) void flushSave(id, unsaved);
     setSelectedId(id);
   }
 
