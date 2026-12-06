@@ -1,43 +1,112 @@
 /* ─────────────────────────────────────────────────────────────────────────────
    Calendar invites: the dashboard card and the event sheet's "Add this event".
-   Both render inside `.dash` and use its tokens only. The card is the violet
-   counterpart of BillingAlert's rose one: an invitation, not a problem.
+   Both render inside `.dash` and use its tokens (plus the paper --pp-* pastels).
    ───────────────────────────────────────────────────────────────────────────── */
 
-/* ── Dashboard card ─────────────────────────────────────────────────────────── */
+/* ── Dashboard card ─────────────────────────────────────────────────────────
+   Left: a taped-down week of "your calendar", your own stuff hatched grey and
+   the chapter's next events dropped in colour. Right: the words and the two
+   calendars. The wrapper is the size container, so the card stacks by its own
+   width (sidebar open, rail, phone), not the viewport's. */
+.dash .cal-invite-wrap { margin-top: 18px; container-type: inline-size; }
 .dash .cal-invite {
-  margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px;
-  position: relative; overflow: hidden;
-  border: 1px solid rgba(var(--vio-rgb),.28); border-radius: 14px; padding: 16px 20px 16px 18px;
-  background: linear-gradient(180deg, rgba(var(--vio-rgb),.08), rgba(var(--vio-rgb),.02)), var(--card);
-  box-shadow: var(--shadow);
+  display: grid; grid-template-columns: 372px minmax(0, 1fr); overflow: hidden;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; box-shadow: var(--shadow);
 }
-/* A tiny calendar page with today's date: says "calendar" before the words do. */
-.dash .cal-invite-page {
-  flex-shrink: 0; width: 46px; border-radius: 9px; overflow: hidden; text-align: center;
-  border: 1px solid var(--line); background: var(--card-2);
+
+.dash .cal-invite-art {
+  display: grid; place-items: center; padding: 26px 26px 22px 24px;
+  background-color: var(--pp-lilac-soft, var(--vio-bg));
+  background-image: radial-gradient(color-mix(in srgb, var(--pp-lilac-ink, var(--vio)) 22%, transparent) 1px, transparent 1.3px);
+  background-size: 14px 14px;
+  border-right: 1.5px solid var(--pp-lilac-bd, var(--vio-line));
 }
-.dash .cal-invite-page .m { display: block; padding: 3px 0 2px; background: var(--vio-deep); color: #fff;
-  font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
-.dash .cal-invite-page .n { display: block; padding: 3px 0 5px; font-family: var(--serif); font-size: 21px; line-height: 1.1; color: var(--ink); }
-.dash .cal-invite-copy { flex: 1 1 280px; min-width: 0; }
-.dash .cal-invite-copy h3 { font-family: var(--serif); font-weight: 500; font-size: 17px; line-height: 1.3; color: var(--ink); }
-.dash .cal-invite-copy p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); }
-.dash .cal-invite-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.dash .cal-wk {
+  position: relative; width: 100%; max-width: 320px; padding: 10px 10px 9px;
+  background: var(--card); border: 1.5px solid var(--ink); border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--pp-lilac, var(--vio-line)); transform: rotate(-1.6deg);
+}
+html[data-theme="dusk"] .dash .cal-wk { border-color: var(--line-med); box-shadow: 4px 4px 0 rgba(165,147,238,.35); }
+.dash .cal-wk .tape {
+  position: absolute; top: -10px; left: 50%; width: 70px; height: 19px; border-radius: 2px; transform: translateX(-50%) rotate(3deg);
+  background: repeating-linear-gradient(90deg, rgba(255,229,160,.92) 0 6px, rgba(255,214,120,.92) 6px 12px); filter: var(--pp-note-filter, none);
+}
+.dash .cal-wk-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 8px; }
+.dash .cal-wk-h b { font-family: var(--serif); font-size: 12.5px; font-weight: 600; letter-spacing: -.01em; color: var(--ink); }
+.dash .cal-wk-key { display: flex; gap: 9px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dash .cal-wk-key span { display: inline-flex; align-items: center; gap: 4px; }
+.dash .cal-wk-key i { width: 9px; height: 9px; border-radius: 3px; }
+.dash .cal-wk-key .c i { background: var(--pp-sky, var(--vio-bg)); border: 1px solid var(--c-chapter, var(--vio)); }
+.dash .cal-wk-key .y i, .dash .cal-wk-t .y { background: repeating-linear-gradient(135deg, var(--line-med) 0 1.5px, transparent 1.5px 4.5px); border: 1px solid var(--line-med); }
+.dash .cal-wk-g { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.dash .cal-wk-d { text-align: center; font-family: var(--mono); line-height: 1; padding-bottom: 5px; }
+.dash .cal-wk-d i { display: block; font-style: normal; font-size: 7.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.dash .cal-wk-d b { display: inline-grid; place-items: center; width: 19px; height: 19px; margin-top: 2px; border-radius: 6px; font-family: var(--serif); font-size: 11.5px; font-weight: 600; color: var(--ink); }
+.dash .cal-wk-d.today b { background: var(--pp-butter, var(--gold-bg)); color: var(--pp-note-ink, var(--ink)); }
+.dash .cal-wk-t { position: relative; height: 92px; border-radius: 7px; background: var(--paper-2); }
+.dash .cal-wk-t .y { position: absolute; left: 3px; right: 3px; border-radius: 5px; opacity: .8; }
+.dash .cal-wk-t .c {
+  position: absolute; left: 2px; right: 2px; overflow: hidden; padding: 3px 2px 2px 4px; border-radius: 5px;
+  background: var(--bg); border: 1px solid var(--bd); border-left: 3px solid var(--fg); color: var(--fg);
+  box-shadow: 0 2px 6px -2px rgba(var(--shade-rgb, 38,33,27), .18);
+  animation: cal-drop .55s cubic-bezier(.16,.9,.3,1.25) both;
+}
+.dash .cal-wk-t .c b {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+  font-size: 8.5px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em;
+}
+.dash .cal-wk-t .c s { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-decoration: none; font-size: 7.5px; font-weight: 500; opacity: .8; margin-top: 1px; }
+.dash .cal-wk-t .c.sky   { --bg: var(--pp-sky-soft);   --bd: var(--pp-sky-bd);   --fg: var(--pp-sky-ink); }
+.dash .cal-wk-t .c.peach { --bg: var(--pp-peach-soft); --bd: var(--pp-peach-bd); --fg: var(--pp-peach-ink); }
+.dash .cal-wk-t .c.mint  { --bg: var(--pp-mint-soft);  --bd: var(--pp-mint-bd);  --fg: var(--pp-mint-ink); }
+.dash .cal-wk-t .c.lilac { --bg: var(--pp-lilac-soft); --bd: var(--pp-lilac-bd); --fg: var(--pp-lilac-ink); }
+html[data-theme="dusk"] .dash .cal-wk-t .c { background: color-mix(in srgb, var(--fg) 16%, var(--card)); }
+@keyframes cal-drop { from { opacity: 0; transform: translateY(-18px) rotate(-4deg) scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .dash .cal-wk-t .c { animation: none; } }
+
+.dash .cal-invite-copy { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 26px 30px; min-width: 0; }
+.dash .cal-invite-copy h3 { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; letter-spacing: -.03em; line-height: 1.2; color: var(--ink); }
+.dash .cal-invite-copy p { margin-top: -8px; max-width: 500px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.dash .cal-invite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dash .cal-invite-go {
-  display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
-  font-size: 13px; font-weight: 600; color: #fff; background: var(--vio-deep);
-  border: 0; border-radius: 9px; padding: 9px 15px; cursor: pointer; transition: filter .12s;
+  display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; cursor: pointer;
+  padding: 10px 16px 10px 11px; border-radius: 13px; font-size: 14.5px; font-weight: 600; color: var(--ink);
+  background: var(--card); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--pp-sky, var(--vio-line));
+  transition: transform .12s, box-shadow .12s;
 }
-.dash .cal-invite-go:hover { filter: brightness(1.1); }
-.dash .cal-invite-go svg { width: 14px; height: 14px; }
-.dash .cal-invite-later { white-space: nowrap; font-size: 12.5px; color: var(--muted); background: none; border: 0; border-radius: 9px; padding: 9px 10px; cursor: pointer; }
+.dash .cal-invite-go.apple { box-shadow: 3px 3px 0 var(--pp-peach, var(--line-med)); }
+.dash .cal-invite-go:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--pp-sky, var(--vio-line)); }
+.dash .cal-invite-go.apple:hover { box-shadow: 4px 4px 0 var(--pp-peach, var(--line-med)); }
+.dash .cal-invite-go:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--pp-sky, var(--vio-line)); }
+.dash .cal-invite-go .glyph { width: 23px; height: 23px; flex-shrink: 0; }
+.dash .cal-invite-later { white-space: nowrap; font-size: 14px; color: var(--muted); background: none; border: 0; border-radius: 9px; padding: 9px 8px; cursor: pointer; }
 .dash .cal-invite-later:hover { color: var(--ink); }
 .dash .cal-invite-go:focus-visible, .dash .cal-invite-later:focus-visible { outline: 2px solid var(--vio); outline-offset: 2px; }
-@media (max-width: 560px) {
-  .dash .cal-invite { align-items: flex-start; }
-  .dash .cal-invite-actions { width: 100%; }
-  .dash .cal-invite-go { flex: 1; justify-content: center; }
+
+/* Middle (sidebar open on a laptop): keep side by side, just tighter. */
+@container (min-width: 721px) and (max-width: 940px) {
+  .dash .cal-invite { grid-template-columns: 320px minmax(0, 1fr); }
+  .dash .cal-invite-art { padding: 24px 18px 20px; }
+  .dash .cal-invite-copy { padding: 22px 22px; gap: 14px; }
+  .dash .cal-invite-copy h3 { font-size: 1.25rem; }
+  .dash .cal-invite-copy p { font-size: 14px; }
+  .dash .cal-invite-go { padding: 9px 13px 9px 9px; font-size: 13.5px; gap: 8px; }
+  .dash .cal-invite-go .glyph { width: 20px; height: 20px; }
+  .dash .cal-invite-later { font-size: 13px; }
+}
+
+/* Narrow (phone, or a squeezed main column): picture on top, smaller type. */
+@container (max-width: 720px) {
+  .dash .cal-invite { grid-template-columns: 1fr; }
+  .dash .cal-invite-art { border-right: 0; border-bottom: 1.5px solid var(--pp-lilac-bd, var(--vio-line)); padding: 24px 18px 18px; }
+  .dash .cal-invite-copy { padding: 16px 16px 14px; gap: 12px; }
+  .dash .cal-invite-copy h3 { font-size: 1.05rem; letter-spacing: -.022em; }
+  .dash .cal-invite-copy p { font-size: 13px; }
+  .dash .cal-invite-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .dash .cal-invite-go { justify-content: center; padding: 9px 8px; font-size: 13px; }
+  .dash .cal-invite-go .glyph { width: 20px; height: 20px; }
+  .dash .cal-invite-later { grid-column: 1 / -1; justify-self: center; padding: 2px 8px; font-size: 12.5px; }
+  .dash .cal-wk-t .c b { font-size: 8px; letter-spacing: -.03em; }
 }
 
 /* ── Event sheet: "Add this event" ──────────────────────────────────────────── */

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { requestJson } from "../../lib/api";
-import { AddToCalendarDialog, CalendarIcon, prefetchSubscription, readAdded } from "./CalendarSubscription";
+import { AddToCalendarDialog, AppleGlyph, GoogleGlyph, prefetchSubscription, readAdded, useMemberSubscription, type PreviewEntry, type Provider } from "./CalendarSubscription";
 import "./calendar-invite.css";
 import { orgSlugFromPath } from "@/lib/org-paths";
 
@@ -33,7 +33,7 @@ export function useCalendarLive(enabled = true) {
 export function CalendarInviteCard() {
   const [slug, setSlug] = useState("");
   const [eligible, setEligible] = useState(false);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<Provider | null>(null);
   useEffect(() => {
     const s = currentSlug();
     setSlug(s);
@@ -47,25 +47,100 @@ export function CalendarInviteCard() {
     try { localStorage.setItem(dismissedKey(slug), new Date().toISOString()); } catch { /* hide for this visit anyway */ }
     setEligible(false);
   }
-  const today = new Date();
   return (
     <>
-      <section className="cal-invite" aria-labelledby="cal-invite-title">
-        <span className="cal-invite-page" aria-hidden>
-          <span className="m">{today.toLocaleDateString(undefined, { month: "short" })}</span>
-          <span className="n">{today.getDate()}</span>
-        </span>
-        <div className="cal-invite-copy">
-          <h3 id="cal-invite-title">Get chapter events in your own calendar</h3>
-          <p>Meetings and deadlines show up in Google or Apple Calendar and stay up to date on their own. It takes about a minute.</p>
-        </div>
-        <div className="cal-invite-actions">
-          <button type="button" className="cal-invite-go" onClick={() => setOpen(true)}><CalendarIcon />Add to my calendar</button>
-          <button type="button" className="cal-invite-later" onClick={dismiss}>Not now</button>
-        </div>
-      </section>
-      {open && <AddToCalendarDialog onClose={() => { setOpen(false); if (readAdded(slug)) setEligible(false); }} />}
+      <div className="cal-invite-wrap">
+        <section className="cal-invite" aria-labelledby="cal-invite-title">
+          <InviteWeek />
+          <div className="cal-invite-copy">
+            <h3 id="cal-invite-title">Get chapter events in your own calendar</h3>
+            <p>Meetings and deadlines show up in Google or Apple Calendar and stay up to date on their own. It takes about a minute.</p>
+            <div className="cal-invite-actions">
+              <button type="button" className="cal-invite-go" onClick={() => setOpen("google")}><GoogleGlyph />Google Calendar</button>
+              <button type="button" className="cal-invite-go apple" onClick={() => setOpen("apple")}><AppleGlyph />Apple Calendar</button>
+              <button type="button" className="cal-invite-later" onClick={dismiss}>Not now</button>
+            </div>
+          </div>
+        </section>
+      </div>
+      {open && <AddToCalendarDialog provider={open} onClose={() => { setOpen(null); if (readAdded(slug)) setEligible(false); }} />}
     </>
+  );
+}
+
+// ── The picture: a week of "your calendar" with the chapter's events in it ───
+// Grey blocks stand in for the member's own week (decoration, never data). The
+// coloured ones are the feed's real next entries, so the card can't promise an
+// event the calendar won't get. With no preview yet they draw unlabelled.
+
+const WEEK_DAYS = 6;
+/** Fixed stand-ins for "your stuff", as [top%, bottom%] per column. */
+const YOURS: [number, number][][] = [[[8, 26], [52, 70]], [[18, 44]], [[10, 30]], [[26, 48], [66, 82]], [[38, 58]], [[70, 86]]];
+const TONES = ["sky", "mint", "lilac"] as const;
+const localKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fromKey = (key: string) => { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d); };
+
+type Block = { day: number; top: number; height: number; tone: string; title: string; when: string };
+
+/** Lay preview entries onto a six-day window: from today, or from the first entry when it's further out. */
+function layout(preview: PreviewEntry[], today: Date): { start: Date; blocks: Block[] } {
+  const dayOf = (e: PreviewEntry) => e.schedule.kind === "allDay" ? e.schedule.start : localKey(new Date(e.schedule.start));
+  const todayKey = localKey(today);
+  const first = preview.map(dayOf).sort()[0];
+  const startKey = first && fromKey(first).getTime() - fromKey(todayKey).getTime() >= WEEK_DAYS * 864e5 ? first : todayKey;
+  const start = fromKey(startKey);
+  let tone = 0;
+  const blocks = preview.flatMap((e): Block[] => {
+    const day = Math.round((fromKey(dayOf(e)).getTime() - start.getTime()) / 864e5);
+    if (day < 0 || day >= WEEK_DAYS) return [];
+    if (e.schedule.kind === "allDay" || e.deadline) {
+      return [{ day, top: 2, height: 28, tone: "peach", title: e.title, when: e.deadline ? "Due" : "All day" }];
+    }
+    const at = new Date(e.schedule.start);
+    // 7am–10pm fills the column; anything outside clamps to its ends.
+    const top = Math.min(54, Math.max(4, ((at.getHours() + at.getMinutes() / 60 - 7) / 15) * 100));
+    const when = e.timeUnconfirmed ? "" : at.toLocaleTimeString(undefined, { hour: "numeric", minute: at.getMinutes() ? "2-digit" : undefined });
+    return [{ day, top, height: 44, tone: TONES[tone++ % TONES.length], title: e.title, when }];
+  });
+  return { start, blocks };
+}
+
+function InviteWeek() {
+  const { data } = useMemberSubscription();
+  const today = new Date();
+  const { start, blocks } = layout(data?.preview ?? [], today);
+  const todayKey = localKey(today);
+  let drop = 0;
+  return (
+    <div className="cal-invite-art" aria-hidden>
+      <div className="cal-wk">
+        <span className="tape" />
+        <div className="cal-wk-h">
+          <b>Your calendar</b>
+          <span className="cal-wk-key"><span className="c"><i />Chapter</span><span className="y"><i />Yours</span></span>
+        </div>
+        <div className="cal-wk-g">
+          {Array.from({ length: WEEK_DAYS }, (_, i) => {
+            const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+            return (
+              <div key={i}>
+                <div className={`cal-wk-d${localKey(d) === todayKey ? " today" : ""}`}>
+                  <i>{d.toLocaleDateString(undefined, { weekday: "short" })}</i><b>{d.getDate()}</b>
+                </div>
+                <div className="cal-wk-t">
+                  {YOURS[i].map(([t, b], j) => <span key={j} className="y" style={{ top: `${t}%`, height: `${b - t}%` }} />)}
+                  {blocks.filter(x => x.day === i).map((x, j) => (
+                    <span key={`${data ? "d" : "s"}${j}`} className={`c ${x.tone}`} style={{ top: `${x.top}%`, height: `${x.height}%`, animationDelay: `${0.3 + drop++ * 0.18}s` }}>
+                      <b>{x.title}</b>{x.when && <s>{x.when}</s>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
 

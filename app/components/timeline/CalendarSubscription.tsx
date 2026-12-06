@@ -15,7 +15,7 @@ import {
 
 type Health = { pending: boolean; failedAt: string | null; processedAt: string | null; failures: number };
 type MemberStatus = { state: "current" | "publishing" | "retrying" | "unknown"; updatedAt: string | null };
-type PreviewEntry = { title: string; location: string; schedule: Schedule; deadline: boolean; timeUnconfirmed: boolean };
+export type PreviewEntry = { title: string; location: string; schedule: Schedule; deadline: boolean; timeUnconfirmed: boolean };
 type Subscription = {
   enabled: boolean; available: boolean; url: string | null; orgName: string; preview: PreviewEntry[]; timeZone: string | null; admin: boolean; validated: boolean;
   status: MemberStatus; generation: number;
@@ -57,7 +57,7 @@ export function prefetchSubscription(): Promise<Subscription> {
   return memberInflight;
 }
 
-function useMemberSubscription() {
+export function useMemberSubscription() {
   const [data, setData] = useState<Subscription | null>(cached);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -295,14 +295,14 @@ export const googleAddUrl = (url: string) =>
   `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(url.replace(/^https?:/, "webcal:"))}`;
 
 /** Generic page-a-day tiles, tinted so the two choices read apart at a glance. */
-const GoogleGlyph = () => (
+export const GoogleGlyph = () => (
   <svg className="glyph" viewBox="0 0 28 28" aria-hidden>
     <rect x="2" y="3" width="24" height="23" rx="5" fill="#fff" />
     <path d="M2 8a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v2H2z" fill="#4285f4" />
     <text x="14" y="22.5" textAnchor="middle" fontSize="11" fontWeight="700" fontFamily="system-ui, sans-serif" fill="#4285f4">31</text>
   </svg>
 );
-const AppleGlyph = () => (
+export const AppleGlyph = () => (
   <svg className="glyph" viewBox="0 0 28 28" aria-hidden>
     <rect x="2" y="3" width="24" height="23" rx="5" fill="#fff" />
     <text x="14" y="10.5" textAnchor="middle" fontSize="5.5" fontWeight="700" fontFamily="system-ui, sans-serif" fill="#ef4444" letterSpacing=".4">TUE</text>
