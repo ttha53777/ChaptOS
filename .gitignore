@@ -56,3 +56,18 @@ _screenshots/
 # generated screenshots + one-off capture scripts under design dirs
 _design/**/*.png
 _design/**/shot.*
+
+# rendered media + local tooling under design dirs (the sources that make them stay tracked)
+_design/**/out/
+_design/**/.work/
+_design/**/node_modules/
+_design/**/pdf/
+_design/**/*.mp4
+_design/**/*.wav
+
+# capture output from the screenshot scripts
+/c-*.png
+/assets/shots/
+
+# local security audit: the repo is public, so findings stay off GitHub until they're fixed
+/SECURITY_AUDIT_REPORT.md
