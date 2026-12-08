@@ -124,6 +124,12 @@ export interface MeResponse {
   maxRank: number | null;
   roles: MeRole[];
   terms: TermsStatus;
+  /**
+   * Non-null while the viewer hasn't had the member welcome tour in the active
+   * org (a just-approved member); null once they've finished or skipped it.
+   * `approvedBy` is the first name of whoever approved their request, or null.
+   */
+  memberTour: { approvedBy: string | null } | null;
 }
 
 /**

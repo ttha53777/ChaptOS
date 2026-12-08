@@ -121,8 +121,8 @@ export default async function OrgLayout({
 
   // There is no post-create setup to gate on: the founder reviews a charter
   // (pages/words/seats/term) pre-creation and provisionOrg applies it
-  // atomically, stamping onboardingCompletedAt at creation. /[slug]/onboarding
-  // is just the day-one welcome /create lands them on, not a wizard.
+  // atomically. /create lands the founder on the dashboard, where the welcome
+  // tour runs; /[slug]/onboarding only redirects there now.
 
   // Authorized, and org resolution already followed the URL slug (we passed it to
   // requireUser), so this page renders the right org's data now — no reload.

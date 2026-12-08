@@ -49,7 +49,7 @@ export { SvgIcon };
 const ICON_INBOX = "M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4";
 
 // The nav is drawn in the mock's doodle glyphs.
-const PAPER_NAV_ICONS: Record<string, PaperIconName> = {
+export const PAPER_NAV_ICONS: Record<string, PaperIconName> = {
   Dashboard: "home", Timeline: "timeline", Brotherhood: "people", Brothers: "people",
   Chapter: "gavel", Tasks: "box", Docs: "folder", Instagram: "camera",
   Programming: "board", Service: "heart", Parties: "note", Fundraisers: "jar", Treasury: "wallet", Settings: "gear",
@@ -86,6 +86,19 @@ function termLabel(sem: { label: string; startDate: string; endDate: string } | 
   if (!Number.isFinite(start) || !Number.isFinite(end) || now < start || now > end + 86_400_000) return sem.label;
   if ((end - start) / WEEK > 26) return sem.label;
   return `${sem.label} · Wk ${Math.floor((now - start) / WEEK) + 1}`;
+}
+
+/** The name a nav label shows in this org (its vocabulary). Shared with the
+ *  first-day welcome tour, which pictures the same pages. */
+export function navDisplayLabel(label: string, v: ReturnType<typeof useVocab>): string {
+  const names: Record<string, string> = {
+    Brotherhood: v("Member", true),
+    Instagram:   NAV_DISPLAY_NAMES.Instagram,
+    Chapter:     v("Meetings"),
+    Treasury:    v("Treasury"),
+    Service:     v("Service"),
+  };
+  return names[label] ?? label;
 }
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
@@ -175,14 +188,7 @@ export function Sidebar({ open: pageOpen, onClose: pageClose, activeSection, onN
   // changes. Parties intentionally falls back to its own label rather than the
   // generic "Social". Instagram is shown as "Media" but keeps its key, since
   // org navOrder rows store it.
-  const NAV_DISPLAY: Record<string, string> = {
-    Brotherhood: v("Member", true),
-    Instagram:   NAV_DISPLAY_NAMES.Instagram,
-    Chapter:     v("Meetings"),
-    Treasury:    v("Treasury"),
-    Service:     v("Service"),
-  };
-  const display = (label: string) => NAV_DISPLAY[label] ?? label;
+  const display = (label: string) => navDisplayLabel(label, v);
 
   // Path *within* the org: "/org/lpe" → "/", "/org/lpe/treasury" → "/treasury". Strip by
   // segment (not by the context slug) so it's right before /api/auth/me resolves.
@@ -431,7 +437,7 @@ export function Sidebar({ open: pageOpen, onClose: pageClose, activeSection, onN
       >
         <OrgSwitcher termLabel={term} />
 
-        <nav className="sb-nav" aria-label="Main navigation">
+        <nav className="sb-nav" aria-label="Main navigation" data-tour="nav">
           {needs}
           {NAV_GROUPS.map(group => {
             const items = applyNavOrder(group.items, navOrder).filter(label => visibleNavSet.has(label));
@@ -448,7 +454,7 @@ export function Sidebar({ open: pageOpen, onClose: pageClose, activeSection, onN
           })}
         </nav>
 
-        <div className="sb-foot">
+        <div className="sb-foot" data-tour="profile-row">
           <SidebarProfile title={myTitle} onNavigate={onClose} />
           <button
             type="button"

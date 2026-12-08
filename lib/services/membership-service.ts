@@ -79,3 +79,20 @@ export async function leaveOrg(
 
   return { organizationId: org.id, slug: org.slug };
 }
+
+/**
+ * Record that the caller has had the member welcome tour in the active org
+ * (finished or skipped). Any member, for their own row only. Idempotent: an
+ * existing stamp is kept, so a double-tap or retry changes nothing.
+ *
+ * No event: it's a UI marker with no reactions and nothing for the activity
+ * feed to say.
+ */
+export async function markWelcomeTourSeen(ctx: RequestContext): Promise<{ seenAt: Date }> {
+  const row = await ctx.db.member.findFirst({ where: { brotherId: ctx.actorId }, select: { welcomeTourSeenAt: true } });
+  if (!row) throw new NotFoundError("You're not on this org's roster");
+  if (row.welcomeTourSeenAt) return { seenAt: row.welcomeTourSeenAt };
+  const seenAt = new Date();
+  await ctx.db.member.updateByBrotherId(ctx.actorId, { welcomeTourSeenAt: seenAt });
+  return { seenAt };
+}

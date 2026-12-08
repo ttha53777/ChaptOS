@@ -35,6 +35,7 @@ import { isAttendanceExempt } from "@/lib/thresholds";
 import { taskUrgency, type TaskUrgency } from "@/lib/tasks/urgency";
 import { Sidebar, SvgIcon, isNavVisible } from "../../components/Sidebar";
 import { OrgLogo } from "../../components/OrgSwitcher";
+import { WelcomeTour } from "../../components/welcome-tour/WelcomeTour";
 import { BrotherAvatar } from "../../components/BrotherAvatar";
 import { useChapter } from "../../context/ChapterContext";
 import { useToast } from "../../components/dashboard/Toast";
@@ -2307,7 +2308,7 @@ export default function Home() {
         <header className="toolbar-frosted dash-toolbar relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-[rgba(var(--ink-rgb),0.05)] px-4 sm:px-6 lg:hidden">
           <button onClick={() => setSidebarOpen(true)}
             className="tb-icon-btn flex h-8 w-8 items-center justify-center rounded-lg text-[color:var(--muted)] hover:bg-[rgba(var(--ink-rgb),0.07)] lg:hidden"
-            aria-label="Open menu">
+            aria-label="Open menu" data-tour="menu">
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
@@ -2417,6 +2418,9 @@ export default function Home() {
               ) : null}
             />
             )}
+
+            {/* ── First-day welcome tour (founder only, once; portals to body) ── */}
+            <WelcomeTour suspended={dash.editing} />
 
             {/* ── Arrange mode: the fixed-place widgets, folded ───────────── */}
             {dash.editing && <ArrangeBands layout={dash.layout} bands={dashBands} onChange={arrange} />}

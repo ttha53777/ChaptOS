@@ -81,14 +81,13 @@ export async function setWorkflows(
 }
 
 /**
- * Stamp the org as having finished the post-creation setup wizard.
+ * Stamp the org as having had its first-day welcome tour (finished or skipped).
  * Authorization: org admins only.
  *
  * Idempotent: if onboardingCompletedAt is already set we return the existing
  * timestamp without a write or a duplicate event, so a double-tap on "Continue"
- * (or a retried request) can't re-fire the completion event. The marker is what
- * the OrgGuard layout gates every /[slug]/* route on, so once set the founder is
- * never bounced back into the wizard.
+ * (or a retried request) can't re-fire the completion event. Once set, the
+ * dashboard never offers the tour again.
  */
 export async function completeOnboarding(ctx: RequestContext): Promise<{ completedAt: Date }> {
   if (!ctx.isOrgAdmin && !ctx.isPlatformAdmin) {

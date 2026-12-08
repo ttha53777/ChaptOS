@@ -227,6 +227,11 @@ model Membership {
   // which is already per-org — the values had to follow or two orgs' field sets
   // would collide on one JSON blob.
   customFields Json      @default("{}")
+  // When this person finished or skipped the member welcome tour in THIS org
+  // (app/components/welcome-tour). Null = not yet, so the dashboard offers it.
+  // Set at creation for founders (they get the founder tour instead) and
+  // backfilled for every membership that existed before the tour.
+  welcomeTourSeenAt DateTime?
 
   brother      Brother      @relation(fields: [brotherId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

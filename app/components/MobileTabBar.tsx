@@ -105,14 +105,14 @@ export function MobileTabBar({ onMore, moreBadge = 0 }: {
 
   return (
     <>
-      <nav className="mtb" aria-label="Main">
+      <nav className="mtb" aria-label="Main" data-tour="tabbar">
         {tab("/", "Home", "home", subPath === "/")}
         {tab("/timeline", "Timeline", "timeline", subPath === "/timeline")}
         <button type="button" className="mtb-create" aria-label="Create" aria-haspopup="dialog" onClick={() => setCreateOpen(true)}>
           <PaperIcon name="plus" />
         </button>
         {showRoster && tab("/brothers", v("Member", true), "people", subPath.startsWith("/brothers"), joins)}
-        <button type="button" className="mtb-tab" onClick={onMore} aria-label={moreBadge > 0 ? `More pages, ${moreBadge} overdue ${moreBadge === 1 ? "task" : "tasks"}` : "More pages"}>
+        <button type="button" className="mtb-tab" data-tour="more" onClick={onMore} aria-label={moreBadge > 0 ? `More pages, ${moreBadge} overdue ${moreBadge === 1 ? "task" : "tasks"}` : "More pages"}>
           <span className="mtb-ic"><PaperIcon name="menu" />{moreBadge > 0 && <b className="mtb-badge rose">{moreBadge > 9 ? "9+" : moreBadge}</b>}</span>
           <span className="mtb-lbl">More</span>
         </button>

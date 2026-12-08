@@ -11,6 +11,7 @@ import Link from "next/link";
 import { PaperIcon } from "../components/paper/PaperIcon";
 import { FieldGuide } from "./FieldGuide";
 import { HelpIndex } from "./HelpIndex";
+import { ReplayTour } from "./ReplayTour";
 import { ARTICLES, ARTICLES_BY_SLUG, JOURNEY, QUICK_PATHS } from "./content";
 import { APP_NAME } from "@/lib/domains";
 
@@ -56,6 +57,7 @@ export default function HelpIndexPage() {
                 </Link>
               ))}
             </div>
+            <ReplayTour />
 
             <div className="hc-sec-h">
               <h2>Through a term</h2><span className="hc-rule" />

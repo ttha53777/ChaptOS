@@ -82,10 +82,10 @@ export async function GET() {
     // transaction is still running from being reported as unhandled.
     acceptedTermsPromise.catch(() => {});
     const heldRoleIds = roles.map(r => r.id);
-    const { brother, org, metricDefinitionCount, pendingReimbursementCount, pendingJoinRequestCount, subscription, wrapUpRows, billableMembers, fundraiserRows, myTaskRows } =
+    const { brother, org, metricDefinitionCount, pendingReimbursementCount, pendingJoinRequestCount, subscription, wrapUpRows, billableMembers, fundraiserRows, myTaskRows, memberTour } =
       await db(user.orgId).$transaction(async tx => {
         const scoped = db(user.orgId);
-        const [brother, org, metricDefinitionCount, pendingReimbursementCount, pendingJoinRequestCount, subscription, wrapUpRows, billableMembers, fundraiserRows, myTaskRows] = await Promise.all([
+        const [brother, org, metricDefinitionCount, pendingReimbursementCount, pendingJoinRequestCount, subscription, wrapUpRows, billableMembers, fundraiserRows, myTaskRows, myMembership] = await Promise.all([
           scoped.identity.onTx(tx).findByBrotherId(user.id),
           scoped.organization.onTx(tx).findUnique({
             where: { id: user.orgId },
@@ -183,8 +183,26 @@ export async function GET() {
             select: { id: true, dueDate: true },
             take: 50,
           }),
+          // Whether the viewer has had the member welcome tour in this org.
+          scoped.member.onTx(tx).findFirst({ where: { brotherId: user.id }, select: { welcomeTourSeenAt: true } }),
         ]);
-        return { brother, org, metricDefinitionCount, pendingReimbursementCount, pendingJoinRequestCount, subscription, wrapUpRows, billableMembers, fundraiserRows, myTaskRows };
+        // Only for someone who hasn't had it (a just-approved member): who let
+        // them in, for "Maya approved your request". Null when the approver's
+        // account is gone or they arrived some other way.
+        let memberTour: MeResponse["memberTour"] = null;
+        if (myMembership && myMembership.welcomeTourSeenAt == null) {
+          const request = await scoped.joinRequest.onTx(tx).findFirst({
+            where: { authUserId: user.authUserId, status: JoinRequestStatus.Approved },
+            orderBy: { decidedAt: "desc" },
+            select: { decidedById: true },
+          });
+          const approver = request?.decidedById
+            ? await scoped.member.onTx(tx).findFirst({ where: { brotherId: request.decidedById }, select: { name: true, brother: { select: { name: true } } } })
+            : null;
+          const approverName = approver?.name ?? approver?.brother.name ?? null;
+          memberTour = { approvedBy: approverName ? approverName.trim().split(/\s+/)[0]! : null };
+        }
+        return { brother, org, metricDefinitionCount, pendingReimbursementCount, pendingJoinRequestCount, subscription, wrapUpRows, billableMembers, fundraiserRows, myTaskRows, memberTour };
       });
 
     const perms = await resolvePermissions(user);
@@ -313,10 +331,10 @@ export async function GET() {
             // The viewer's due-ish tasks. Candidates — the sidebar counts the ones
             // before the viewer's local today.
             myTasksDue: myTaskRows.map(r => ({ id: r.id, dueDate: r.dueDate as string })),
-            // Whether the founder has finished the setup wizard. Drives the
-            // dashboard "finish setting up" checklist (shown only once setup is
-            // complete) and is the same signal the server onboarding guard gates
-            // on. A missing config row reads as not-yet-complete.
+            // False until the founder finishes or skips the first-day welcome
+            // tour on the dashboard (app/components/welcome-tour). provisionOrg
+            // leaves it unset; orgs created before the tour were stamped at
+            // creation. A missing config row reads as not-yet-complete.
             onboardingComplete: org.config?.onboardingCompletedAt != null,
             // The active term, or null when the chapter hasn't started one.
             activeTerm: org.semesters[0] ?? null,
@@ -338,6 +356,7 @@ export async function GET() {
       maxRank: Number.isFinite(effectiveMaxRank) ? effectiveMaxRank : null,
       roles: perms.roles,
       terms: termsStatus(acceptedTermsVersion),
+      memberTour,
     } satisfies MeResponse);
   } catch (e) {
     logError(e, { route: "/api/auth/me", method: "GET", userId: user?.id });

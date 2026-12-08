@@ -562,3 +562,8 @@
 @media (max-width:1180px){ .hc .hc-art{grid-template-columns:226px minmax(0,1fr)} .hc .hc-rail{display:none} }
 @media (max-width:900px){ .hc .hc-art{grid-template-columns:minmax(0,1fr)} .hc .hc-lrail{display:none} .hc .hc-more{display:block} .hc .hc-mhead{display:flex} }
 
+
+/* "Take the tour again" — only for someone signed into an org (ReplayTour.tsx) */
+.hc .hc-replay{margin:18px 4px 0; font-size:.9rem; color:var(--ink-soft)}
+.hc .hc-replay a{display:inline-flex; align-items:center; gap:5px; font-weight:600; color:var(--ink); text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1.5px}
+.hc .hc-replay a .hc-ic{width:14px; height:14px}

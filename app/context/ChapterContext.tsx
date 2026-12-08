@@ -26,6 +26,7 @@ function normalizeCurrentUser(me: CurrentUser): CurrentUser {
     // hierarchy-aware UI can treat super-admins uniformly with role-holders.
     maxRank: me.maxRank == null ? Number.POSITIVE_INFINITY : me.maxRank,
     roles: me.roles ?? [],
+    memberTour: me.memberTour ?? null,
     // Defensive: an older/cached /me payload may omit enabledWorkflows. Default
     // to an empty array so the sidebar filter never reads `.includes` of
     // undefined — the Sidebar treats the always-on surfaces as visible regardless.
@@ -64,6 +65,9 @@ export interface CurrentUser {
   /** Roles assigned to this user. Empty for super-admins who haven't been
    *  given any actual role assignments. */
   roles: CurrentUserRole[];
+  /** Non-null until the viewer has had the member welcome tour in this org
+   *  (see MeResponse.memberTour); `approvedBy` is who let them in. */
+  memberTour: { approvedBy: string | null } | null;
   /** Current active org (resolved by active_org_id cookie or default).
    *  `enabledWorkflows` drives which sidebar surfaces render — see Sidebar.tsx.
    *  `logoUrl` is the org profile picture (null → gradient initials badge).

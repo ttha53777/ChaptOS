@@ -365,9 +365,11 @@ export async function provisionOrg(
       }
 
       // 2. OrganizationConfig — from the resolved blueprint (template fallback).
-      // onboardingCompletedAt is stamped NOW: setup happens pre-creation in the
-      // interview/blueprint flow, so the founder should land straight in the
-      // workspace and never be bounced into the (retired) post-create wizard.
+      // onboardingCompletedAt is left NULL: setup happens pre-creation, so it no
+      // longer gates anything; null now means "the founder hasn't had the
+      // first-day welcome tour yet". The tour stamps it (completeOnboarding) when
+      // they finish or skip it. Every org created before this was stamped at
+      // creation, so none of them ever sees the tour.
       // disabledFeatures hides the KPI widgets for built-in metrics the founder
       // said they don't track (opt-out map, same shape the config PATCH writes).
       await tx.organizationConfig.create({
@@ -378,7 +380,6 @@ export async function provisionOrg(
           ...(Object.keys(metrics.disabledFeatures).length > 0
             ? { disabledFeatures: metrics.disabledFeatures as Prisma.InputJsonValue }
             : {}),
-          onboardingCompletedAt: new Date(),
         },
       });
 
@@ -537,6 +538,9 @@ export async function provisionOrg(
           duesOwed:       0,
           gpa:            0,
           serviceHours:   0,
+          // The founder gets the founder tour (onboardingCompletedAt), not the
+          // member one.
+          welcomeTourSeenAt: new Date(),
         },
       });
 

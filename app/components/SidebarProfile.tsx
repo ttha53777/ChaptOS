@@ -37,6 +37,9 @@ async function syncAvatarSession() {
   await supabase.auth.refreshSession();
 }
 
+/** Window event that opens/closes this menu from outside: `{ open: boolean }`. */
+export const PROFILE_MENU_EVENT = "chapt:profile-menu";
+
 function initialsOf(name: string | undefined): string {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "?";
@@ -68,6 +71,18 @@ export function SidebarProfile({ title, onNavigate }: { title: string; onNavigat
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // The first-day welcome tour opens this menu on its Settings stop, so the
+  // founder sees where Settings really is, and closes it when the stop ends.
+  useEffect(() => {
+    const onTour = (e: Event) => {
+      const want = !!(e as CustomEvent<{ open: boolean }>).detail?.open;
+      if (want) { setThemeOpen(false); setConfirmLeave(false); setError(null); }
+      setOpen(want);
+    };
+    window.addEventListener(PROFILE_MENU_EVENT, onTour);
+    return () => window.removeEventListener(PROFILE_MENU_EVENT, onTour);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -172,7 +187,7 @@ export function SidebarProfile({ title, onNavigate }: { title: string; onNavigat
   const themeLabel = THEME_OPTIONS.find(o => o.value === themePref)?.label ?? "Dark";
 
   return (
-    <div ref={ref} className="sb-me-wrap" style={{ display: "contents" }}>
+    <div ref={ref} className="sb-me-wrap" data-tour="profile" style={{ display: "contents" }}>
       <input ref={fileInputRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={handlePhotoFile} />
 
       <button
@@ -259,6 +274,7 @@ export function SidebarProfile({ title, onNavigate }: { title: string; onNavigat
             <Link
               href={orgPath("/settings")}
               role="menuitem"
+              data-tour="settings"
               className="sb-row"
               onClick={() => { setOpen(false); onNavigate?.(); }}
             >

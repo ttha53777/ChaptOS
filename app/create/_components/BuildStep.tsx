@@ -9,7 +9,8 @@
  *
  * The checklist mirrors provisionOrg's transaction; its ticking is theater, but
  * the final line, the "Chartered" stamp and the navigation all wait on the real
- * response. The founder then lands on /<slug>/onboarding — the day-one welcome.
+ * response. The founder then lands on their dashboard, where the first-day
+ * welcome tour (app/components/welcome-tour) greets them.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -181,7 +182,7 @@ export function BuildStep({
         setStamp(true);
         clearStoredDraft();
         timers.current.push(
-          setTimeout(() => window.location.assign(slug ? orgHref(slug, "/onboarding") : "/"), STAMP_HOLD_MS),
+          setTimeout(() => window.location.assign(slug ? orgHref(slug, "/") : "/"), STAMP_HOLD_MS),
         );
         return;
       }
