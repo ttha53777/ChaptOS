@@ -8,7 +8,15 @@
    the chapter's next events dropped in colour. Right: the words and the two
    calendars. The wrapper is the size container, so the card stacks by its own
    width (sidebar open, rail, phone), not the viewport's. */
-.dash .cal-invite-wrap { margin-top: 18px; container-type: inline-size; }
+.dash .cal-invite-wrap {
+  margin-top: 18px; container-type: inline-size;
+  display: grid; grid-template-rows: 1fr;
+  transition: grid-template-rows .36s cubic-bezier(.22,.72,.24,1) .16s, margin-top .36s cubic-bezier(.22,.72,.24,1) .16s;
+}
+.dash .cal-invite-wrap > .cal-invite { min-height: 0; transition: opacity .2s ease, transform .24s cubic-bezier(.22,.72,.24,1); }
+/* "Not now": the card fades and sinks a touch, then the gap closes under it. */
+.dash .cal-invite-wrap.leaving { grid-template-rows: 0fr; margin-top: 0; overflow: hidden; pointer-events: none; }
+.dash .cal-invite-wrap.leaving > .cal-invite { opacity: 0; transform: translateY(6px) scale(.985); }
 .dash .cal-invite {
   display: grid; grid-template-columns: 372px minmax(0, 1fr); overflow: hidden;
   background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; box-shadow: var(--shadow);

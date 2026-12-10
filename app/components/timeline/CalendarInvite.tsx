@@ -34,6 +34,7 @@ export function CalendarInviteCard() {
   const [slug, setSlug] = useState("");
   const [eligible, setEligible] = useState(false);
   const [open, setOpen] = useState<Provider | null>(null);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     const s = currentSlug();
     setSlug(s);
@@ -45,11 +46,15 @@ export function CalendarInviteCard() {
 
   function dismiss() {
     try { localStorage.setItem(dismissedKey(slug), new Date().toISOString()); } catch { /* hide for this visit anyway */ }
-    setEligible(false);
+    // Fade, then close the gap (calendar-invite.css), then unmount.
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (still) { setEligible(false); return; }
+    setLeaving(true);
+    window.setTimeout(() => setEligible(false), 560);
   }
   return (
     <>
-      <div className="cal-invite-wrap">
+      <div className={`cal-invite-wrap${leaving ? " leaving" : ""}`}>
         <section className="cal-invite" aria-labelledby="cal-invite-title">
           <InviteWeek />
           <div className="cal-invite-copy">
