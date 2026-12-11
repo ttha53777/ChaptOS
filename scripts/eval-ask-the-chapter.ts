@@ -181,6 +181,9 @@ function answerToText(a: AnswerPayload): string {
 const MAX_RETRIES = 6;
 /** EVAL_BRIEF=1 sends today's brief (lib/ai-brief) with every non-file case, as the route does. */
 const BRIEF = process.env.EVAL_BRIEF === "1";
+/** EVAL_MODEL / EVAL_EFFORT override the production model + reasoning effort, for model A/B runs. */
+const MODEL = process.env.EVAL_MODEL || CHAT_MODEL;
+const EFFORT = (process.env.EVAL_EFFORT || CHAT_REASONING_EFFORT) as OpenAI.ReasoningEffort;
 
 function isRetryableError(e: unknown): boolean {
   const status = (e as { status?: number })?.status;
@@ -290,7 +293,7 @@ async function runCase(c: EvalCase, openai: OpenAI, systemPrompt: string, orgId:
     }
     const round = roundOptions(forceAnswer);
     const completion = await createWithRetry(openai, {
-      model: CHAT_MODEL,
+      model: MODEL,
       messages,
       tools: chatToolsFor(!!fc),
       tool_choice: round.tool_choice,
@@ -298,7 +301,7 @@ async function runCase(c: EvalCase, openai: OpenAI, systemPrompt: string, orgId:
       // Match the route exactly — the eval must measure prod params. No
       // temperature: gpt-5.2 rejects non-default temperature once
       // reasoning_effort is set.
-      reasoning_effort: CHAT_REASONING_EFFORT,
+      reasoning_effort: EFFORT,
       max_completion_tokens: round.max_completion_tokens,
       // Non-streaming in the eval — we don't need progressive tokens, and the
       // non-streaming response is easier to parse. The model behavior is the
@@ -652,6 +655,9 @@ async function main() {
     cases = cases.filter(c => filter.some(f => c.id.includes(f) || (c.category ?? "").includes(f)));
     if (cases.length === 0) { console.error(`EVAL_FILTER matched no cases: ${filter.join(", ")}`); process.exit(2); }
   }
+  // EVAL_EXCLUDE=substr[,substr...] drops cases whose id or category contains a listed substring.
+  const exclude = (process.env.EVAL_EXCLUDE ?? "").split(",").map(s => s.trim()).filter(Boolean);
+  if (exclude.length > 0) cases = cases.filter(c => !exclude.some(f => c.id.includes(f) || (c.category ?? "").includes(f)));
 
   // Pin the date the model sees so cases that reference "this week" stay
   // reproducible across days. The actual DB is whatever the dev has seeded.
@@ -678,7 +684,7 @@ async function main() {
     isPlatformAdmin: false,
   };
 
-  console.log(`Model: ${CHAT_MODEL}`);
+  console.log(`Model: ${MODEL} · effort ${EFFORT}`);
   console.log(`Cases: ${cases.length}`);
   console.log(`Today's brief: ${BRIEF ? "on" : "off"}`);
   console.log(`Pinned date: ${PINNED_DATE.toISOString().slice(0, 10)}`);
