@@ -1,0 +1,14 @@
+{
+  "name": "time-multiplies",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "preview": "bash studio/motion.sh && node render.mjs sheet",
+    "render": "bash export.sh",
+    "web": "bash studio/web.sh"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1"
+  }
+}

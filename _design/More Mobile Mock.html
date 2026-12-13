@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>More Tab Mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ---------- page chrome ---------- */
+:root{--bg:#EFE8DB;--bg-ink:#26211B;--bg-ink3:#6E6457;--bg-line:#DCD0B9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E0B08;--bg-ink:#F2EADC;--bg-ink3:#A0937F;--bg-line:#2F271E}}
+:root[data-theme="dark"]{--bg:#0E0B08;--bg-ink:#F2EADC;--bg-ink3:#A0937F;--bg-line:#2F271E}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--bg-ink);font-family:'Inter',system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+.page{max-width:2400px;margin:0 auto;padding:48px 32px 80px}
+.page h1{margin:0 0 8px;font-family:'Bricolage Grotesque','Inter',sans-serif;font-weight:600;font-size:clamp(28px,4vw,52px);letter-spacing:-.035em;line-height:1.05}
+.page .sub{margin:0 0 40px;color:var(--bg-ink3);font-size:15px;max-width:720px;line-height:1.5}
+.board{display:flex;flex-wrap:wrap;gap:56px 48px;justify-content:center}
+.slot{display:flex;flex-direction:column;gap:14px;align-items:center}
+.slot figcaption{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--bg-ink3)}
+.frame{width:390px;height:844px;border-radius:44px;overflow:hidden;box-shadow:0 0 0 1px var(--bg-line),0 30px 70px -30px rgba(0,0,0,.35);isolation:isolate}
+@media (max-width:440px){.page{padding:32px 16px 64px}.frame{zoom:.86}}
+
+/* ---------- the mock (verbatim from the canvas) ---------- */
+.mk{--paper:#FFFCF6;--paper2:#FBF5EA;--paper3:#F4ECDD;--card:#FFFFFF;--ink:#26211B;--ink2:#544A3F;--ink3:#7D7366;--line:#EBE1CF;--line2:#DCD0B9;--scrim:rgba(38,33,27,.30);--av:rgba(38,33,27,.72);--note-ink:#26211B;--note-filter:none;
+--peach:#FFD5C4;--peach-soft:#FFEDE5;--peach-ink:#C9542D;--peach-bd:#F8D2C2;
+--sky:#CFE2FF;--sky-soft:#EAF2FF;--sky-ink:#2A66C7;--sky-bd:#CCDFFB;
+--mint:#C7EFDA;--mint-soft:#E6F8EF;--mint-ink:#1B815B;--mint-bd:#BDE7D2;
+--butter:#FFE5A0;--butter-soft:#FFF6DC;--butter-ink:#8F6207;--butter-bd:#F4DFA6;
+--lilac:#E1D8FF;--lilac-soft:#F1EDFF;--lilac-ink:#6244CC;--lilac-bd:#DCD2FB;
+--rose:#FFD6E6;--rose-soft:#FFEDF4;--rose-ink:#C23C77;--rose-bd:#F8CEE0;
+--sh1:0 1px 2px rgba(38,33,27,.05),0 3px 10px rgba(38,33,27,.045);--sh3:0 2px 4px rgba(38,33,27,.05),0 26px 60px -18px rgba(38,33,27,.22);
+--display:'Bricolage Grotesque','Inter',system-ui,sans-serif;--sans:'Inter',system-ui,-apple-system,sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+width:390px;height:844px;position:relative;overflow:hidden;background:var(--paper);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+.mk.night{--paper:#15110D;--paper2:#1B1712;--paper3:#25201A;--card:#1F1A15;--ink:#F2EADC;--ink2:#CDBFAB;--ink3:#A0937F;--line:#2F271E;--line2:#43382B;--scrim:rgba(5,4,2,.62);--av:rgba(22,18,14,.78);--note-filter:brightness(.93) saturate(.85);
+--peach:#E5A28A;--peach-soft:rgba(255,178,148,.085);--peach-ink:#FFB49A;--peach-bd:rgba(255,178,148,.22);
+--sky:#8DB2EC;--sky-soft:rgba(150,190,255,.085);--sky-ink:#AACBFF;--sky-bd:rgba(150,190,255,.22);
+--mint:#80CBA4;--mint-soft:rgba(140,220,180,.08);--mint-ink:#8FDDB6;--mint-bd:rgba(140,220,180,.22);
+--butter:#E3BF66;--butter-soft:rgba(255,214,120,.08);--butter-ink:#F0CC72;--butter-bd:rgba(255,214,120,.22);
+--lilac:#A593EE;--lilac-soft:rgba(180,160,255,.10);--lilac-ink:#C4B6FF;--lilac-bd:rgba(180,160,255,.26);
+--rose:#E598B7;--rose-soft:rgba(255,160,200,.08);--rose-ink:#FFAACB;--rose-bd:rgba(255,160,200,.22);
+--sh1:0 1px 2px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.25);--sh3:0 2px 4px rgba(0,0,0,.4),0 26px 60px -18px rgba(0,0,0,.75)}
+.mk button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+.mk .scroll::-webkit-scrollbar{display:none}
+.mk .press{transition:transform .18s cubic-bezier(.16,.9,.3,1.02),box-shadow .18s,border-color .15s,background-color .15s}
+.mk .press:active{transform:translate(2px,2px) scale(.985)}
+.mk .door:active{border-color:var(--ink)!important}
+.mk .door:active .tile{transform:rotate(0deg) translate(1px,1px)!important;box-shadow:0 0 0 var(--ink)!important}
+.mk .tile{transition:transform .2s cubic-bezier(.16,.9,.3,1.02),box-shadow .2s}
+.mk .row:active{background:var(--paper2)!important}
+.mk .sheet.anim{animation:mkUp .36s cubic-bezier(.32,.72,0,1)}
+.mk .scrim.anim{animation:mkFade .25s ease-out}
+.mk .toast{animation:mkToast .3s cubic-bezier(.16,.9,.3,1.02)}
+.mk :focus-visible{outline:2px solid var(--sky-ink);outline-offset:2px}
+@keyframes mkUp{from{transform:translateY(100%)}to{transform:none}}
+@keyframes mkFade{from{opacity:0}to{opacity:1}}
+@keyframes mkToast{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.mk .sheet,.mk .scrim,.mk .toast{animation:none!important}.mk .press,.mk .tile{transition:none}}
+
+/* shared bits that were inline */
+.mk .cap{font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.mk .grp{margin:0 4px;display:flex;align-items:center;gap:8px}
+.mk .grp::after{content:"";flex:1;height:0;border-top:1.5px dashed var(--line2)}
+.mk .ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk .tab{display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--ink3);cursor:pointer;min-height:44px;justify-content:center}
+.mk .tab span{font-size:11px;font-weight:500}
+.mk .sheetbox{position:absolute;left:0;right:0;bottom:0;padding:10px 16px 34px;border-radius:28px 28px 0 0;background:var(--paper);border-top:1.5px solid var(--line);box-shadow:var(--sh3);display:flex;flex-direction:column}
+.mk .grab{align-self:center;width:40px;height:5px;border-radius:3px;background:var(--line2)}
+</style>
+</head>
+<body>
+
+<!-- one icon sprite for every phone -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-gavel" viewBox="0 0 24 24"><path d="M5 20.4h9" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="m9.6 4.6 5.8 5.8M7.2 7l5.8 5.8M8.4 5.8l5.8 5.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="m14.2 11.6 5.6 5.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><rect x="3.8" y="3.8" width="16.4" height="16.4" rx="4" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="m8.2 12.4 2.6 2.6 5-5.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-board" viewBox="0 0 24 24"><path d="M4.6 3.4v17.2M12 3.4v10.4M19.4 3.4v14.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.2 6.6c0-1 .8-1.8 1.8-1.8h4l2.2 2.6h8.8c1 0 1.8.8 1.8 1.8v8.6c0 1-.8 1.8-1.8 1.8H5c-1 0-1.8-.8-1.8-1.8V6.6Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><rect x="3.4" y="6.4" width="17.2" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="12" cy="13.4" r="3.4" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M8.6 6.4 10 3.6h4l1.4 2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.4C6.4 16.8 3 13.6 3 9.8A4.6 4.6 0 0 1 7.6 5.2c1.8 0 3.4 1 4.4 2.6 1-1.6 2.6-2.6 4.4-2.6A4.6 4.6 0 0 1 21 9.8c0 3.8-3.4 7-9 10.6Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M9.4 18V5.2l9.4-2v12.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="7" cy="18.4" r="2.6" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="16.4" cy="15.8" r="2.6" fill="none" stroke="currentColor" stroke-width="2.1"/></symbol>
+<symbol id="i-jar" viewBox="0 0 24 24"><path d="M7.4 3.4h9.2v3.2H7.4z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M8 6.6c-2 1.1-3.2 2.9-3.2 5.2v6.4c0 1.3 1.1 2.4 2.4 2.4h9.6c1.3 0 2.4-1.1 2.4-2.4v-6.4c0-2.3-1.2-4.1-3.2-5.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M10 4.9h4M8.6 14.4h6.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3.4 7.6c0-1.3 1-2.3 2.3-2.3h12.6c1.3 0 2.3 1 2.3 2.3v9.2c0 1.3-1 2.3-2.3 2.3H5.7a2.3 2.3 0 0 1-2.3-2.3V7.6Z" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M15.6 12.2h4.9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><rect x="4.4" y="4.2" width="15.2" height="16.6" rx="2.4" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M9 4.2c0-1.2 1.3-2 3-2s3 .8 3 2" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M8.4 11.4h7.2M8.4 15.4h4.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+<symbol id="i-form" viewBox="0 0 24 24"><rect x="4.6" y="4.4" width="14.8" height="16.4" rx="2.4" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M9.2 4.4c0-1.1 1.2-1.8 2.8-1.8s2.8.7 2.8 1.8" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="m8.6 13.2 2.2 2.2 4.4-4.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.8" y="6.2" width="18.4" height="11.6" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 2.9h12v18.4l-2.4-1.7-2.4 1.7-2.4-1.7-2.4 1.7L6 19.6V2.9Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M9.4 8h5.2M9.4 12.2h5.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24"><path d="M8 16 17.6 6.4M9.4 6h8.4v8.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-door" viewBox="0 0 24 24"><path d="M13.4 3.8H6.6c-.8 0-1.4.6-1.4 1.4v13.6c0 .8.6 1.4 1.4 1.4h6.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M10.4 12h10m0 0-3.4-3.4m3.4 3.4-3.4 3.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.6 6.6h14.8M9.6 6.4V4.4h4.8v2M6.6 6.8l.9 12.4c.1.8.7 1.4 1.5 1.4h6c.8 0 1.4-.6 1.5-1.4l.9-12.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.2 10.6v6M13.8 10.6v6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+<symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9.4 5.6 6.4 6.4-6.4 6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M2.8 20.4c.4-3.6 3-5.8 6.2-5.8s5.8 2.2 6.2 5.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M16.2 5.2a3.2 3.2 0 0 1 0 6M17.6 14.9c2.2.5 3.6 2.5 3.8 5.1" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 13.2 9.4 18 19.5 6.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3.6 11.2 12 4l8.4 7.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.8 9.6v9.6c0 .8.6 1.4 1.4 1.4h9.6c.8 0 1.4-.6 1.4-1.4V9.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M10 20.4v-5.2h4v5.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></symbol>
+<symbol id="i-timeline" viewBox="0 0 24 24"><path d="M6 4v16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="6" cy="7" r="1.9" fill="currentColor"/><circle cx="6" cy="17" r="1.9" fill="currentColor"/><path d="M10 7h9.4M10 12h6M10 17h8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h11M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h14.5m0 0-3.6-3.6M18.5 8l-3.6 3.6M20 16H5.5m0 0 3.6-3.6M5.5 16l3.6 3.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="currentColor" stroke-width="2.1"/></symbol>
+<symbol id="i-envelope" viewBox="0 0 24 24"><rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+</defs>
+</svg>
+
+<main class="page">
+  <h1>More is a map: you in one row, every page one tap away</h1>
+  <p class="sub">More tab mock, v2. Every page sits above the fold as a door card. Your records only appear in a sheet when you tap your profile. Every phone works: tap the doors, your profile, the chapter stamp and Appearance.</p>
+  <div class="board">
+    <figure class="slot" style="margin:0"><div class="frame" data-phone='{"theme":"day","view":"officer","chapters":"two","sheet":"none"}'></div><figcaption>More · officer · day</figcaption></figure>
+    <figure class="slot" style="margin:0"><div class="frame" data-phone='{"theme":"day","view":"officer","chapters":"two","sheet":"me"}'></div><figcaption>Tapped your profile</figcaption></figure>
+    <figure class="slot" style="margin:0"><div class="frame" data-phone='{"theme":"night","view":"member","chapters":"two","sheet":"none"}'></div><figcaption>More · member · night</figcaption></figure>
+    <figure class="slot" style="margin:0"><div class="frame" data-phone='{"theme":"day","view":"officer","chapters":"two","sheet":"switch"}'></div><figcaption>Switch chapter sheet</figcaption></figure>
+    <figure class="slot" style="margin:0"><div class="frame" data-phone='{"theme":"day","view":"officer","chapters":"one","sheet":"none","dayOne":true}'></div><figcaption>Day one · one chapter</figcaption></figure>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const ORGS = [
+    {
+      name: 'Alpha Kappa', initials: 'AK', tone: 'butter', membersWord: 'Brothers',
+      me: { name: 'Rob Chen', initials: 'RC', officerTitle: 'Treasurer', since: 'Sep 2025' },
+      standing: { tag: 'WATCH', tone: 'butter', reason: '$120 in dues outstanding' },
+      records: [
+        { id: 'attendance', label: 'Attendance', icon: 'clip', tone: 'sky', value: '7 of 8', unit: 'meetings' },
+        { id: 'excuses', label: 'Excuses', icon: 'form', tone: 'butter', value: '1', unit: 'not accepted', flag: true, valueTone: 'rose' },
+        { id: 'dues', label: 'Dues', icon: 'cash', tone: 'peach', value: '$120', unit: 'owed', valueTone: 'peach' },
+        { id: 'reimbursements', label: 'Reimburse', icon: 'receipt', tone: 'mint', value: '1', unit: 'waiting' }
+      ],
+      groups: [
+        { label: 'Chapter', items: [
+          { title: 'Meetings', icon: 'gavel', tone: 'sky', line: 'Next in 3 days' },
+          { title: 'Tasks', icon: 'box', tone: 'lilac', line: '2 overdue', badge: 2, rose: true, warn: true }
+        ] },
+        { label: 'Operations', items: [
+          { title: 'Docs', icon: 'folder', tone: 'butter', line: '14 docs' },
+          { title: 'Media', icon: 'camera', tone: 'lilac', line: 'Tomorrow: Rush recap' },
+          { title: 'Programming', icon: 'board', tone: 'peach', line: '4 on the slate', badge: 1, officer: true },
+          { title: 'Service', icon: 'heart', tone: 'mint', line: '6 of 10h' },
+          { title: 'Parties', icon: 'note', tone: 'rose', line: 'Nov 22: Fall Formal' },
+          { title: 'Fundraisers', icon: 'jar', tone: 'peach', line: 'Pancake Breakfast next' },
+          { title: 'Treasury', icon: 'wallet', tone: 'sky', line: '$4,280 on hand', badge: 3, officer: true }
+        ] }
+      ],
+      tabBadge: 2
+    },
+    {
+      name: 'Robotics Club', initials: 'RB', tone: 'sky', membersWord: 'Members',
+      me: { name: 'Robert Chen', initials: 'RC', officerTitle: 'Member', since: 'Jan 2026' },
+      standing: { tag: 'GOOD', tone: 'mint', reason: 'On track on every measure' },
+      records: [
+        { id: 'attendance', label: 'Attendance', icon: 'clip', tone: 'sky', value: '3 of 4', unit: 'meetings' },
+        { id: 'excuses', label: 'Excuses', icon: 'form', tone: 'butter', value: 'None', unit: 'filed' },
+        { id: 'dues', label: 'Dues', icon: 'cash', tone: 'peach', value: 'Paid up', unit: '' }
+      ],
+      groups: [
+        { label: 'Chapter', items: [
+          { title: 'Meetings', icon: 'gavel', tone: 'sky', line: 'Next: tomorrow' },
+          { title: 'Tasks', icon: 'box', tone: 'lilac', line: 'Nothing on you' }
+        ] },
+        { label: 'Operations', items: [
+          { title: 'Docs', icon: 'folder', tone: 'butter', line: '6 docs' },
+          { title: 'Service', icon: 'heart', tone: 'mint', line: '4 of 8h' }
+        ] }
+      ],
+      tabBadge: 0
+    }
+  ];
+
+  const ROT = [-5, 4, -3, 5, -4, 3, -6, 4, -3];
+  const DAY1 = { attendance: ['Not', 'started'], excuses: ['None', 'filed'], dues: ['Not', 'started'], reimbursements: ['None', 'sent'] };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const icon = (id, size, style) => `<svg width="${size}" height="${size}" aria-hidden="true"${style ? ` style="${style}"` : ''}><use href="#i-${id}"></use></svg>`;
+
+  function Phone(el, props) {
+    this.el = el;
+    this.p = props;
+    this.s = { mode: null, sheet: null, org: 0, toast: null };
+    this.lastSheet = null;
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (b && el.contains(b)) this.act(b.dataset.act, b.dataset.arg);
+    });
+    this.render();
+  }
+
+  Phone.prototype.set = function (patch) { Object.assign(this.s, patch); this.render(); };
+
+  Phone.prototype.say = function (msg) {
+    clearTimeout(this.t);
+    this.set({ toast: msg });
+    this.t = setTimeout(() => this.set({ toast: null }), 1700);
+  };
+
+  Phone.prototype.model = function () {
+    const p = this.p, s = this.s;
+    const officer = (p.view || 'officer') === 'officer';
+    const many = (p.chapters || 'two') === 'two';
+    const dayOne = !!p.dayOne;
+    const mode = s.mode || ((p.theme || 'day') === 'night' ? 'night' : 'system');
+    let sheet = s.sheet || p.sheet || 'none';
+    if (sheet === 'switch' && !many) sheet = 'none';
+    const oi = many ? s.org : 0;
+    const o = ORGS[oi];
+    const isOfficer = oi === 0 && officer;
+    const title = oi === 0 ? (officer ? o.me.officerTitle : 'Member') : o.me.officerTitle;
+
+    let standing = o.standing;
+    if (dayOne) standing = { tag: 'NOT YET', tone: 'none', reason: 'Starts with the first record' };
+    const tag = standing.tone === 'none'
+      ? { soft: 'var(--paper2)', bd: 'var(--line2)', ink: 'var(--ink3)' }
+      : { soft: `var(--${standing.tone}-soft)`, bd: `var(--${standing.tone}-bd)`, ink: `var(--${standing.tone}-ink)` };
+
+    const records = o.records.map((r) => {
+      const v = dayOne ? DAY1[r.id] : [r.value, r.unit];
+      const flag = !dayOne && !!r.flag;
+      const name = r.label === 'Reimburse' ? 'Reimbursements' : r.label;
+      return {
+        label: r.label, icon: r.icon, ink: `var(--${r.tone}-ink)`, value: v[0], unit: v[1], flag, name,
+        valueInk: !dayOne && r.valueTone ? `var(--${r.valueTone}-ink)` : 'var(--ink)',
+        aria: name + ': ' + v[0] + ' ' + v[1] + (flag ? ', needs you' : '')
+      };
+    });
+
+    let k = 0;
+    const groups = o.groups.map((g) => {
+      const n = g.items.length;
+      return {
+        label: g.label,
+        items: g.items.map((it, i) => {
+          const badge = dayOne ? 0 : (it.officer && !isOfficer ? 0 : (it.badge || 0));
+          const line = dayOne ? (it.title === 'Treasury' ? '$0 on hand' : 'Not started') : it.line;
+          return {
+            title: it.title, icon: it.icon, tone: it.tone, line, rot: ROT[k++ % ROT.length],
+            span: n % 2 === 1 && i === n - 1 ? '1 / -1' : 'auto',
+            lineInk: !dayOne && it.warn ? 'var(--rose-ink)' : 'var(--ink3)',
+            badge, badgeBg: it.rose ? 'var(--rose-ink)' : 'var(--peach-ink)',
+            aria: it.title + ', ' + line + (badge ? ', ' + badge + ' need' + (badge === 1 ? 's' : '') + ' you' : '')
+          };
+        })
+      };
+    });
+
+    const chapters = ORGS.map((c, i) => ({
+      i, name: c.name, initials: c.initials, tone: c.tone, current: i === oi,
+      who: (i === 0 ? (officer ? c.me.officerTitle : 'Member') : c.me.officerTitle) + ' · as ' + c.me.name
+    }));
+
+    return { o, oi, many, dayOne, mode, sheet, title, standing, tag, records, groups, chapters,
+      canInvite: isOfficer, tabBadge: dayOne ? 0 : o.tabBadge };
+  };
+
+  Phone.prototype.act = function (a, arg) {
+    const m = this.model();
+    switch (a) {
+      case 'me': return this.set({ sheet: 'me' });
+      case 'switch': return this.set({ sheet: 'switch' });
+      case 'close': return this.set({ sheet: 'none' });
+      case 'go': return this.say('Opens ' + arg);
+      case 'mode': return this.set({ mode: arg });
+      case 'card': this.s.sheet = 'none'; return this.say('Opens your Member card');
+      case 'signout': return this.say('Signs you out on this phone');
+      case 'leave': return this.say('Opens Leave ' + m.o.name);
+      case 'del': return this.say('Opens Delete my account');
+      case 'tab': return this.say(arg === 'members' ? m.o.membersWord + ' tab' : arg);
+      case 'chapter': {
+        const i = +arg;
+        if (i === m.oi) return this.set({ sheet: 'none' });
+        this.s.org = i; this.s.sheet = 'none';
+        return this.say('Switched to ' + ORGS[i].name);
+      }
+    }
+  };
+
+  Phone.prototype.render = function () {
+    const m = this.model(), o = m.o;
+    const prevScroll = this.el.querySelector('.scroll');
+    const top = prevScroll ? prevScroll.scrollTop : 0;
+    const anim = m.sheet !== this.lastSheet ? ' anim' : '';
+    this.lastSheet = m.sheet;
+
+    const doors = m.groups.map((g) => `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <h2 class="cap grp" style="margin:0 4px;">${esc(g.label)}</h2>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+          ${g.items.map((p) => `
+          <button class="press door" data-act="go" data-arg="${esc(p.title)}" aria-label="${esc(p.aria)}" style="grid-column:${p.span};position:relative;display:flex;align-items:center;gap:12px;min-height:74px;padding:12px 12px 12px 13px;border-radius:18px;border:1.5px solid var(--${p.tone}-bd);background:var(--${p.tone}-soft);text-align:left;cursor:pointer;">
+            <span class="tile" style="flex:none;width:42px;height:42px;border-radius:12px;background:var(--${p.tone});filter:var(--note-filter);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--note-ink);display:grid;place-items:center;transform:rotate(${p.rot}deg);">${icon(p.icon, 21)}</span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;">
+              <span class="ell" style="font-size:15px;font-weight:600;letter-spacing:-.01em;">${esc(p.title)}</span>
+              <span class="ell" style="font-family:var(--mono);font-size:11px;color:${p.lineInk};">${esc(p.line)}</span>
+            </span>
+            ${p.badge ? `<span style="position:absolute;top:-8px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:${p.badgeBg};color:#fff;border:2px solid var(--paper);font-family:var(--mono);font-size:11px;font-weight:700;display:grid;place-items:center;transform:rotate(6deg);">${p.badge}</span>` : ''}
+          </button>`).join('')}
+        </div>
+      </div>`).join('');
+
+    const modes = [['system', 'System'], ['day', 'Day'], ['night', 'Night']].map(([key, label]) => {
+      const on = m.mode === key;
+      return `<button role="radio" aria-checked="${on}" data-act="mode" data-arg="${key}" style="height:30px;padding:0 11px;border:0;border-radius:999px;background:${on ? 'var(--card)' : 'transparent'};box-shadow:${on ? 'var(--sh1)' : 'none'};font-size:12.5px;font-weight:${on ? 600 : 500};color:${on ? 'var(--ink)' : 'var(--ink3)'};cursor:pointer;">${label}</button>`;
+    }).join('');
+
+    const meSheet = m.sheet !== 'me' ? '' : `
+      <div class="scrim${anim}" data-act="close" style="position:absolute;inset:0;background:var(--scrim);"></div>
+      <div class="sheet sheetbox${anim}" role="dialog" aria-label="You" style="gap:16px;">
+        <span class="grab" aria-hidden="true"></span>
+        <div style="position:relative;display:flex;align-items:center;gap:15px;padding:20px 16px 16px;border-radius:22px;border:1.5px solid var(--ink);background:var(--card);box-shadow:4px 4px 0 var(--peach);margin-top:6px;">
+          <span aria-hidden="true" style="position:absolute;top:-10px;left:50%;width:62px;height:19px;margin-left:-31px;background:var(--butter);opacity:.78;transform:rotate(-2.5deg);filter:var(--note-filter);"></span>
+          <span style="flex:none;width:62px;height:62px;border-radius:50%;background:var(--lilac);filter:var(--note-filter);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--mint);transform:rotate(-3deg);display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:22px;color:var(--av);">${esc(o.me.initials)}</span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;">
+            <span style="font-family:var(--display);font-weight:600;font-size:23px;line-height:1.05;letter-spacing:-.03em;">${esc(o.me.name)}</span>
+            <span style="font-size:13px;color:var(--ink3);">${esc(m.title)} · since ${esc(o.me.since)}</span>
+            <span style="display:flex;align-items:center;gap:7px;margin-top:4px;min-width:0;">
+              <span style="flex:none;padding:2px 8px;border-radius:999px;border:1px solid ${m.tag.bd};background:${m.tag.soft};color:${m.tag.ink};font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.08em;">${esc(m.standing.tag)}</span>
+              <span class="ell" style="font-size:12.5px;color:var(--ink3);">${esc(m.standing.reason)}</span>
+            </span>
+          </span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+          ${m.records.map((r) => `
+          <button class="press row" data-act="go" data-arg="${esc(r.name)}" aria-label="${esc(r.aria)}" style="position:relative;display:flex;flex-direction:column;gap:6px;padding:11px 12px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);text-align:left;cursor:pointer;">
+            <span style="display:flex;align-items:center;gap:6px;">${icon(r.icon, 14, 'color:' + r.ink)}<span style="font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);">${esc(r.label)}</span></span>
+            <span style="display:flex;align-items:baseline;gap:5px;min-width:0;">
+              <span style="font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:-.03em;line-height:1;color:${r.valueInk};">${esc(r.value)}</span>
+              <span class="ell" style="font-size:12.5px;color:var(--ink3);">${esc(r.unit)}</span>
+            </span>
+            ${r.flag ? '<span aria-hidden="true" style="position:absolute;top:10px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--rose-ink);"></span>' : ''}
+          </button>`).join('')}
+        </div>
+        <button class="press" data-act="card" style="height:50px;border-radius:999px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);box-shadow:3px 3px 0 var(--peach);font-size:15px;font-weight:600;cursor:pointer;">Open my full card</button>
+      </div>`;
+
+    const switchSheet = m.sheet !== 'switch' ? '' : `
+      <div class="scrim${anim}" data-act="close" style="position:absolute;inset:0;background:var(--scrim);"></div>
+      <div class="sheet sheetbox${anim}" role="dialog" aria-label="Switch chapter" style="gap:14px;">
+        <span class="grab" aria-hidden="true"></span>
+        <div style="display:flex;flex-direction:column;gap:4px;padding:0 4px;">
+          <span class="cap" style="font-size:11px;">Your chapters</span>
+          <span style="font-family:var(--display);font-weight:600;font-size:24px;letter-spacing:-.03em;">Switch chapter</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${m.chapters.map((ch) => `
+          <button class="press" data-act="chapter" data-arg="${ch.i}" aria-current="${ch.current}" style="display:flex;align-items:center;gap:13px;width:100%;padding:14px;border-radius:18px;border:1.5px solid ${ch.current ? 'var(--ink)' : 'var(--line)'};background:var(--card);box-shadow:${ch.current ? `3px 3px 0 var(--${ch.tone})` : 'var(--sh1)'};text-align:left;cursor:pointer;">
+            <span style="flex:none;width:42px;height:42px;border-radius:11px;border:1.5px solid var(--ink);background:var(--card);box-shadow:2px 2px 0 var(--${ch.tone});transform:rotate(-4deg);display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:13px;">${esc(ch.initials)}</span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;">
+              <span style="font-size:15.5px;font-weight:600;">${esc(ch.name)}</span>
+              <span style="font-size:13px;color:var(--ink3);">${esc(ch.who)}</span>
+            </span>
+            ${ch.current ? `<span style="width:26px;height:26px;border-radius:50%;background:var(--mint-soft);border:1px solid var(--mint-bd);color:var(--mint-ink);display:grid;place-items:center;">${icon('check', 13)}</span>` : ''}
+          </button>`).join('')}
+        </div>
+      </div>`;
+
+    this.el.innerHTML = `
+    <div class="mk${m.mode === 'night' ? ' night' : ''}">
+      <div class="scroll" style="position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;padding:56px 16px 128px;display:flex;flex-direction:column;">
+
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="press" data-act="me" aria-label="You: ${esc(o.me.name)}, ${esc(m.title)}. Open your card" style="flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:6px 14px 6px 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);box-shadow:var(--sh1);text-align:left;cursor:pointer;">
+            <span style="flex:none;width:42px;height:42px;border-radius:50%;background:var(--lilac);filter:var(--note-filter);border:1.5px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:15px;color:var(--av);">${esc(o.me.initials)}</span>
+            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;">
+              <span class="ell" style="font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:-.02em;line-height:1.15;">${esc(o.me.name)}</span>
+              <span class="ell" style="font-size:12.5px;color:var(--ink3);">${esc(m.title)} · ${esc(o.name)}</span>
+            </span>
+            ${icon('chev-r', 16, 'flex:none;color:var(--ink3)')}
+          </button>
+          ${m.many ? `
+          <button class="press" data-act="switch" aria-label="${esc(o.name)}. Switch chapter" style="position:relative;flex:none;width:54px;height:54px;border-radius:15px;border:1.5px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--${o.tone});transform:rotate(-4deg);display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:14px;letter-spacing:.04em;cursor:pointer;">
+            ${esc(o.initials)}
+            <span aria-hidden="true" style="position:absolute;right:-7px;bottom:-7px;width:22px;height:22px;border-radius:50%;background:var(--paper);border:1.5px solid var(--ink);display:grid;place-items:center;transform:rotate(4deg);"><svg width="12" height="12"><use href="#i-swap"></use></svg></span>
+          </button>` : ''}
+        </div>
+
+        <div style="margin:30px 4px 18px;display:flex;flex-direction:column;gap:6px;">
+          <span style="display:flex;align-items:center;gap:9px;">
+            <span style="width:18px;height:2px;border-radius:2px;background:var(--peach);"></span>
+            <span class="cap" style="font-size:11px;">More</span>
+          </span>
+          <h1 style="margin:0;font-family:var(--display);font-weight:600;font-size:34px;line-height:1;letter-spacing:-.04em;">Where to<span style="color:var(--peach-ink);margin-left:.05em;">?</span></h1>
+        </div>
+
+        <nav aria-label="Pages" style="display:flex;flex-direction:column;gap:20px;">${doors}</nav>
+
+        <section aria-label="Settings" style="margin-top:34px;display:flex;flex-direction:column;gap:10px;">
+          <h2 class="cap grp" style="margin:0 4px;">Settings</h2>
+          <div style="border-radius:20px;border:1.5px solid var(--line);background:var(--card);box-shadow:var(--sh1);overflow:hidden;">
+            <button class="row" data-act="go" data-arg="Settings" style="display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:12px 14px;border:0;background:var(--card);text-align:left;cursor:pointer;">
+              <span style="flex:none;width:34px;height:34px;border-radius:10px;background:var(--lilac-soft);border:1.5px solid var(--lilac-bd);color:var(--lilac-ink);display:grid;place-items:center;">${icon('gear', 18)}</span>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;">
+                <span style="font-size:15px;font-weight:600;">Chapter settings</span>
+                <span class="ell" style="font-size:12.5px;color:var(--ink3);">${m.canInvite ? 'Roles, workflows, identity and more' : 'How ' + esc(o.name) + ' is set up'}</span>
+              </span>
+              ${icon('chev-r', 16, 'flex:none;color:var(--ink3)')}
+            </button>
+            ${m.canInvite ? `
+            <button class="row" data-act="go" data-arg="Invite people" style="display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:12px 14px;border:0;border-top:1px solid var(--line);background:var(--card);text-align:left;cursor:pointer;">
+              <span style="flex:none;width:34px;height:34px;border-radius:10px;background:var(--peach-soft);border:1.5px solid var(--peach-bd);color:var(--peach-ink);display:grid;place-items:center;">${icon('envelope', 18)}</span>
+              <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;">
+                <span style="font-size:15px;font-weight:600;">Invite people</span>
+                <span class="ell" style="font-size:12.5px;color:var(--ink3);">Send a join link · approve requests</span>
+              </span>
+              ${icon('chev-r', 16, 'flex:none;color:var(--ink3)')}
+            </button>` : ''}
+          </div>
+        </section>
+
+        <section aria-label="This phone" style="margin-top:26px;display:flex;flex-direction:column;gap:10px;">
+          <h2 class="cap grp" style="margin:0 4px;">This phone</h2>
+          <div style="border-radius:20px;border:1.5px solid var(--line);background:var(--card);box-shadow:var(--sh1);overflow:hidden;">
+            <div style="padding:14px;display:flex;align-items:center;gap:12px;">
+              ${icon('sun', 18, 'flex:none;color:var(--butter-ink)')}
+              <span style="flex:1;font-size:15px;font-weight:500;">Appearance</span>
+              <div role="radiogroup" aria-label="Appearance" style="display:flex;padding:3px;gap:2px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper2);">${modes}</div>
+            </div>
+            <button class="row" data-act="signout" style="display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:0;border-top:1px solid var(--line);background:var(--card);text-align:left;cursor:pointer;">
+              ${icon('out', 18, 'flex:none;color:var(--sky-ink)')}
+              <span style="flex:1;font-size:15px;font-weight:500;">Sign out</span>
+            </button>
+          </div>
+          <div style="display:flex;flex-direction:column;border-radius:20px;border:1.5px dashed var(--line2);overflow:hidden;margin-top:4px;">
+            <button class="row" data-act="leave" style="display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:0;background:transparent;text-align:left;cursor:pointer;">
+              ${icon('door', 17, 'flex:none;color:var(--ink3)')}
+              <span style="flex:1;font-size:14.5px;font-weight:500;color:var(--ink2);">Leave ${esc(o.name)}</span>
+            </button>
+            <button class="row" data-act="del" style="display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:0;border-top:1.5px dashed var(--line2);background:transparent;text-align:left;cursor:pointer;">
+              ${icon('trash', 17, 'flex:none;color:var(--rose-ink)')}
+              <span style="flex:1;font-size:14.5px;font-weight:500;color:var(--rose-ink);">Delete my account</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <nav aria-label="Tabs" style="position:absolute;left:0;right:0;bottom:0;height:86px;padding:8px 10px 26px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;background:var(--paper);border-top:1.5px solid var(--line);">
+        <button class="tab" data-act="tab" data-arg="Home tab">${icon('home', 22)}<span>Home</span></button>
+        <button class="tab" data-act="tab" data-arg="Timeline tab">${icon('timeline', 22)}<span>Timeline</span></button>
+        <button data-act="tab" data-arg="Opens Create" aria-label="Create" style="justify-self:center;width:48px;height:48px;border-radius:15px;border:1.5px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--peach);display:grid;place-items:center;color:var(--ink);cursor:pointer;">${icon('plus', 22)}</button>
+        <button class="tab" data-act="tab" data-arg="members">${icon('people', 22)}<span>${esc(o.membersWord)}</span></button>
+        <button class="tab" aria-current="page" style="color:var(--ink);">
+          <span style="position:relative;display:grid;place-items:center;width:44px;height:26px;border-radius:999px;background:var(--peach-soft);">
+            ${icon('menu', 22)}
+            ${m.tabBadge > 0 ? `<span style="position:absolute;top:-6px;right:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rose-ink);color:#fff;border:2px solid var(--paper);font-family:var(--mono);font-size:10px;font-weight:700;display:grid;place-items:center;">${m.tabBadge}</span>` : ''}
+          </span>
+          <span style="font-weight:600;">More</span>
+        </button>
+      </nav>
+
+      ${this.s.toast ? `<div class="toast" role="status" style="position:absolute;left:50%;bottom:104px;transform:translateX(-50%);padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:13.5px;font-weight:500;white-space:nowrap;box-shadow:var(--sh3);">${esc(this.s.toast)}</div>` : ''}
+      ${meSheet}
+      ${switchSheet}
+    </div>`;
+
+    const sc = this.el.querySelector('.scroll');
+    if (sc) sc.scrollTop = top;
+  };
+
+  document.querySelectorAll('[data-phone]').forEach((el) => {
+    let props = {};
+    try { props = JSON.parse(el.dataset.phone); } catch (e) {}
+    new Phone(el, props);
+  });
+})();
+</script>
+</body>
+</html>

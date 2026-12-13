@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Books Everyone Can Trust — ChaptOS (blog mock)</title>
+<!-- Mock of the treasury blog post. Pulls the real blog styles straight from the repo so it matches /blog/[slug]. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app/components/landing/landing.css">
+<link rel="stylesheet" href="../app/components/landing/public-chrome.css">
+<link rel="stylesheet" href="../app/components/landing/site-nav.css">
+<link rel="stylesheet" href="../app/blog/blog.css">
+<link rel="stylesheet" href="../app/blog/demos/demos.css">
+<style>
+/* fonts: next/font isn't here, so point the variables at Google Fonts */
+html, .sn, .lp{--font-bricolage:'Bricolage Grotesque'; --font-inter:'Inter'; --font-plex-mono:'IBM Plex Mono'; --font-caveat:'Caveat'}
+html{scroll-behavior:auto}
+body{margin:0; background:#FFFCF6}
+
+/* category inks, shared by every demo */
+.lp{--c-rush:#F0A17E; --c-formal:#7FB2F0; --c-phil:#7CC7A2; --c-social:#F2C75C; --c-reimb:#B9A6F5; --c-nat:#F08DB5; --c-none:#D9CFBE}
+
+/* ---------- shared bits ---------- */
+.lp .tb-seg{display:inline-flex; padding:3px; gap:2px; border-radius:999px; background:var(--card); border:1.5px solid var(--ink)}
+.lp .tb-seg button{padding:5px 12px; border-radius:999px; font:600 .78rem/1.2 var(--sans); color:var(--ink-2); white-space:nowrap; transition:background .15s, color .15s}
+.lp .tb-seg button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.lp button.tb-btn{display:inline-flex; align-items:center; gap:7px; padding:8px 15px; border-radius:999px; font:600 .84rem/1.1 var(--sans); color:var(--paper); background:var(--ink); border:1.5px solid var(--ink); box-shadow:2.5px 2.5px 0 var(--ac, var(--butter)); transition:transform .15s var(--ease-spring), box-shadow .15s var(--ease-spring)}
+.lp button.tb-btn:hover:not(:disabled){transform:translate(-1px,-1px); box-shadow:3.5px 3.5px 0 var(--ac, var(--butter))}
+.lp button.tb-btn:disabled{opacity:.45}
+.lp button.tb-btn.ghost{color:var(--ink); background:var(--card)}
+.lp button.tb-btn.ok{background:var(--mint-ink); border-color:var(--mint-ink)}
+.lp button.tb-btn.no{color:var(--rose-ink); background:var(--card); border-color:var(--rose-ink); box-shadow:2.5px 2.5px 0 var(--rose)}
+.lp .tb-link{font:600 .78rem var(--sans); color:var(--ink-3); text-decoration:underline; text-underline-offset:3px}
+.lp .tb-link:hover{color:var(--ink)}
+.lp .tb-k{font:600 .66rem/1.2 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3)}
+.lp .tb-mono{font-family:var(--mono); font-variant-numeric:tabular-nums; letter-spacing:-.02em}
+.lp .tb-av{flex:none; width:28px; height:28px; border-radius:50%; display:grid; place-items:center; font:700 .62rem var(--sans); color:var(--ink); border:1.5px solid var(--ink); background:var(--card)}
+.lp .tb-chip{display:inline-flex; align-items:center; gap:5px; padding:2px 9px; border-radius:999px; font:600 .7rem/1.4 var(--sans); border:1.5px solid var(--line-2); background:var(--card); color:var(--ink-2); white-space:nowrap}
+.lp .tb-chip.ok{color:var(--mint-ink); border-color:var(--mint); background:var(--mint-soft)}
+.lp .tb-chip.warn{color:var(--peach-ink); border-color:var(--peach); background:var(--peach-soft)}
+.lp .tb-chip.bad{color:var(--rose-ink); border-color:var(--rose); background:var(--rose-soft)}
+.lp .tb-chip.wait{color:var(--butter-ink); border-color:var(--butter); background:var(--butter-soft)}
+.lp .tb-dot{display:inline-block; width:9px; height:9px; border-radius:3px; flex:none}
+.lp .tb-in{color:var(--mint-ink)}
+.lp .tb-flash{animation:tb-flash 1.6s ease-out}
+@keyframes tb-flash{0%{background:var(--butter)} 100%{background:transparent}}
+.lp .tb-pop{animation:tb-pop .38s var(--ease-spring) both}
+@keyframes tb-pop{from{opacity:0; transform:translateY(8px) scale(.98)}}
+
+/* the devices: a laptop window and a phone */
+.lp .tb-pair{display:grid; grid-template-columns:minmax(0,1fr); gap:28px; align-items:start}
+@media (min-width:980px){ .lp .tb-pair{grid-template-columns:minmax(0,1fr) 330px; gap:36px} }
+.lp .tb-who{display:flex; align-items:center; gap:9px; margin-bottom:10px; font-size:.84rem; color:var(--ink-2)}
+.lp .tb-who b{color:var(--ink)}
+.lp .tb-phone{
+  position:relative; width:100%; max-width:330px; margin-inline:auto; padding:14px 12px 16px;
+  background:var(--card); border:1.5px solid var(--ink); border-radius:38px; box-shadow:6px 6px 0 var(--ac, var(--sky));
+}
+.lp .tb-phone::before{content:''; display:block; width:84px; height:20px; margin:0 auto 10px; border-radius:999px; background:var(--ink)}
+.lp .tb-screen{min-height:420px; padding:4px 8px; border-radius:24px}
+.lp .tb-apphd{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 2px 10px; border-bottom:1.5px dashed var(--line)}
+.lp .tb-apphd b{font:600 1.05rem var(--display); letter-spacing:-.02em}
+
+/* window tabs, as the Treasury page names them */
+.lp .tb-tabs{display:flex; gap:4px; padding:10px 16px 0; border-bottom:1.5px solid var(--line); overflow-x:auto; scrollbar-width:none}
+.lp .tb-tabs span{padding:7px 12px 9px; font-size:.82rem; font-weight:600; color:var(--ink-3); border-bottom:2.5px solid transparent; margin-bottom:-1.5px; white-space:nowrap}
+.lp .tb-tabs span.on{color:var(--ink); border-color:var(--ink)}
+
+/* ---------- hero art ---------- */
+.lp .tb-art{height:410px}
+.lp .tb-art-star{position:absolute; left:6px; top:18px; color:var(--mint-ink)}
+.lp .tb-art-card{
+  position:absolute; left:34px; top:40px; width:300px; padding:22px 20px 16px;
+  background:var(--card); border:1.5px solid var(--ink); border-radius:16px; box-shadow:7px 7px 0 var(--mint);
+  transform:rotate(-2.2deg);
+}
+.lp .tb-art-tab{position:absolute; left:18px; top:-15px; padding:3px 12px; font:600 .74rem/1.4 var(--sans); background:var(--mint-soft); border:1.5px solid var(--ink); border-radius:9px 9px 3px 3px}
+.lp .tb-art-k{font:600 .66rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3)}
+.lp .tb-art-bal{margin-top:2px; font:600 2.1rem/1.05 var(--display); letter-spacing:-.035em; font-variant-numeric:tabular-nums}
+.lp .tb-art-line{display:block; width:100%; height:62px; margin:10px 0 8px}
+.lp .tb-art-rows{display:grid; gap:7px; padding-top:10px; border-top:1.5px dashed var(--line)}
+.lp .tb-art-rows li{display:flex; align-items:center; gap:8px; font-size:.82rem; color:var(--ink-2)}
+.lp .tb-art-rows i{width:9px; height:9px; border-radius:3px}
+.lp .tb-art-rows b{margin-left:auto; font:600 .8rem var(--mono); color:var(--ink)}
+.lp .tb-art-rows b.in{color:var(--mint-ink)}
+.lp .tb-art-slip{
+  position:absolute; right:0; top:250px; width:178px; padding:14px 14px 16px; display:grid; gap:2px;
+  background:#FFFEF9; border:1.5px solid var(--ink); border-radius:4px 4px 0 0; box-shadow:5px 5px 0 var(--lilac);
+  transform:rotate(4deg); z-index:2;
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, radial-gradient(circle 5px at 7px 100%, #0000 98%, #000) bottom/14px 9px repeat-x;
+          mask:linear-gradient(#000 0 0) top/100% calc(100% - 8px) no-repeat, radial-gradient(circle 5px at 7px 100%, #0000 98%, #000) bottom/14px 9px repeat-x;
+}
+.lp .tb-art-slip .k{font:600 .62rem var(--mono); letter-spacing:.12em; text-transform:uppercase; color:var(--lilac-ink)}
+.lp .tb-art-slip b{font:600 1.5rem/1.1 var(--display); letter-spacing:-.03em}
+.lp .tb-art-slip .who{font-size:.76rem; color:var(--ink-2)}
+.lp .tb-art-slip .ok{margin-top:6px; font:600 .7rem var(--sans); color:var(--mint-ink)}
+.lp .tb-art-stamp{
+  position:absolute; left:20px; bottom:8px; padding:7px 16px 6px; text-align:center;
+  font:700 1rem/1 var(--mono); letter-spacing:.16em; text-transform:uppercase; color:var(--peach-ink);
+  border:2.5px solid var(--peach-ink); border-radius:9px; outline:1.5px solid var(--peach-ink); outline-offset:3px;
+  transform:rotate(-7deg); background:rgba(255,252,246,.8);
+}
+.lp .tb-art-stamp small{display:block; margin-top:4px; font-size:.6rem; letter-spacing:.12em}
+.lp .tb-art-note{position:absolute; right:30px; top:30px; font:700 1.45rem/1 var(--hand); color:var(--sky-ink); transform:rotate(5deg); text-align:center}
+
+/* ---------- D0: the four questions ---------- */
+.lp .tb-ask .bld-bar .tb-seg{margin-left:auto}
+.lp .tb-ask-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:16px; padding:18px}
+@media (min-width:760px){ .lp .tb-ask-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.lp .tb-q{display:flex; flex-direction:column; min-width:0; padding:16px 16px 14px; border:1.5px solid var(--line-2); border-radius:14px; background:var(--paper)}
+.lp .tb-q-hd{display:flex; align-items:center; gap:9px; font-size:.8rem; color:var(--ink-3)}
+.lp .tb-q-hd b{color:var(--ink); font-weight:600}
+.lp .tb-q-t{margin-top:10px; font:600 1.14rem/1.25 var(--display); letter-spacing:-.02em}
+.lp .tb-q-body{margin-top:12px; min-height:128px; display:flex; flex-direction:column; gap:8px}
+.lp .tb-bub{align-self:flex-start; max-width:92%; padding:8px 12px; border-radius:14px 14px 14px 4px; background:var(--card); border:1.5px solid var(--line); font-size:.88rem; color:var(--ink-2)}
+.lp .tb-bub small{display:block; margin-bottom:2px; font:600 .66rem var(--mono); color:var(--ink-3)}
+.lp .tb-seen{font:500 .72rem var(--mono); color:var(--ink-3)}
+.lp .tb-q-foot{margin-top:auto; padding-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.lp .tb-ans{padding:12px 14px; border-radius:12px; background:var(--card); border:1.5px solid var(--ink); box-shadow:3px 3px 0 var(--mint)}
+.lp .tb-ans .big{font:600 1.5rem/1.1 var(--display); letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+.lp .tb-ans .row{display:flex; justify-content:space-between; gap:10px; font-size:.82rem; color:var(--ink-2); padding-top:5px}
+.lp .tb-ans .row b{font:600 .8rem var(--mono); color:var(--ink)}
+.lp .tb-ans .sum{margin-top:8px; padding-top:8px; border-top:1.5px dashed var(--line); font-size:.84rem; color:var(--ink)}
+.lp .tb-src{font:500 .7rem var(--mono); color:var(--ink-3)}
+.lp .tb-src b{color:var(--mint-ink); font-weight:600}
+.lp .tb-ask-foot{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:0 18px 18px; padding:12px 16px; border:1.5px dashed var(--line-2); border-radius:12px; font-size:.9rem; color:var(--ink-2)}
+.lp .tb-ask-foot b{color:var(--ink)}
+.lp .tb-meter{display:flex; gap:5px}
+.lp .tb-meter i{width:22px; height:8px; border-radius:4px; background:var(--peach); transition:background .3s}
+.lp .tb-meter.off i{background:var(--mint)}
+
+/* ---------- D1: open books on two screens ---------- */
+.lp .tb-books .bld-win{box-shadow:6px 6px 0 var(--sky)}
+.lp .tb-tool{display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:12px 16px; border-bottom:1.5px solid var(--line)}
+.lp .tb-tool .sp{flex:1}
+.lp .tb-log{margin:14px 16px 0; padding:14px; border:1.5px solid var(--ink); border-radius:14px; background:var(--sky-soft); display:grid; gap:12px}
+.lp .tb-presets{display:grid; gap:8px}
+.lp .tb-preset{display:flex; align-items:center; gap:10px; width:100%; padding:9px 12px; text-align:left; border-radius:10px; border:1.5px solid var(--line-2) !important; background:var(--card) !important; font-size:.86rem}
+.lp .tb-preset[aria-pressed="true"]{border-color:var(--ink) !important; box-shadow:2px 2px 0 var(--sky-ink)}
+.lp .tb-preset .amt{margin-left:auto; font:600 .82rem var(--mono)}
+.lp .tb-preset small{color:var(--ink-3)}
+.lp .tb-log-row{display:flex; align-items:center; flex-wrap:wrap; gap:10px}
+.lp .tb-ov{display:grid; grid-template-columns:minmax(0,1fr); gap:14px; padding:16px}
+@media (min-width:720px){ .lp .tb-ov{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)} }
+.lp .tb-card{min-width:0; padding:14px; border:1.5px solid var(--line); border-radius:14px; background:var(--card)}
+.lp .tb-card h4{font:600 .92rem var(--display); letter-spacing:-.01em; margin-bottom:8px; display:flex; align-items:center; gap:8px}
+.lp .tb-bal{font:600 2rem/1.05 var(--display); letter-spacing:-.035em; font-variant-numeric:tabular-nums}
+.lp .tb-bal-sub{margin-top:3px; font-size:.8rem; color:var(--ink-3)}
+.lp .tb-chart{display:block; width:100%; height:110px; margin-top:10px}
+.lp .tb-rows{display:grid; grid-template-columns:minmax(0,1fr)}
+.lp .tb-r{display:flex; align-items:center; gap:9px; padding:7px 4px; border-top:1px solid var(--line); font-size:.84rem; border-radius:6px}
+.lp .tb-r:first-child{border-top:0}
+.lp .tb-r .d{flex:none; width:44px; font:500 .7rem var(--mono); color:var(--ink-3)}
+.lp .tb-r .t{flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink-2)}
+.lp .tb-r .a{font:600 .8rem var(--mono); white-space:nowrap}
+.lp .tb-r .a.in{color:var(--mint-ink)}
+.lp .tb-r.sched .a{color:var(--ink-3)}
+.lp .tb-empty{padding:12px 4px; font-size:.82rem; color:var(--ink-3)}
+.lp .tb-toast{margin-top:10px; padding:8px 12px; border-radius:10px; background:var(--ink); color:var(--paper); font-size:.8rem; display:flex; gap:8px; align-items:center}
+.lp .tb-toast i{width:7px; height:7px; border-radius:50%; background:var(--mint)}
+.lp .tb-ro{font:600 .64rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); padding:2px 8px; border:1.5px solid var(--line-2); border-radius:999px}
+.lp .tb-screen .tb-bal{font-size:1.8rem; margin-top:12px}
+.lp .tb-screen .tb-chart{height:84px}
+.lp .tb-screen h5{margin:14px 0 4px; font:600 .66rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3)}
+
+/* ---------- D2: categories + breakdown ---------- */
+.lp .tb-cats{box-shadow:6px 6px 0 var(--mint)}
+.lp .tb-cat-grid{display:grid; grid-template-columns:minmax(0,1fr); gap:18px; padding:18px}
+@media (min-width:900px){ .lp .tb-cat-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.95fr)} }
+.lp .tb-col h4{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; font:600 .95rem var(--display)}
+.lp .tb-catlist{display:grid; grid-template-columns:minmax(0,1fr); gap:7px}
+.lp .tb-cat{display:flex; align-items:center; gap:10px; width:100%; padding:9px 11px; border-radius:11px; border:1.5px solid var(--line) !important; background:var(--card) !important; text-align:left; font-size:.88rem; transition:border-color .15s, box-shadow .15s, transform .15s}
+.lp .tb-cat .n{margin-left:auto; font:500 .74rem var(--mono); color:var(--ink-3); white-space:nowrap}
+.lp .tb-cat .lk{font:600 .6rem var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-3); padding:1px 6px; border:1px dashed var(--line-2); border-radius:6px}
+.lp .tb-cat.target{border-color:var(--mint-ink) !important; box-shadow:2.5px 2.5px 0 var(--mint); cursor:pointer}
+.lp .tb-cat.target:hover{transform:translate(-1px,-1px)}
+.lp .tb-cat:disabled{cursor:default}
+.lp .tb-sub{margin:14px 0 7px; font:600 .66rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3)}
+.lp .tb-add{margin-top:12px; padding:12px; border:1.5px dashed var(--line-2); border-radius:12px; display:grid; gap:10px}
+.lp .tb-add-row{display:flex; gap:8px; align-items:center}
+.lp .tb-add input{flex:1; min-width:0; padding:8px 11px; border-radius:9px; border:1.5px solid var(--line-2); background:var(--card); font:500 .88rem var(--sans); color:var(--ink)}
+.lp .tb-add input:focus{outline:none; border-color:var(--ink)}
+.lp .tb-sw{display:flex; gap:6px; flex-wrap:wrap}
+.lp .tb-sw button{width:22px; height:22px; border-radius:7px; border:1.5px solid var(--ink) !important}
+.lp .tb-sw button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--card), 0 0 0 3.5px var(--ink)}
+.lp .tb-sugg{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.lp .tb-sugg button{padding:3px 10px; border-radius:999px; border:1.5px solid var(--line-2) !important; background:var(--card) !important; font:600 .76rem var(--sans); color:var(--ink-2)}
+.lp .tb-sugg button:hover{border-color:var(--ink) !important; color:var(--ink)}
+.lp .tb-entry{display:flex; align-items:center; gap:10px; width:100%; padding:9px 11px; border-radius:11px; text-align:left; font-size:.86rem; border:1.5px solid var(--line) !important; background:var(--card) !important; transition:box-shadow .15s, border-color .15s}
+.lp .tb-entry .a{margin-left:auto; font:600 .8rem var(--mono); white-space:nowrap}
+.lp .tb-entry .t{min-width:0; flex:1; display:grid}
+.lp .tb-entry .t small{font:500 .68rem var(--mono); color:var(--ink-3)}
+.lp .tb-entry[aria-pressed="true"]{border-color:var(--ink) !important; box-shadow:2.5px 2.5px 0 var(--mint)}
+.lp .tb-entry.filed{opacity:.55}
+.lp .tb-entry.auto{border-style:dashed !important}
+.lp .tb-ring-wrap{display:grid; justify-items:center; gap:14px}
+.lp .tb-ring{position:relative; width:190px; aspect-ratio:1; border-radius:50%; border:1.5px solid var(--ink); transition:background .4s}
+.lp .tb-ring::after{content:''; position:absolute; inset:34px; border-radius:50%; background:var(--card); border:1.5px solid var(--ink)}
+.lp .tb-ring .c{position:absolute; inset:0; z-index:1; display:grid; place-content:center; text-align:center}
+.lp .tb-ring .c b{font:600 1.25rem var(--display); letter-spacing:-.03em}
+.lp .tb-ring .c span{font:500 .68rem var(--mono); color:var(--ink-3)}
+.lp .tb-legend{width:100%; display:grid; gap:6px}
+.lp .tb-legend li{display:flex; align-items:center; gap:8px; font-size:.82rem; color:var(--ink-2)}
+.lp .tb-legend b{margin-left:auto; font:600 .78rem var(--mono); color:var(--ink)}
+.lp .tb-legend em{font-style:normal; font:500 .7rem var(--mono); color:var(--ink-3); width:34px; text-align:right}
+.lp .tb-done{padding:10px 12px; border-radius:11px; background:var(--mint-soft); border:1.5px solid var(--mint); font-size:.86rem; color:var(--mint-ink); font-weight:600; text-align:center}
+
+/* ---------- D3: dues ---------- */
+.lp .tb-dues{box-shadow:6px 6px 0 var(--butter)}
+.lp .tb-dues .bld-bar .tb-seg{margin-left:auto}
+.lp .tb-du{padding:18px}
+.lp .tb-sheet{display:grid; grid-template-columns:minmax(0,1fr); gap:18px}
+@media (min-width:860px){ .lp .tb-sheet{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)} }
+.lp .tb-field{display:grid; gap:6px; margin-bottom:14px}
+.lp .tb-field input{padding:9px 12px; border-radius:10px; border:1.5px solid var(--line-2); background:var(--card); font:600 .95rem var(--sans); color:var(--ink)}
+.lp .tb-field input:focus{outline:none; border-color:var(--ink)}
+.lp .tb-rate{display:flex; align-items:center; gap:10px; padding:9px 12px; border:1.5px solid var(--line); border-radius:11px; background:var(--card); margin-bottom:7px; font-size:.88rem}
+.lp .tb-rate .who{display:block; flex:1; min-width:0}
+.lp .tb-rate .who small{display:block; font:500 .7rem var(--mono); color:var(--ink-3)}
+.lp .tb-step{display:inline-flex; align-items:center; border:1.5px solid var(--ink); border-radius:999px; overflow:hidden; background:var(--card)}
+.lp .tb-step button{width:28px; height:28px; font:600 1rem var(--sans); color:var(--ink)}
+.lp .tb-step button:hover{background:var(--paper-2)}
+.lp .tb-step span{min-width:60px; text-align:center; font:600 .84rem var(--mono)}
+.lp .tb-chips{display:flex; flex-wrap:wrap; gap:7px}
+.lp .tb-chips button{padding:6px 12px; border-radius:999px; border:1.5px solid var(--line-2) !important; background:var(--card) !important; font:600 .8rem var(--sans); color:var(--ink-2)}
+.lp .tb-chips button[aria-pressed="true"]{border-color:var(--ink) !important; color:var(--ink); box-shadow:2px 2px 0 var(--butter)}
+.lp .tb-rcpt{position:relative; align-self:start; padding:18px 18px 22px; background:#FFFEF9; border:1.5px solid var(--ink); border-radius:6px; box-shadow:5px 5px 0 var(--butter)}
+.lp .tb-rcpt h4{font:600 1.05rem var(--display); letter-spacing:-.02em}
+.lp .tb-rcpt .l{display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-bottom:1px dashed var(--line-2); font-size:.86rem; color:var(--ink-2)}
+.lp .tb-rcpt .l b{font:600 .84rem var(--mono); color:var(--ink); white-space:nowrap}
+.lp .tb-rcpt .tot{display:flex; justify-content:space-between; align-items:baseline; padding-top:12px; font-weight:600}
+.lp .tb-rcpt .tot b{font:600 1.5rem var(--display); letter-spacing:-.03em}
+.lp .tb-rcpt .tb-btn{margin-top:14px; width:100%; justify-content:center}
+.lp .tb-stamp{position:absolute; right:14px; top:44px; padding:6px 14px; font:700 1.3rem/1 var(--mono); letter-spacing:.18em; color:var(--mint-ink); border:3px solid var(--mint-ink); border-radius:8px; transform:rotate(-10deg); animation:tb-stamp .4s var(--ease-spring) both; background:rgba(255,254,249,.85)}
+@keyframes tb-stamp{from{opacity:0; transform:rotate(-10deg) scale(1.8)}}
+.lp .tb-board{display:grid; grid-template-columns:minmax(0,1fr); gap:16px}
+@media (min-width:860px){ .lp .tb-board.with-drawer{grid-template-columns:minmax(0,1fr) 260px} }
+.lp .tb-yourtab{display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 16px; border:1.5px solid var(--ink); border-radius:14px; background:var(--butter-soft); box-shadow:3px 3px 0 var(--butter)}
+.lp .tb-yourtab .big{font:600 1.5rem var(--display); letter-spacing:-.03em}
+.lp .tb-yourtab .meta{flex:1; min-width:180px; font-size:.86rem; color:var(--ink-2)}
+.lp .tb-hero{padding:16px; border:1.5px solid var(--line); border-radius:14px; background:var(--card)}
+.lp .tb-hero .big{display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 10px; margin-top:6px}
+.lp .tb-hero .big b{font:600 1.9rem var(--display); letter-spacing:-.035em; font-variant-numeric:tabular-nums}
+.lp .tb-hero .big span{font-size:.88rem; color:var(--ink-3)}
+.lp .tb-mbar{display:flex; height:12px; margin-top:12px; border-radius:999px; overflow:hidden; border:1.5px solid var(--ink); background:var(--paper-2)}
+.lp .tb-mbar i{transition:flex-basis .4s var(--ease-out)}
+.lp .tb-mbar .p{background:var(--mint-ink)} .lp .tb-mbar .d{background:var(--butter)} .lp .tb-mbar .o{background:var(--rose-ink)}
+.lp .tb-leg{display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:10px; font-size:.8rem; color:var(--ink-2)}
+.lp .tb-leg span{display:inline-flex; align-items:center; gap:6px}
+.lp .tb-leg b{font:600 .78rem var(--mono); color:var(--ink)}
+.lp .tb-strip-h{display:flex; justify-content:space-between; gap:10px; margin:16px 0 8px; font:500 .7rem var(--mono); color:var(--ink-3)}
+.lp .tb-strip{display:grid; grid-template-columns:repeat(14, minmax(0,1fr)); gap:5px}
+.lp .tb-sq{aspect-ratio:1; border-radius:5px; border:1.5px solid var(--ink) !important; transition:background .3s, transform .15s}
+.lp .tb-sq:hover{transform:scale(1.12)}
+.lp .tb-sq[data-s="paid"]{background:var(--mint-ink) !important}
+.lp .tb-sq[data-s="due"]{background:var(--butter) !important}
+.lp .tb-sq[data-s="overdue"]{background:var(--rose-ink) !important}
+.lp .tb-sq[data-s="waived"]{background:repeating-linear-gradient(45deg, var(--card) 0 3px, var(--line-2) 3px 5px) !important}
+.lp .tb-sq.me{outline:2px solid var(--ink); outline-offset:2px}
+.lp .tb-sq.sel{outline:2.5px solid var(--sky-ink); outline-offset:2px}
+.lp .tb-sw-paid{background:var(--mint-ink)} .lp .tb-sw-due{background:var(--butter); border:1px solid var(--butter-ink)} .lp .tb-sw-overdue{background:var(--rose-ink)} .lp .tb-sw-waived{background:repeating-linear-gradient(45deg, var(--card) 0 2px, var(--line-2) 2px 4px); border:1px solid var(--ink-3)}
+.lp .tb-time{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px}
+.lp .tb-drawer{align-self:start; padding:14px; border:1.5px solid var(--ink); border-radius:14px; background:var(--card); box-shadow:4px 4px 0 var(--sky); display:grid; gap:10px}
+.lp .tb-drawer .nm{display:flex; align-items:center; gap:10px}
+.lp .tb-drawer .nm b{display:block; font:600 1rem var(--display)}
+.lp .tb-drawer .nm small{font-size:.76rem; color:var(--ink-3)}
+.lp .tb-drawer .l{display:flex; justify-content:space-between; font-size:.84rem; color:var(--ink-2)}
+.lp .tb-drawer .l b{font:600 .82rem var(--mono); color:var(--ink)}
+.lp .tb-drawer .tb-btn{justify-content:center}
+.lp .tb-drawer input{padding:8px 10px; border-radius:9px; border:1.5px solid var(--line-2); font:500 .82rem var(--sans); color:var(--ink); background:var(--card)}
+.lp .tb-calm{padding:28px 18px; text-align:center; border:1.5px dashed var(--line-2); border-radius:14px; color:var(--ink-2); font-size:.92rem}
+.lp .tb-calm b{display:block; font:600 1.1rem var(--display); color:var(--ink); margin-bottom:4px}
+
+/* ---------- D4: reimbursements ---------- */
+.lp .tb-reimb .bld-win{box-shadow:6px 6px 0 var(--lilac)}
+.lp .tb-reimb .tb-pair{grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){ .lp .tb-reimb .tb-pair{grid-template-columns:330px minmax(0,1fr)} }
+.lp .tb-form{display:grid; gap:11px; padding-top:12px}
+.lp .tb-form label{display:grid; gap:5px; font:600 .7rem var(--mono); letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3)}
+.lp .tb-form input,.lp .tb-form select{padding:9px 11px; border-radius:10px; border:1.5px solid var(--line-2); background:var(--card); font:500 .9rem var(--sans); color:var(--ink); letter-spacing:0; text-transform:none}
+.lp .tb-form input:focus,.lp .tb-form select:focus{outline:none; border-color:var(--ink)}
+.lp .tb-drop{display:grid; place-items:center; gap:4px; min-height:84px; padding:12px; border-radius:12px; border:1.5px dashed var(--ink-3) !important; background:var(--paper-2) !important; font:600 .84rem var(--sans); color:var(--ink-2); text-align:center}
+.lp .tb-drop small{font-weight:500; color:var(--ink-3)}
+.lp .tb-att{display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; border:1.5px solid var(--line); background:var(--card)}
+.lp .tb-receipt{flex:none; width:58px; padding:6px 5px 8px; background:#FFFEF9; border:1px solid var(--ink-3); font:500 .38rem/1.35 var(--mono); color:var(--ink-2); transform:rotate(-3deg); box-shadow:2px 2px 0 var(--line)}
+.lp .tb-receipt b{display:block; font-weight:700; font-size:.42rem; text-align:center; margin-bottom:2px}
+.lp .tb-receipt i{display:flex; justify-content:space-between; font-style:normal}
+.lp .tb-receipt i.tt{border-top:1px dashed var(--ink-3); margin-top:2px; padding-top:2px; font-weight:700}
+.lp .tb-att .t{flex:1; min-width:0; font-size:.84rem}
+.lp .tb-att .t small{display:block; color:var(--ink-3); font-size:.72rem}
+.lp .tb-lock{display:flex; align-items:center; gap:6px; font-size:.74rem; color:var(--ink-3)}
+.lp .tb-lock svg{width:13px; height:13px}
+.lp .tb-status{display:grid; gap:12px; padding-top:14px}
+.lp .tb-steps{display:grid; gap:0}
+.lp .tb-steps li{position:relative; display:flex; gap:10px; padding:0 0 14px 0; font-size:.86rem; color:var(--ink-3)}
+.lp .tb-steps li::before{content:''; flex:none; width:14px; height:14px; margin-top:2px; border-radius:50%; border:1.5px solid var(--line-2); background:var(--card); z-index:1}
+.lp .tb-steps li::after{content:''; position:absolute; left:6.5px; top:16px; bottom:0; width:1.5px; background:var(--line-2)}
+.lp .tb-steps li:last-child::after{display:none}
+.lp .tb-steps li.done{color:var(--ink)}
+.lp .tb-steps li.done::before{background:var(--mint-ink); border-color:var(--mint-ink)}
+.lp .tb-steps li.bad::before{background:var(--rose-ink); border-color:var(--rose-ink)}
+.lp .tb-steps li.now::before{border-color:var(--butter-ink); background:var(--butter)}
+.lp .tb-steps small{display:block; color:var(--ink-3); font-size:.76rem}
+.lp .tb-note{padding:10px 12px; border-radius:10px; background:var(--rose-soft); border:1.5px solid var(--rose); font-size:.84rem; color:var(--ink-2)}
+.lp .tb-note b{display:block; font:600 .64rem var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--rose-ink); margin-bottom:2px}
+.lp .tb-queue{padding:16px; display:grid; gap:14px}
+.lp .tb-req{position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px; padding:14px; border:1.5px solid var(--ink); border-radius:14px; background:var(--card)}
+.lp .tb-req .tb-receipt{width:72px; font-size:.46rem}
+.lp .tb-req .tb-receipt b{font-size:.5rem}
+.lp .tb-req h5{font:600 1rem var(--display); letter-spacing:-.01em}
+.lp .tb-req .m{margin-top:3px; font-size:.8rem; color:var(--ink-3)}
+.lp .tb-req .amt{font:600 1.35rem var(--display); letter-spacing:-.03em}
+.lp .tb-req .acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; align-items:center}
+.lp .tb-req textarea{width:100%; margin-top:10px; padding:8px 10px; border-radius:9px; border:1.5px solid var(--line-2); font:500 .84rem/1.4 var(--sans); color:var(--ink); background:var(--card); resize:none}
+.lp .tb-req .tb-stamp{top:12px; right:12px; font-size:1rem}
+.lp .tb-req .tb-stamp.no{color:var(--rose-ink); border-color:var(--rose-ink)}
+.lp .tb-mini{padding:0 16px 16px}
+.lp .tb-mini .tb-card{display:grid; grid-template-columns:minmax(0,1fr); gap:4px}
+.lp .tb-mini .hd{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:4px}
+.lp .tb-mini .hd b{font:600 1.3rem var(--display); letter-spacing:-.03em; font-variant-numeric:tabular-nums}
+
+@media (max-width:560px){
+  .lp .tb-strip{grid-template-columns:repeat(10, minmax(0,1fr))}
+  .lp .tb-art{transform:scale(.86); transform-origin:top center; height:360px}
+  .lp .tb-ask .bld-bar > span{display:none}
+  .lp .tb-dues .bld-bar > span{display:none}
+}
+
+</style></head><body>
+<div class="lp pub bl bl--post bricolage_grotesque_8897044-module__S37MBG__variable inter_1b545fac-module__b8QJrq__variable ibm_plex_mono_2c313c32-module__9fg95G__variable"><svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="d-check" viewBox="0 0 24 24"><path d="M4.5 13.2 9.4 18 19.5 6.4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-spark" viewBox="0 0 24 24"><path d="M12 2.6c.7 5.1 3.6 8 8.7 8.8-5.1.7-8 3.6-8.7 8.7-.7-5.1-3.6-8-8.7-8.7 5.1-.8 8-3.7 8.7-8.8Z" fill="currentColor"></path></symbol><symbol id="d-arrow-r" viewBox="0 0 24 24"><path d="M4 12h15m0 0-6-6m6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-shield" viewBox="0 0 24 24"><path d="M12 2.8 4.6 5.7c-.3 6.6 1.6 12 7.4 15.5 5.8-3.5 7.7-8.9 7.4-15.5L12 2.8Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path><path d="M8.6 12.1 11 14.6l4.6-4.9" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-receipt" viewBox="0 0 24 24"><path d="M6 2.9h12v18.4l-2.4-1.7-2.4 1.7-2.4-1.7-2.4 1.7L6 19.6V2.9Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path><path d="M9.4 8h5.2M9.4 12.2h5.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-export" viewBox="0 0 24 24"><path d="M12 15.4V3.6m0 0L8.2 7.4M12 3.6l3.8 3.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path><path d="M4.4 14v5.2c0 .8.6 1.4 1.4 1.4h12.4c.8 0 1.4-.6 1.4-1.4V14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-cal" viewBox="0 0 24 24"><rect x="3.3" y="5.2" width="17.4" height="15.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="2.1"></rect><path d="M3.6 10h16.8M8.2 3.2v3.6M15.8 3.2v3.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-wallet" viewBox="0 0 24 24"><path d="M3.4 7.6c0-1.3 1-2.3 2.3-2.3h12.6c1.3 0 2.3 1 2.3 2.3v9.2c0 1.3-1 2.3-2.3 2.3H5.7a2.3 2.3 0 0 1-2.3-2.3V7.6Z" fill="none" stroke="currentColor" stroke-width="2.1"></path><path d="M15.6 12.2h4.9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path></symbol><symbol id="d-hand" viewBox="0 0 24 24"><path d="M8.6 11V5.4a1.5 1.5 0 0 1 3 0V10m0-1.1a1.5 1.5 0 0 1 3 0v1.4m0-.7a1.5 1.5 0 0 1 3 0v4.6c0 3.4-2.4 6.1-5.8 6.1-3 0-4.6-1.5-6.2-4.2l-1.7-3a1.4 1.4 0 0 1 2.2-1.7l1.5 1.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="2.1"></circle><path d="M2.8 20.4c.4-3.6 3-5.8 6.2-5.8s5.8 2.2 6.2 5.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path><path d="M16.2 5.2a3.2 3.2 0 0 1 0 6M17.6 14.9c2.2.5 3.6 2.5 3.8 5.1" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-chat" viewBox="0 0 24 24"><path d="M20.6 11.6c0 4.2-3.9 7.6-8.6 7.6-1 0-2-.2-2.9-.5l-5 1.6 1.6-4a7 7 0 0 1-2.3-4.7C3.4 7.4 7.3 4 12 4s8.6 3.4 8.6 7.6Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path></symbol><symbol id="d-swirl" viewBox="0 0 120 46"><path d="M2 34c14-16 34-28 52-28 12 0 18 7 15 14-3 6-13 7-16 1-4-7 4-16 17-18 12-2 26 3 34 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path><path d="m97 8 8 7-9 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-star" viewBox="0 0 24 24"><path d="M12 3.4c.9 4.2 2.6 6 6.6 6.9-4 .9-5.7 2.7-6.6 6.9-.9-4.2-2.6-6-6.6-6.9 4-.9 5.7-2.7 6.6-6.9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></symbol><symbol id="d-mug" viewBox="0 0 24 24"><path d="M4.2 7.4h12.2v7.4a5 5 0 0 1-5 5h-2.2a5 5 0 0 1-5-5V7.4Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path><path d="M16.6 9.4h1.8a2.6 2.6 0 0 1 0 5.2h-1.8" fill="none" stroke="currentColor" stroke-width="2.1"></path><path d="M8 4.4c.7-.9.7-1.5 0-2.2M11.8 4.4c.7-.9.7-1.5 0-2.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"></path></symbol><symbol id="d-plant" viewBox="0 0 24 24"><path d="M12 21v-8.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path><path d="M12 13.4C9 13.4 6.6 11 6.6 8c3 0 5.4 2.4 5.4 5.4ZM12 12.2c0-3 2.4-5.4 5.4-5.4 0 3-2.4 5.4-5.4 5.4Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path><path d="M8.4 21h7.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-clip" viewBox="0 0 24 24"><rect x="4.4" y="4.2" width="15.2" height="16.6" rx="2.4" fill="none" stroke="currentColor" stroke-width="2.1"></rect><path d="M9 4.2c0-1.2 1.3-2 3-2s3 .8 3 2" fill="none" stroke="currentColor" stroke-width="2.1"></path><path d="M8.4 11.4h7.2M8.4 15.4h4.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-loop" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path><path d="M20.4 3.2v4.4h-4.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-pencil" viewBox="0 0 24 24"><path d="M4 20.2 4.9 16 16.4 4.5a2.1 2.1 0 0 1 3 3L7.9 19.1 4 20.2Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path><path d="M14.6 6.4 17.8 9.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-folder" viewBox="0 0 24 24"><path d="M3.2 6.6c0-1 .8-1.8 1.8-1.8h4l2.2 2.6h8.8c1 0 1.8.8 1.8 1.8v8.6c0 1-.8 1.8-1.8 1.8H5c-1 0-1.8-.8-1.8-1.8V6.6Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path></symbol><symbol id="d-board" viewBox="0 0 24 24"><path d="M4.6 3.4v17.2M12 3.4v10.4M19.4 3.4v14.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path></symbol><symbol id="d-key" viewBox="0 0 24 24"><circle cx="8" cy="8.4" r="4.4" fill="none" stroke="currentColor" stroke-width="2.1"></circle><path d="m11.2 11.6 8.4 8.4M16.4 16.8l2-2M13.6 14l2-2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="2.1"></circle><path d="M12 6.8V12l3.6 2.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-heart" viewBox="0 0 24 24"><path d="M12 20.4C6.4 16.8 3 13.6 3 9.8A4.6 4.6 0 0 1 7.6 5.2c1.8 0 3.4 1 4.4 2.6 1-1.6 2.6-2.6 4.4-2.6A4.6 4.6 0 0 1 21 9.8c0 3.8-3.4 7-9 10.6Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path></symbol><symbol id="d-link" viewBox="0 0 24 24"><path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path><path d="M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.6-1.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-phone" viewBox="0 0 24 24"><rect x="6.4" y="2.6" width="11.2" height="18.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="2.1"></rect><path d="M10.6 18.4h2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-bars" viewBox="0 0 24 24"><path d="M5.4 20.4V12M12 20.4V4.4M18.6 20.4v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></symbol><symbol id="d-camera" viewBox="0 0 24 24"><rect x="3.4" y="6.4" width="17.2" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.1"></rect><circle cx="12" cy="13.4" r="3.4" fill="none" stroke="currentColor" stroke-width="2.1"></circle><path d="M8.6 6.4 10 3.6h4l1.4 2.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path></symbol><symbol id="d-note" viewBox="0 0 24 24"><path d="M9.4 18V5.2l9.4-2v12.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path><circle cx="7" cy="18.4" r="2.6" fill="none" stroke="currentColor" stroke-width="2.1"></circle><circle cx="16.4" cy="15.8" r="2.6" fill="none" stroke="currentColor" stroke-width="2.1"></circle></symbol><symbol id="d-flag" viewBox="0 0 24 24"><path d="M5.4 21V3.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"></path><path d="M5.4 4.6h11.8l-2.2 3.8 2.2 3.8H5.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path></symbol><symbol id="d-envelope" viewBox="0 0 24 24"><rect x="3.2" y="5.4" width="17.6" height="13.2" rx="2.6" fill="none" stroke="currentColor" stroke-width="2.1"></rect><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6.4 16-2.4-6.8L4 12Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path></symbol><symbol id="d-copy" viewBox="0 0 24 24"><rect x="8.4" y="8.4" width="12" height="12" rx="2.4" fill="none" stroke="currentColor" stroke-width="2.1"></rect><path d="M15.6 5.6V5c0-1.1-.9-2-2-2H5.2c-1.1 0-2 .9-2 2v8.4c0 1.1.9 2 2 2h.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-dots" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"></circle><circle cx="12" cy="12" r="1.9" fill="currentColor"></circle><circle cx="18.5" cy="12" r="1.9" fill="currentColor"></circle></symbol><symbol id="d-monitor" viewBox="0 0 24 24"><rect x="3" y="4.4" width="18" height="12" rx="2.4" fill="none" stroke="currentColor" stroke-width="2.1"></rect><path d="M9 20.2h6M12 16.6v3.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-lock" viewBox="0 0 24 24"><rect x="4.6" y="10.4" width="14.8" height="10.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="2.1"></rect><path d="M8.2 10.2V7.6a3.8 3.8 0 0 1 7.6 0v2.6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"></path></symbol><symbol id="d-out" viewBox="0 0 24 24"><path d="M8 16 17.6 6.4M9.4 6h8.4v8.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></symbol><symbol id="d-doc" viewBox="0 0 24 24"><path d="M6.2 2.9h8l4.6 4.7v12.2c0 .8-.6 1.4-1.4 1.4H6.2c-.8 0-1.4-.6-1.4-1.4V4.3c0-.8.6-1.4 1.4-1.4Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"></path><path d="M14 3.2v4.6h4.6M8.6 12.4h6.8M8.6 16h4.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"></path></symbol></defs></svg><header class="sn caveat_bc64f5d6-module__OaDxfG__variable"><div class="nav-in"><a class="sn-brand" href="/"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect x="2.5" y="4.5" width="35" height="31" rx="9" fill="var(--butter)" stroke="var(--note-ink)" stroke-width="2.4"></rect><path d="M12 21.5c2.2 3.4 5 5 8.4 5 3.2 0 5.9-1.5 8-4.6" fill="none" stroke="var(--note-ink)" stroke-width="2.4" stroke-linecap="round"></path><circle cx="14.6" cy="16" r="1.9" fill="var(--note-ink)"></circle><circle cx="25.4" cy="16" r="1.9" fill="var(--note-ink)"></circle></svg>ChaptOS</a><nav class="nav-links" aria-label="Primary"><span class="nl-ink" aria-hidden="true"></span><a class="nl" href="/#how" style="--c:var(--sky);--ci:var(--sky-ink)"><i></i>How it works<svg class="nl-u" viewBox="0 0 60 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4.2C9 1.6 15 5.4 23 3.4S38 1.2 45 3.6 55 4.6 59 2.4"></path></svg></a><a class="nl" href="/#fit" style="--c:var(--lilac);--ci:var(--lilac-ink)"><i></i>Features<svg class="nl-u" viewBox="0 0 60 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4.2C9 1.6 15 5.4 23 3.4S38 1.2 45 3.6 55 4.6 59 2.4"></path></svg></a><a class="nl" href="/pricing" style="--c:var(--mint);--ci:var(--mint-ink)"><i></i>Pricing<svg class="nl-u" viewBox="0 0 60 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4.2C9 1.6 15 5.4 23 3.4S38 1.2 45 3.6 55 4.6 59 2.4"></path></svg></a><a class="nl on" href="/blog" aria-current="page" style="--c:var(--peach);--ci:var(--peach-ink)"><i></i>Blog<b class="nl-tag">new</b><svg class="nl-u" viewBox="0 0 60 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4.2C9 1.6 15 5.4 23 3.4S38 1.2 45 3.6 55 4.6 59 2.4"></path></svg></a></nav><div class="nav-r"><a class="nav-login" href="/login">Log in</a><a class="sn-btn sn-btn--sm" href="/create">Start your org</a><button class="nav-menu" aria-label="Menu" aria-expanded="false" aria-controls="navSheet"><span></span></button></div></div><nav class="nav-sheet" id="navSheet" aria-label="Primary (mobile)"><a class="ns-l" href="/#how" style="--c:var(--sky);--i:0"><span class="sn-num">01</span><b>How it works</b><i></i></a><a class="ns-l" href="/#fit" style="--c:var(--lilac);--i:1"><span class="sn-num">02</span><b>Features</b><i></i></a><a class="ns-l" href="/pricing" style="--c:var(--mint);--i:2"><span class="sn-num">03</span><b>Pricing</b><i></i></a><a class="ns-l" href="/blog" aria-current="page" style="--c:var(--peach);--i:3"><span class="sn-num">04</span><b>Blog</b><b class="nl-tag">new</b><i></i></a><div class="ns-f"><a class="sn-btn sn-btn--ghost" href="/login">Log in</a><a class="sn-btn" href="/create">Start your org</a></div></nav><span hidden=""></span></header><div class="sn-spacer" aria-hidden="true"></div><main id="top"><article>
+<section class="pub__hero bl__hero">
+  <div class="wrap bl__herogrid">
+    <div class="pub__head">
+      <nav class="pub__crumbs" aria-label="Breadcrumb"><a href="#">Blog</a><span>product</span></nav>
+      <h1>Books Everyone Can Trust</h1>
+      <p class="lede">The balance, the dues, the receipts and where every dollar went, open to every member and kept current by the treasurer. How ChaptOS gets your org's money out of one person's spreadsheet.</p>
+      <div class="bl__by">
+        <span class="bl__av" aria-hidden="true">TT</span>
+        <div>
+          <b>Thalha Thabish</b>
+          <p class="bl__meta"><time datetime="2026-11-30">Nov 30, 2026</time><span>7 min read</span><span class="bl__draft">Mock — not published</span></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- hero art: the open ledger, a reimbursed slip, a stamp -->
+    <div class="bl__art tb-art" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" class="tb-art-star"><use href="#d-spark"></use></svg>
+      <div class="tb-art-card">
+        <div class="tb-art-tab">Treasury · Fall 2026</div>
+        <div class="tb-art-k">Balance today</div>
+        <div class="tb-art-bal" data-tb="hero-bal">$6,372.30</div>
+        <svg class="tb-art-line" viewBox="0 0 300 70" preserveAspectRatio="none" data-tb="hero-line"></svg>
+        <ul class="tb-art-rows">
+          <li><i style="background:#F0A17E"></i>Formal<b>−$225.00</b></li>
+          <li><i style="background:#7CC7A2"></i>Dues · 4 payments<b class="in">+$480.00</b></li>
+          <li><i style="background:#B9A6F5"></i>Reimbursement<b>−$86.40</b></li>
+        </ul>
+      </div>
+      <div class="tb-art-slip">
+        <span class="k">Reimbursed</span>
+        <b>$86.40</b>
+        <span class="who">Sam · Halloween decorations</span>
+        <span class="ok">Approved · in the ledger</span>
+      </div>
+      <div class="tb-art-stamp">Open books<small>all 42 members</small></div>
+      <div class="tb-art-note">same numbers<br>on every phone</div>
+    </div>
+  </div>
+</section>
+
+<section class="bl__artwrap">
+  <div class="wrap">
+    <div class="bl__body">
+      <div class="progress" aria-hidden="true"><i></i></div>
+      <aside class="bl__rail" aria-label="In this post">
+        <nav class="bl__railin">
+          <span class="bl__railk">In this post</span>
+          <ol>
+            <li data-accent="sky"><a href="#open-books"><b>01</b><span>Every member sees the same numbers</span></a></li>
+            <li data-accent="mint"><a href="#categories"><b>02</b><span>Where the money went, in your words</span></a></li>
+            <li data-accent="butter"><a href="#dues"><b>03</b><span>Everyone knows where they stand</span></a></li>
+            <li data-accent="lilac"><a href="#reimbursements"><b>04</b><span>Front the money, not the follow-up</span></a></li>
+            <li data-accent="rose"><a href="#why"><b>05</b><span>What changes when everyone can look</span></a></li>
+            <li data-accent="peach"><a href="#setup"><b>06</b><span>Setting up your books</span></a></li>
+            <li data-accent="sky"><a href="#faith"><b>07</b><span>Nothing to take on faith</span></a></li>
+          </ol>
+        </nav>
+      </aside>
+
+      <!-- ===================================================== intro -->
+      <div class="bl__prose bl__prose--intro" data-accent="peach">
+        <p>It's the last meeting before Thanksgiving, and someone asks whether there's enough left for a DJ at formal. Everyone looks at Andre, the treasurer. Andre says he'll check the sheet when he gets home. Sam, the social chair, is wondering whether anyone will ever pay him back the $86.40 he spent on Halloween decorations a month ago. Marcus isn't sure his dues Venmo went through, and he'd rather not ask in front of everyone.</p>
+        <p>Nobody is hiding anything. Andre is careful, and his spreadsheet is accurate. But it lives in his Drive, it's only as current as the last time he opened it, and he's the only one who can read it. So every money question in the chapter becomes a message to one person, and every answer is something the other 41 members have to take on faith.</p>
+        <p>A careful treasurer helps, but people trust a chapter's money when they can check it for themselves. The <strong>Treasury</strong> page in ChaptOS keeps the books where every member can open them: the balance, the bills coming up, who owes dues, where the money went, and what happened to the receipt you turned in. The treasurer keeps them up to date, and everyone else can stop asking.</p>
+        <p>The interactive examples in this post use a fictional chapter. Start with the four questions Andre got this week. Ask them the old way, then open the books.</p>
+      </div>
+
+      <section class="bl__stage" data-accent="peach">
+        <div class="bl__cue">
+          <span class="bl__try"><svg width="14" height="14" viewBox="0 0 24 24"><use href="#d-pencil"></use></svg>Try it</span>
+          <p>Switch between <b>asking the treasurer</b> and <b>opening the books</b>. Each card is a question a member actually asked.</p>
+        </div>
+        <div class="bl__demo"><div class="bld bld-win tb-ask" id="tb-ask"></div></div>
+      </section>
+
+      <!-- ===================================================== 01 open books -->
+      <div class="bl__prose" data-accent="sky">
+        <h2 id="open-books" data-accent="sky"><span class="bl__kick"><b>01</b><span>Open books</span></span><span class="bl__ht">Every member sees the same numbers</span></h2>
+        <p>When the books live in a file, every screenshot of it becomes its own version of the balance. The number in the group chat is from September. The one in the exec slides is from the budget meeting. Nobody is lying, and nobody is sure which one is right.</p>
+        <p>The <strong>Treasury</strong> page has one balance, and every member sees it. Open it and you get where the chapter stands right now, a line showing how it got there this term, the payments already scheduled (so the venue balance due in December doesn't surprise anyone), and the latest entries in the ledger.</p>
+        <p>Keeping the books is still the treasurer's job. Logging transactions, charging dues and approving reimbursements all take the <strong>Manage treasury</strong> permission, which usually comes with the Treasurer role. Everyone else can read every page but can't change anything. The treasurer still keeps the books. They just aren't the only person who can see them anymore.</p>
+        <p>On day one, ChaptOS asks the treasurer for one thing: the opening balance. That way the first number members see is the real one, not a $0 that makes it look like the chapter lost its money.</p>
+      </div>
+
+      <section class="bl__stage" data-accent="sky">
+        <div class="bl__cue">
+          <span class="bl__try"><svg width="14" height="14" viewBox="0 0 24 24"><use href="#d-pencil"></use></svg>Try it</span>
+          <p>Log a transaction from Andre's laptop and watch it show up on Marcus's phone. Schedule one for later and it appears under <b>Coming up</b> instead.</p>
+        </div>
+        <div class="bl__demo"><div class="tb-books" id="tb-books"></div></div>
+      </section>
+
+      <!-- ===================================================== 02 categories -->
+      <div class="bl__prose" data-accent="mint">
+        <h2 id="categories" data-accent="mint"><span class="bl__kick"><b>02</b><span>Categories</span></span><span class="bl__ht">Where the money went, in your words</span></h2>
+        <p>"Supplies: $1,940" doesn't tell anyone much. Chapters think about money in their own terms: rush, formal, philanthropy, the merch drop. When the books use the same words, any member can glance at them and understand where the money went.</p>
+        <p>Each org sets its own <strong>income and expense categories</strong>. Name them whatever your chapter calls things, give each one a color, put them in the order that makes sense, and hide the ones you don't use anymore. Two are always there: <strong>Dues</strong> on the income side and <strong>Reimbursement</strong> on the expense side, because dues payments and reimbursements file into them automatically. If you rename a category, every entry already filed under it shows the new name, so old entries don't get stranded under a label nobody uses.</p>
+        <p>Categories power <strong>Reports</strong>, which break down what came in and what went out for any term. You can also link an entry to an event, so the deposit, the DJ and the venue balance all show up together on that event in Programming. And when your advisor or nationals ask for the numbers, <strong>Export CSV</strong> gives them the term's ledger as a spreadsheet.</p>
+      </div>
+
+      <section class="bl__stage" data-accent="mint">
+        <div class="bl__cue">
+          <span class="bl__try"><svg width="14" height="14" viewBox="0 0 24 24"><use href="#d-pencil"></use></svg>Try it</span>
+          <p>Every entry this term came in uncategorized. Add your chapter's categories, then tap an entry and a category to file it. Watch the breakdown fill in.</p>
+        </div>
+        <div class="bl__demo"><div class="bld bld-win tb-cats" id="tb-cats"></div></div>
+      </section>
+
+      <!-- ===================================================== 03 dues -->
+      <div class="bl__prose" data-accent="butter">
+        <h2 id="dues" data-accent="butter"><span class="bl__kick"><b>03</b><span>Dues</span></span><span class="bl__ht">Everyone knows where they stand</span></h2>
+        <p>Dues are where money and trust run into each other most often. The treasurer is chasing forty people, and each of those forty people has the same question: do I owe anything, and how much?</p>
+        <p>The treasurer starts the term with <strong>Hand out dues</strong>. Name the charge, set what each person pays, and pick a due date. Rates can be set by role, and they stack: if new members pay a $40 pin fee on top of the $120 base, add both rows and ChaptOS works out each person's total. You can also split one total across everyone. Before anything goes out, a receipt shows exactly who's being billed and how much the chapter should collect. It also warns you if someone was already billed for the same thing.</p>
+        <p>Then everyone can see it. Members open the <strong>Dues</strong> tab and find their own tab at the top: what they were charged, what they've paid and when the rest is due. Below that is the chapter's progress, with one square for each member, so you can tell whether people are paying before the treasurer has to give a speech about it. When a payment comes in, the treasurer records it and the square turns green. If someone is having a hard time, the treasurer can waive what they owe and keep a reason on file.</p>
+      </div>
+
+      <section class="bl__stage" data-accent="butter">
+        <div class="bl__cue">
+          <span class="bl__try"><svg width="14" height="14" viewBox="0 0 24 24"><use href="#d-pencil"></use></svg>Try it</span>
+          <p>Hand out fall dues, then click a few squares to record payments and skip past the due date. Switch to Marcus to see what a member sees.</p>
+        </div>
+        <div class="bl__demo"><div class="bld bld-win tb-dues" id="tb-dues"></div></div>
+      </section>
+
+      <!-- ===================================================== 04 reimbursements -->
+      <div class="bl__prose" data-accent="lilac">
+        <h2 id="reimbursements" data-accent="lilac"><span class="bl__kick"><b>04</b><span>Reimbursements</span></span><span class="bl__ht">Front the money, not the follow-up</span></h2>
+        <p>Someone always fronts the money: the social chair at the party store, the philanthropy chair at the print shop. Getting it back usually means a receipt photo in a DM, a reminder a week later, and an awkward "hey, did you see this?" a week after that.</p>
+        <p>In ChaptOS, any member can <strong>file a reimbursement</strong> from the Treasury page with the amount, what it was for, a category and a photo of the receipt. It goes straight into the treasurer's queue, and the person who filed it can see where it stands. Only they and the people who manage the treasury can see the receipt.</p>
+        <p>The treasurer approves or rejects it, and a rejection can include a note explaining why. Approving posts the expense to the ledger in its category, under the member's name, and the balance everyone sees updates right away. Nobody has to remember to log it later, and nobody has to ask twice.</p>
+      </div>
+
+      <section class="bl__stage" data-accent="lilac">
+        <div class="bl__cue">
+          <span class="bl__try"><svg width="14" height="14" viewBox="0 0 24 24"><use href="#d-pencil"></use></svg>Try it</span>
+          <p>Attach Noah's receipt and send the request. Then, as Andre, approve it, or turn it down with a note.</p>
+        </div>
+        <div class="bl__demo"><div class="tb-reimb" id="tb-reimb"></div></div>
+      </section>
+
+      <!-- ===================================================== 05 why -->
+      <div class="bl__prose" data-accent="rose">
+        <h2 id="why" data-accent="rose"><span class="bl__kick"><b>05</b><span>Why it matters</span></span><span class="bl__ht">What changes when everyone can look</span></h2>
+        <p>Open books aren't just a nice idea about transparency. They change everyday chapter life in small, concrete ways.</p>
+        <ul>
+          <li><strong>Fewer DMs to the treasurer.</strong> The balance, your dues and your reimbursement are a tap away, so the treasurer stops being the help desk.</li>
+          <li><strong>Better decisions in meetings.</strong> When everyone in the room can see the balance and what's already scheduled, "can we afford a DJ?" gets answered during the meeting instead of after it.</li>
+          <li><strong>Mistakes get caught early.</strong> When forty people look at the same ledger, someone notices the duplicate entry or the deposit that never got logged long before end-of-term reconciliation.</li>
+          <li><strong>The books outlive the treasurer.</strong> The ledger belongs to the org, not to anyone's Drive. When a term ends, it's filed under its name, and next year's treasurer starts with every entry instead of a blank sheet. Our <a href="#">post on officer handoffs</a> goes into more detail.</li>
+          <li><strong>New members see a chapter that takes their money seriously.</strong> Paying $160 to join is easier when you can see where it goes.</li>
+        </ul>
+      </div>
+
+      <!-- ===================================================== 06 setup -->
+      <div class="bl__prose" data-accent="peach">
+        <h2 id="setup" data-accent="peach"><span class="bl__kick"><b>06</b><span>The first week</span></span><span class="bl__ht">Setting up your books</span></h2>
+        <p>You can set up your books in an afternoon. Here's the order we'd suggest:</p>
+        <ol>
+          <li><strong>Enter the opening balance</strong> from the chapter's bank account, so the first number members see is the real one.</li>
+          <li><strong>Set up categories.</strong> Start with the five or six things your chapter actually spends money on, and add more as you need them.</li>
+          <li><strong>Give Manage treasury to a role,</strong> not a person. The treasurer's seat, plus a finance chair if you have one, so the permission moves with the seat at handoff.</li>
+          <li><strong>Schedule the bills you already know about:</strong> venue balances, national fees, the formal DJ. Then nobody is surprised when they come due.</li>
+          <li><strong>Hand out dues</strong> with a due date, and tell members where to check their tab.</li>
+          <li><strong>Announce that reimbursements go through ChaptOS</strong> from now on, with a photo of the receipt.</li>
+          <li><strong>At the end of the term, export the ledger</strong> for your advisor, then start the new term.</li>
+        </ol>
+      </div>
+
+      <!-- ===================================================== 07 close -->
+      <div class="bl__prose" data-accent="sky">
+        <h2 id="faith" data-accent="sky"><span class="bl__kick"><b>07</b></span><span class="bl__ht">Nothing to take on faith</span></h2>
+        <p>A chapter's money belongs to everyone who pays into it. Keeping the books where everyone can see them doesn't make the treasurer's job bigger. It makes it lighter, because the answers are already where people look for them.</p>
+        <p>If your treasurer is still the only one who can open the spreadsheet, <a href="#">set up your org</a> and open the books.</p>
+      </div>
+
+      <footer class="bl__sign">
+        <span class="bl__av" aria-hidden="true">TT</span>
+        <div><span class="k">Written by</span><b>Thalha Thabish</b></div>
+        <ul class="bl__tags"><li class="bl__tag" data-accent="lilac">product</li><li class="bl__tag" data-accent="mint">treasury</li></ul>
+      </footer>
+    </div>
+  </div>
+</section>
+</article>
+<nav class="bl__next" aria-label="More posts"><div class="wrap bl__nextgrid"><a class="bl__nextcard" href="#"><span class="k">Older</span><span class="t">Your Board Graduates. Your Org Doesn&#x27;t Start Over.</span></a><span></span></div></nav><section class="pub__ask"><div class="wrap"><div class="pub__askcard"><div class="t"><h3>Run an org?</h3><p>Dues, attendance, events and the minutes, in one place your whole e-board can see. Setting one up takes a few minutes.</p></div><div class="a"><a class="btn" href="/create">Set up your org<!-- --> <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#d-arrow-r"></use></svg></a></div></div></div></section></main><footer class="foot"><div class="wrap"><div class="foot__grid"><div class="foot__brand"><a class="brand" href="/"><svg class="brand__mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="2.5" y="4.5" width="35" height="31" rx="9" fill="#FFE5A0" stroke="#26211B" stroke-width="2.4"></rect><path d="M12 21.5c2.2 3.4 5 5 8.4 5 3.2 0 5.9-1.5 8-4.6" fill="none" stroke="#26211B" stroke-width="2.4" stroke-linecap="round"></path><circle cx="14.6" cy="16" r="1.9" fill="#26211B"></circle><circle cx="25.4" cy="16" r="1.9" fill="#26211B"></circle></svg>ChaptOS</a><p class="foot__blurb">The operating system for student orgs. The roster, the money, the week and the record — in one place you can just ask.</p></div><div><h5>Product</h5><ul><li><a href="/#ask">Ask Chapt</a></li><li><a href="/#how">How it works</a></li><li><a href="/#fit">Who it&#x27;s for</a></li><li><a href="/create">Start your org</a></li></ul></div><div><h5>Resources</h5><ul><li><a href="/help">Help center</a></li><li><a href="/blog">Blog</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/login">Sign in</a></li></ul></div><div><h5>Company</h5><ul><li><a href="/pricing">Pricing</a></li><li><a href="/trust">Trust &amp; privacy</a></li><li><a href="/terms">Terms of service</a></li><li><a href="/contact">Talk to a human</a></li></ul></div></div><div class="foot__base"><span>© 2026 ChaptOS</span><span class="sp"></span><span>Made by people who ran the meeting, took the minutes, and chased the dues.</span></div></div></footer>
+<script>
+(() => {
+/* ============================================================
+   Shared fictional chapter: the same people as the other posts.
+   Every number on the page is derived from LEDGER below.
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const money = (c, sign) => {
+  const v = Math.abs(c) / 100;
+  const s = "$" + v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return sign ? (c < 0 ? "−" : "+") + s : (c < 0 ? "−" + s : s);
+};
+const money0 = c => "$" + Math.round(c / 100).toLocaleString("en-US");
+const initials = n => n.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+const TONES = ["var(--peach-soft)", "var(--sky-soft)", "var(--mint-soft)", "var(--butter-soft)", "var(--lilac-soft)", "var(--rose-soft)"];
+const av = (n, t = 0) => `<span class="tb-av" style="background:${TONES[t % 6]}">${initials(n)}</span>`;
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const fmtD = d => { const [, m, dd] = d.split("-").map(Number); return `${MON[m - 1]} ${dd}`; };
+const PENCIL_LOCK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+
+const CAT = {
+  Dues:          { c: "#7CC7A2" }, Sponsorship: { c: "#7FB2F0" }, Merch: { c: "#F2C75C" },
+  Rush:          { c: "var(--c-rush)" }, Formal: { c: "var(--c-formal)" }, Philanthropy: { c: "var(--c-phil)" },
+  Social:        { c: "var(--c-social)" }, Reimbursement: { c: "var(--c-reimb)" }, "National fees": { c: "var(--c-nat)" },
+};
+
+const OPENING = { date: "2026-08-24", cents: 320000 };
+const LEDGER = [
+  { d: "2026-09-02", k: "in",  cat: "Dues",          t: "Dues · 14 payments",                          c: 168000 },
+  { d: "2026-09-05", k: "out", cat: "Rush",          t: "Rush week food",                              c: 41250 },
+  { d: "2026-09-09", k: "out", cat: "Rush",          t: "Rush shirts",                                 c: 36800 },
+  { d: "2026-09-12", k: "in",  cat: "Dues",          t: "Dues · 11 payments",                          c: 136000 },
+  { d: "2026-09-20", k: "in",  cat: "Sponsorship",   t: "Campus Bites sponsorship",                    c: 50000 },
+  { d: "2026-09-26", k: "out", cat: "Formal",        t: "Venue deposit, The Alder Room",               c: 100000 },
+  { d: "2026-10-03", k: "in",  cat: "Dues",          t: "Dues · 9 payments",                           c: 116000 },
+  { d: "2026-10-11", k: "in",  cat: "Merch",         t: "Crewneck sales",                              c: 64000 },
+  { d: "2026-10-18", k: "out", cat: "Philanthropy",  t: "Charity 5K registration",                     c: 31000 },
+  { d: "2026-10-30", k: "out", cat: "Social",        t: "Halloween social",                            c: 24580 },
+  { d: "2026-11-03", k: "out", cat: "Reimbursement", t: "Reimbursement: Sam Okafor - Halloween decorations", c: 8640 },
+  { d: "2026-11-08", k: "out", cat: "Formal",        t: "DJ deposit",                                  c: 22500 },
+  { d: "2026-11-14", k: "in",  cat: "Dues",          t: "Dues · 4 payments",                           c: 48000 },
+];
+const SCHEDULED = [
+  { d: "2026-12-04", k: "out", cat: "Formal", t: "Venue balance, The Alder Room", c: 140000, s: true },
+  { d: "2026-12-06", k: "out", cat: "Formal", t: "DJ balance",                    c: 22500,  s: true },
+];
+const signed = e => e.k === "in" ? e.c : -e.c;
+const balanceOf = list => OPENING.cents + list.filter(e => !e.s).reduce((a, e) => a + signed(e), 0);
+
+/* the step line: posted solid, scheduled dashed, from opening day to mid-December */
+const dayN = d => (Date.parse(d) - Date.parse(OPENING.date)) / 864e5;
+function chart(svg, entries, opts = {}) {
+  const W = 300, H = opts.h || 100, END = dayN("2026-12-15");
+  const all = [...entries].sort((a, b) => a.d.localeCompare(b.d));
+  let bal = OPENING.cents; const pts = [[0, bal]]; const fut = [];
+  let lastPosted = 0;
+  for (const e of all) {
+    const x = dayN(e.d);
+    if (!e.s) { pts.push([x, bal]); bal += signed(e); pts.push([x, bal]); lastPosted = x; }
+  }
+  const today = Math.max(lastPosted, dayN(opts.today || "2026-11-20"));
+  pts.push([today, bal]);
+  fut.push([today, bal]);
+  let fb = bal;
+  for (const e of all.filter(e => e.s)) { const x = dayN(e.d); fut.push([x, fb]); fb += signed(e); fut.push([x, fb]); }
+  fut.push([END, fb]);
+  const vals = [...pts, ...fut].map(p => p[1]);
+  const lo = Math.min(...vals) * 0.9, hi = Math.max(...vals) * 1.04;
+  const X = x => (x / END) * W, Y = v => H - 6 - ((v - lo) / (hi - lo)) * (H - 14);
+  const path = ps => ps.map((p, i) => `${i ? "L" : "M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const area = path(pts) + `L${X(today).toFixed(1)},${H}L0,${H}Z`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.innerHTML = `
+    <path d="${area}" fill="var(--sky-soft)"/>
+    <path d="${path(pts)}" fill="none" stroke="var(--ink)" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <path d="${path(fut)}" fill="none" stroke="var(--ink-3)" stroke-width="1.6" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+    <line x1="${X(today)}" x2="${X(today)}" y1="0" y2="${H}" stroke="var(--peach-ink)" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`;
+}
+
+/* hero */
+$('[data-tb="hero-bal"]').textContent = money(balanceOf(LEDGER));
+chart($('[data-tb="hero-line"]'), [...LEDGER, ...SCHEDULED], { h: 70 });
+
+/* ============================================================
+   D0 · four questions
+   ============================================================ */
+(() => {
+  const root = $("#tb-ask"); if (!root) return;
+  const bal = balanceOf(LEDGER);
+  const schedOut = SCHEDULED.reduce((a, e) => a + e.c, 0);
+  const formalPaid = LEDGER.filter(e => e.cat === "Formal").reduce((a, e) => a + e.c, 0);
+  const Q = [
+    { who: "Jordan Reyes", role: "President", tone: 1, where: "in #general",
+      q: "How much do we actually have for formal?",
+      ask: [`<div class="tb-bub"><small>Andre</small>let me check the sheet when I'm home</div>`, `<div class="tb-bub"><small>Andre</small>ok I think ~$6k? but some stuff's coming out in dec</div>`],
+      wait: `<span class="tb-chip wait">answered Thursday, 11:40pm</span>`,
+      ans: `<div class="tb-ans"><div class="tb-k">Balance today</div><div class="big">${money(bal)}</div>
+            <div class="row">Coming up, 2 formal payments<b>${money(-schedOut)}</b></div>
+            <div class="sum">After December's bills: <b>${money(bal - schedOut)}</b></div></div>`,
+      src: "Treasury → Overview" },
+    { who: "Marcus Bell", role: "Member", tone: 2, where: "DM to Andre",
+      q: "Did my dues Venmo go through?",
+      ask: [`<div class="tb-bub"><small>Marcus</small>hey sorry to bug you, did my dues go through? sent it in sept</div>`, `<span class="tb-seen">Seen Tue</span>`],
+      wait: `<span class="tb-chip bad">seen · no reply</span>`,
+      ans: `<div class="tb-ans"><div class="tb-k">Your tab · Fall 2026 dues</div><div class="big">$0.00 <span class="tb-chip ok">You're square</span></div>
+            <div class="row">Charged<b>$120.00</b></div><div class="row">Paid Sep 12 · Venmo<b class="tb-in">$120.00</b></div></div>`,
+      src: "Treasury → Dues → your tab" },
+    { who: "Sam Okafor", role: "Social", tone: 4, where: "DM to Andre",
+      q: "When do I get my $86.40 back?",
+      ask: [`<div class="tb-bub"><small>Sam</small>reminder about the halloween decorations 🙏</div>`, `<div class="tb-bub"><small>Andre</small>can you send the receipt again? can't find it in the chat</div>`],
+      wait: `<span class="tb-chip wait">4 weeks and counting</span>`,
+      ans: `<div class="tb-ans"><div class="tb-k">Reimbursement · Halloween decorations</div><div class="big">$86.40 <span class="tb-chip ok">Approved</span></div>
+            <div class="row">Filed Oct 31, receipt attached<b>✓</b></div><div class="row">Posted to the ledger Nov 3<b>Reimbursement</b></div></div>`,
+      src: "Treasury → Reimbursements" },
+    { who: "Priya Nair", role: "Secretary", tone: 0, where: "in #exec",
+      q: "What has formal cost us so far?",
+      ask: [`<div class="tb-bub"><small>Andre</small>uhh good q, I'll put together a breakdown</div>`],
+      wait: `<span class="tb-chip bad">never came</span>`,
+      ans: `<div class="tb-ans"><div class="tb-k">Formal · this term</div><div class="big">${money(formalPaid)} <span class="tb-src">paid so far</span></div>
+            <div class="row">Venue deposit + DJ deposit<b>${money(formalPaid)}</b></div><div class="row">Scheduled for December<b>${money(schedOut)}</b></div>
+            <div class="sum">All in: <b>${money(formalPaid + schedOut)}</b></div></div>`,
+      src: "Treasury → Reports · Formal" },
+  ];
+  let mode = "ask";
+  function render() {
+    const open = mode === "books";
+    root.innerHTML = `
+      <div class="bld-bar"><i></i><i></i><i></i><span>${open ? "chaptos.com · Treasury" : "four questions, one treasurer"}</span>
+        <div class="tb-seg" role="group" aria-label="How members find out">
+          <button type="button" data-m="ask" aria-pressed="${!open}">Ask Andre</button>
+          <button type="button" data-m="books" aria-pressed="${open}">Open the books</button>
+        </div></div>
+      <div class="tb-ask-grid">${Q.map(q => `
+        <div class="tb-q tb-pop">
+          <div class="tb-q-hd">${av(q.who, q.tone)}<span><b>${q.who.split(" ")[0]}</b> · ${q.role} · ${q.where}</span></div>
+          <div class="tb-q-t">“${q.q}”</div>
+          <div class="tb-q-body">${open ? q.ans : q.ask.join("")}</div>
+          <div class="tb-q-foot">${open ? `<span class="tb-src">answered from <b>${q.src}</b></span>` : q.wait}</div>
+        </div>`).join("")}
+      </div>
+      <div class="tb-ask-foot">
+        <span>${open
+          ? `Questions only Andre could answer: <b>0</b>. Everyone looked it up themselves, and the answers matched.`
+          : `Questions only Andre could answer: <b>4</b>. Each answer is as current as the last time he opened the sheet.`}</span>
+        <span class="tb-meter${open ? " off" : ""}"><i></i><i></i><i></i><i></i></span>
+      </div>`;
+  }
+  root.addEventListener("click", e => { const b = e.target.closest("[data-m]"); if (b && b.dataset.m !== mode) { mode = b.dataset.m; render(); } });
+  render();
+})();
+
+/* ============================================================
+   D1 · open books, two screens
+   ============================================================ */
+(() => {
+  const root = $("#tb-books"); if (!root) return;
+  const PRESETS = [
+    { k: "in",  cat: "Merch",         t: "Crewneck restock sales", c: 32000 },
+    { k: "out", cat: "Social",        t: "Friendsgiving groceries", c: 14825 },
+    { k: "out", cat: "National fees", t: "Fall per-capita fee",     c: 63000 },
+  ];
+  let added = [], open = false, pick = 0, when = "posted", flashId = null;
+  const all = () => [...LEDGER, ...added, ...SCHEDULED].sort((a, b) => a.d.localeCompare(b.d));
+  const row = e => `<div class="tb-r${e.s ? " sched" : ""}${e.id && e.id === flashId ? " tb-flash" : ""}">
+      <span class="d">${fmtD(e.d)}</span><span class="tb-dot" style="background:${CAT[e.cat]?.c || "var(--c-none)"}"></span>
+      <span class="t">${esc(e.t)}</span><span class="a${e.k === "in" ? " in" : ""}">${money(signed(e), true)}</span></div>`;
+  function body(compact) {
+    const list = all();
+    const posted = list.filter(e => !e.s), sched = list.filter(e => e.s);
+    const bal = balanceOf(list);
+    const after = bal + sched.reduce((a, e) => a + signed(e), 0);
+    const recent = posted.slice(-(compact ? 4 : 5)).reverse();
+    return { bal, after, sched, recent, posted };
+  }
+  function render() {
+    const L = body(false), P = body(true);
+    const last = added[added.length - 1];
+    root.innerHTML = `
+      <div class="tb-pair">
+        <div>
+          <div class="tb-who">${av("Andre Whitfield", 3)}<span><b>Andre's laptop</b> · Treasurer, can edit</span></div>
+          <div class="bld bld-win">
+            <div class="bld-bar"><i></i><i></i><i></i><span>chaptos.com/org/alpha-delta/treasury</span></div>
+            <div class="tb-tabs"><span class="on">Overview</span><span>Transactions</span><span>Dues</span><span>Reports</span><span>Reimbursements</span></div>
+            <div class="tb-tool"><span class="tb-k">Fall 2026</span><span class="sp"></span>
+              ${added.length ? `<button type="button" class="tb-link" data-a="reset">Reset</button>` : ""}
+              <button type="button" class="tb-btn" data-a="toggle">${open ? "Close" : "+ Log a transaction"}</button></div>
+            ${open ? `<div class="tb-log tb-pop">
+              <div class="tb-presets">${PRESETS.map((p, i) => `
+                <button type="button" class="tb-preset" data-p="${i}" aria-pressed="${i === pick}">
+                  <span class="tb-dot" style="background:${CAT[p.cat].c}"></span><span>${p.t} <small>· ${p.cat}</small></span>
+                  <span class="amt ${p.k === "in" ? "tb-in" : ""}">${money(p.k === "in" ? p.c : -p.c, true)}</span></button>`).join("")}</div>
+              <div class="tb-log-row">
+                <div class="tb-seg"><button type="button" data-w="posted" aria-pressed="${when === "posted"}">Paid today</button><button type="button" data-w="sched" aria-pressed="${when === "sched"}">Scheduled · Dec 12</button></div>
+                <span class="sp" style="flex:1"></span>
+                <button type="button" class="tb-btn" data-a="log">Log it</button>
+              </div></div>` : ""}
+            <div class="tb-ov">
+              <div class="tb-card"><h4>Balance</h4>
+                <div class="tb-bal">${money(L.bal)}</div>
+                <div class="tb-bal-sub">${money(L.after)} after what's scheduled</div>
+                <svg class="tb-chart" data-c="lap"></svg></div>
+              <div class="tb-card"><h4>Coming up</h4><div class="tb-rows">${L.sched.map(row).join("") || `<div class="tb-empty">Nothing scheduled.</div>`}</div>
+                <h4 style="margin-top:14px">Recent</h4><div class="tb-rows">${L.recent.map(row).join("")}</div></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="tb-who">${av("Marcus Bell", 2)}<span><b>Marcus's phone</b> · Member</span></div>
+          <div class="tb-phone" data-accent="sky"><div class="tb-screen">
+            <div class="tb-apphd"><b>Treasury</b><span class="tb-ro">read-only</span></div>
+            <div class="tb-bal">${money(P.bal)}</div>
+            <div class="tb-bal-sub">${money(P.after)} after what's scheduled</div>
+            <svg class="tb-chart" data-c="ph"></svg>
+            <h5>Coming up</h5><div class="tb-rows">${P.sched.slice(0, 3).map(row).join("")}</div>
+            <h5>Recent</h5><div class="tb-rows">${P.recent.map(row).join("")}</div>
+            ${last ? `<div class="tb-toast tb-pop"><i></i>Just now · ${last.s ? "scheduled" : "logged"} by Andre</div>` : ""}
+          </div></div>
+        </div>
+      </div>`;
+    chart($('[data-c="lap"]', root), all(), { h: 110 });
+    chart($('[data-c="ph"]', root), all(), { h: 84 });
+  }
+  root.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.p) pick = +t.dataset.p;
+    else if (t.dataset.w) when = t.dataset.w;
+    else if (t.dataset.a === "toggle") open = !open;
+    else if (t.dataset.a === "reset") { added = []; flashId = null; }
+    else if (t.dataset.a === "log") {
+      const p = PRESETS[pick], id = "n" + Date.now();
+      added.push({ ...p, id, d: when === "sched" ? "2026-12-12" : "2026-11-20", s: when === "sched" });
+      flashId = id; open = false;
+    }
+    render();
+  });
+  render();
+})();
+
+/* ============================================================
+   D2 · categories + breakdown
+   ============================================================ */
+(() => {
+  const root = $("#tb-cats"); if (!root) return;
+  const SW = ["#F0A17E", "#7FB2F0", "#7CC7A2", "#F2C75C", "#F08DB5", "#9FD3E8"];
+  const SUGG = { Rush: "#F0A17E", Formal: "#7FB2F0", Philanthropy: "#7CC7A2", Social: "#F2C75C" };
+  const base = LEDGER.filter(e => e.k === "out").map((e, i) => ({ ...e, i, auto: e.cat === "Reimbursement", now: e.cat === "Reimbursement" ? "Reimbursement" : null }));
+  let cats, entries, sel, draft, color;
+  const reset = () => { cats = [{ n: "Reimbursement", c: "#B9A6F5", lock: true }]; entries = base.map(e => ({ ...e })); sel = null; draft = ""; color = SW[0]; };
+  reset();
+  const total = () => entries.reduce((a, e) => a + e.c, 0);
+  function ring() {
+    const T = total(); let acc = 0; const segs = [];
+    const groups = [...cats.map(c => ({ n: c.n, c: c.c, v: entries.filter(e => e.now === c.n).reduce((a, e) => a + e.c, 0) })),
+      { n: "Uncategorized", c: "#D9CFBE", v: entries.filter(e => !e.now).reduce((a, e) => a + e.c, 0) }].filter(g => g.v > 0);
+    for (const g of groups) { const a = acc / T * 360, b = (acc + g.v) / T * 360; segs.push(`${g.c} ${a}deg ${b}deg`); acc += g.v; }
+    return { bg: `conic-gradient(${segs.join(",")})`, groups: groups.sort((a, b) => b.v - a.v) };
+  }
+  function render() {
+    const r = ring(), T = total();
+    const left = entries.filter(e => !e.now).length;
+    const unused = Object.keys(SUGG).filter(s => !cats.some(c => c.n.toLowerCase() === s.toLowerCase()));
+    root.innerHTML = `
+      <div class="bld-bar"><i></i><i></i><i></i><span>Treasury · categories &amp; reports · Fall 2026</span></div>
+      <div class="tb-cat-grid">
+        <div class="tb-col">
+          <h4>Categories ${cats.length > 1 ? `<button type="button" class="tb-link" data-a="reset">Reset</button>` : ""}</h4>
+          <div class="tb-sub" style="margin-top:0">Income</div>
+          <div class="tb-catlist">
+            <div class="tb-cat"><span class="tb-dot" style="background:#7CC7A2"></span>Dues<span class="lk">always on</span></div>
+            <div class="tb-cat"><span class="tb-dot" style="background:#7FB2F0"></span>Sponsorship</div>
+            <div class="tb-cat"><span class="tb-dot" style="background:#F2C75C"></span>Merch</div>
+          </div>
+          <div class="tb-sub">Expense ${sel != null ? `· <span style="color:var(--mint-ink)">tap one to file it</span>` : ""}</div>
+          <div class="tb-catlist">${cats.map(c => {
+            const n = entries.filter(e => e.now === c.n);
+            return `<button type="button" class="tb-cat${sel != null && !c.lock ? " target" : ""}" data-cat="${esc(c.n)}" ${sel == null || c.lock ? "disabled" : ""}>
+              <span class="tb-dot" style="background:${c.c}"></span>${esc(c.n)}${c.lock ? `<span class="lk">always on</span>` : ""}
+              <span class="n">${n.length ? `${n.length} · ${money0(n.reduce((a, e) => a + e.c, 0))}` : "empty"}</span></button>`; }).join("")}
+          </div>
+          <div class="tb-add">
+            <div class="tb-add-row"><input type="text" maxlength="24" placeholder="New expense category" value="${esc(draft)}" data-in="name"><button type="button" class="tb-btn" data-a="add" ${draft.trim() ? "" : "disabled"}>Add</button></div>
+            <div class="tb-sw">${SW.map(s => `<button type="button" data-sw="${s}" aria-pressed="${s === color}" style="background:${s}" aria-label="Color"></button>`).join("")}</div>
+            ${unused.length ? `<div class="tb-sugg"><span class="tb-k">Quick add</span>${unused.map(s => `<button type="button" data-sugg="${s}">${s}</button>`).join("")}</div>` : ""}
+          </div>
+        </div>
+        <div class="tb-col">
+          <h4>This term's spending <span class="tb-chip ${left ? "warn" : "ok"}">${left ? `${left} uncategorized` : "all filed"}</span></h4>
+          <div class="tb-catlist">${entries.map(e => `
+            <button type="button" class="tb-entry${e.now ? " filed" : ""}${e.auto ? " auto" : ""}" data-e="${e.i}" aria-pressed="${sel === e.i}" ${e.auto ? "disabled" : ""}>
+              <span class="tb-dot" style="background:${e.now ? cats.find(c => c.n === e.now)?.c : "#D9CFBE"}"></span>
+              <span class="t">${esc(e.auto ? "Sam Okafor · Halloween decorations" : e.t)}<small>${fmtD(e.d)} · ${e.auto ? "filed automatically on approval" : e.now ? esc(e.now) : "Uncategorized"}</small></span>
+              <span class="a">${money(-e.c)}</span></button>`).join("")}
+          </div>
+        </div>
+        <div class="tb-col">
+          <h4>Reports · where it went</h4>
+          <div class="tb-ring-wrap">
+            <div class="tb-ring" style="background:${r.bg}"><div class="c"><b>${money0(T)}</b><span>spent this term</span></div></div>
+            <ul class="tb-legend">${r.groups.map(g => `<li><span class="tb-dot" style="background:${g.c}"></span>${esc(g.n)}<b>${money0(g.v)}</b><em>${Math.round(g.v / T * 100)}%</em></li>`).join("")}</ul>
+            ${left ? "" : `<div class="tb-done tb-pop">Every dollar has a name. Anyone can see where the money went.</div>`}
+          </div>
+        </div>
+      </div>`;
+    if (document.activeElement?.dataset?.in === "name") {}
+  }
+  const addCat = (n, c) => {
+    n = n.trim(); if (!n || cats.some(x => x.n.toLowerCase() === n.toLowerCase())) return;
+    cats.push({ n, c }); draft = ""; color = SW[(SW.indexOf(color) + 1) % SW.length];
+  };
+  root.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t || t.disabled) return;
+    if (t.dataset.e != null) { const i = +t.dataset.e; sel = sel === i ? null : i; }
+    else if (t.dataset.cat != null && sel != null) { entries.find(x => x.i === sel).now = t.dataset.cat; sel = null; }
+    else if (t.dataset.sw) color = t.dataset.sw;
+    else if (t.dataset.sugg) addCat(t.dataset.sugg, SUGG[t.dataset.sugg]);
+    else if (t.dataset.a === "add") addCat(draft, color);
+    else if (t.dataset.a === "reset") reset();
+    else return;
+    render();
+  });
+  root.addEventListener("input", e => {
+    if (e.target.dataset.in !== "name") return;
+    draft = e.target.value;
+    const b = $('[data-a="add"]', root); if (b) b.disabled = !draft.trim();
+  });
+  root.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.in === "name") { addCat(draft, color); render(); $('[data-in="name"]', root)?.focus(); } });
+  render();
+})();
+
+/* ============================================================
+   D3 · dues
+   ============================================================ */
+(() => {
+  const root = $("#tb-dues"); if (!root) return;
+  const FIRST = ["Jordan","Priya","Andre","Sam","Marcus","Tyler","Noah","Eli","Ava","Ben","Caleb","Dev","Ethan","Felix","Gabe","Hana","Isaac","Jae","Kai","Leo","Maya","Nate","Omar","Pablo","Quinn","Ravi","Sofia","Theo","Uma","Vik","Will","Xavier","Yusuf","Zoe","Aria","Bryce","Cole","Dani","Emir","Finn","Gia","Hugo"];
+  const LAST = ["Reyes","Nair","Whitfield","Okafor","Bell","Brooks","Kim","Turner","Lopez","Hart","Diaz","Patel","Moore","Grant","Silva","Sato","Ford","Park","Ellis","Ward","Chen","Price","Haddad","Ruiz","Lane","Shah","Costa","Reid","Bose","Rao","Hale","Cruz","Aziz","Long","Vega","Fox","Kerr","Ito","Kaya","Ross","Bianchi","Moss"];
+  const ROLES = { 0: "President", 1: "Secretary", 2: "Treasurer", 3: "Social" };
+  const NEW = new Set([34, 35, 36, 37, 38, 39, 40]); // seven new members
+  const PEOPLE = FIRST.map((f, i) => ({ i, name: `${f} ${LAST[i]}`, role: ROLES[i] || (NEW.has(i) ? "New member" : "Member"), isNew: NEW.has(i) }));
+  const MARCUS = 4;
+  let viewer = "tr", stage = "sheet", base = 120, extra = 40, split = false, splitTotal = 5040, due = "2026-10-03", name = "Fall 2026 dues";
+  let st, today, selId, waiving;
+  const resetBoard = () => { st = PEOPLE.map(() => ({ paid: 0, waived: false })); today = "2026-09-14"; selId = null; waiving = false; };
+  resetBoard();
+  const owe = p => split ? Math.round(splitTotal / PEOPLE.length) : base + (p.isNew ? extra : 0);
+  const billed = () => PEOPLE.reduce((a, p) => a + owe(p), 0);
+  const standing = p => {
+    const s = st[p.i];
+    if (s.waived) return "waived";
+    if (s.paid >= owe(p)) return "paid";
+    return today > due ? "overdue" : "due";
+  };
+  const step = (k, v) => `<span class="tb-step"><button type="button" data-st="${k}" data-v="-10" aria-label="Less">−</button><span>$${v}</span><button type="button" data-st="${k}" data-v="10" aria-label="More">+</button></span>`;
+  function sheet() {
+    const nNew = PEOPLE.filter(p => p.isNew).length, nBase = PEOPLE.length - nNew;
+    return `<div class="tb-sheet">
+      <div>
+        <div class="tb-field"><span class="tb-k">Charge</span><input type="text" value="${esc(name)}" data-in="name"></div>
+        <div class="tb-field"><span class="tb-k">Who pays what</span>
+          <div class="tb-seg" style="justify-self:start; margin-bottom:8px"><button type="button" data-split="0" aria-pressed="${!split}">Each person pays</button><button type="button" data-split="1" aria-pressed="${split}">Split a total</button></div>
+          ${split
+            ? `<div class="tb-rate"><span class="who">Everyone<small>${PEOPLE.length} members share the total</small></span>${step("total", splitTotal)}</div>`
+            : `<div class="tb-rate"><span class="who">Everyone<small>base rate · ${PEOPLE.length} members</small></span>${step("base", base)}</div>
+               <div class="tb-rate"><span class="who">New member<small>stacks on top · ${nNew} people</small></span>${step("extra", extra)}</div>`}
+        </div>
+        <div class="tb-field"><span class="tb-k">Due</span>
+          <div class="tb-chips">${[["2026-09-19", "Sep 19"], ["2026-10-03", "Oct 3"], ["2026-10-17", "Oct 17"]].map(([v, l]) => `<button type="button" data-due="${v}" aria-pressed="${due === v}">${l}</button>`).join("")}</div></div>
+      </div>
+      <div class="tb-rcpt">
+        <h4>${esc(name) || "Untitled charge"}</h4>
+        <div class="tb-k" style="margin:4px 0 8px">due ${fmtD(due)} · ${PEOPLE.length} people</div>
+        ${split
+          ? `<div class="l">${PEOPLE.length} members × ${money(Math.round(splitTotal / PEOPLE.length) * 100)}<b>${money(Math.round(splitTotal / PEOPLE.length) * PEOPLE.length * 100)}</b></div>`
+          : `<div class="l">${nBase} members × $${base}<b>${money(nBase * base * 100)}</b></div>
+             <div class="l">${nNew} new members × $${base + extra}<b>${money(nNew * (base + extra) * 100)}</b></div>`}
+        <div class="tot"><span>To collect</span><b>${money(billed() * 100)}</b></div>
+        <button type="button" class="tb-btn" data-a="issue">Hand out dues</button>
+      </div></div>`;
+  }
+  function board() {
+    const B = billed();
+    const sum = s => PEOPLE.filter(p => standing(p) === s).reduce((a, p) => a + (s === "paid" ? owe(p) : owe(p) - st[p.i].paid), 0);
+    const cnt = s => PEOPLE.filter(p => standing(p) === s).length;
+    const paid = sum("paid"), dueAmt = sum("due"), over = sum("overdue");
+    const waivedAmt = PEOPLE.filter(p => standing(p) === "waived").reduce((a, p) => a + owe(p), 0);
+    const pct = Math.round(paid / (B - waivedAmt || 1) * 100);
+    const me = PEOPLE[MARCUS], ms = standing(me);
+    const sel = selId != null && viewer === "tr" ? PEOPLE[selId] : null;
+    const order = ["paid", "waived", "due", "overdue"];
+    const sorted = [...PEOPLE].sort((a, b) => order.indexOf(standing(a)) - order.indexOf(standing(b)) || a.name.localeCompare(b.name));
+    const yourTab = viewer === "me" ? `<div class="tb-yourtab tb-pop">
+        ${av(me.name, 2)}
+        <div class="meta"><span class="tb-k">Your tab · ${esc(name)}</span><br>Charged <b>$${owe(me)}</b> · ${ms === "paid" ? `paid <b>$${owe(me)}</b>` : ms === "waived" ? "waived" : `due <b>${fmtD(due)}</b>`}</div>
+        <div class="big">${ms === "paid" || ms === "waived" ? "$0.00" : money(owe(me) * 100)}</div>
+        <span class="tb-chip ${ms === "paid" ? "ok" : ms === "overdue" ? "bad" : ms === "waived" ? "" : "wait"}">${ms === "paid" ? "You're square" : ms === "overdue" ? "Overdue" : ms === "waived" ? "Waived" : "Not due yet"}</span>
+      </div>` : "";
+    return `<div class="tb-board${sel ? " with-drawer" : ""}">
+      <div style="display:grid; gap:14px; min-width:0">
+        ${yourTab}
+        <div class="tb-hero">
+          <span class="tb-k">${esc(name)} · due ${fmtD(due)}</span>
+          <div class="big"><b>${money(paid * 100)}</b><span>collected of ${money(B * 100)} billed · ${pct}%</span></div>
+          <div class="tb-mbar"><i class="p" style="flex-basis:${paid / B * 100}%"></i><i class="d" style="flex-basis:${dueAmt / B * 100}%"></i><i class="o" style="flex-basis:${over / B * 100}%"></i></div>
+          <div class="tb-leg">
+            <span><i class="tb-dot tb-sw-paid"></i>Paid <b>${money0(paid * 100)}</b> · ${cnt("paid")}</span>
+            ${dueAmt ? `<span><i class="tb-dot tb-sw-due"></i>Not due yet <b>${money0(dueAmt * 100)}</b> · ${cnt("due")}</span>` : ""}
+            ${over ? `<span><i class="tb-dot tb-sw-overdue"></i>Overdue <b>${money0(over * 100)}</b> · ${cnt("overdue")}</span>` : ""}
+            ${cnt("waived") ? `<span><i class="tb-dot tb-sw-waived"></i>Waived · ${cnt("waived")}</span>` : ""}
+          </div>
+          <div class="tb-strip-h"><span>One square per member${viewer === "tr" ? " · click one to open" : " · yours is outlined"}</span><span>${cnt("paid") + cnt("waived")} / ${PEOPLE.length} square</span></div>
+          <div class="tb-strip">${sorted.map(p => `<button type="button" class="tb-sq${viewer === "me" && p.i === MARCUS ? " me" : ""}${sel && sel.i === p.i ? " sel" : ""}" data-s="${standing(p)}" data-p="${p.i}" title="${esc(p.name)}${p.i === MARCUS && viewer === "me" ? " (you)" : ""}"></button>`).join("")}</div>
+          <div class="tb-time">
+            <span class="tb-chip">Today · ${fmtD(today)}</span>
+            ${viewer === "tr" ? `<button type="button" class="tb-btn ghost" data-a="wave" ${PEOPLE.some(p => standing(p) !== "paid" && standing(p) !== "waived") ? "" : "disabled"}>Two weeks of Venmos →</button>` : ""}
+            <button type="button" class="tb-btn ghost" data-a="time">${today > due ? "← Back before the due date" : `Skip past ${fmtD(due)} →`}</button>
+            <span style="flex:1"></span><button type="button" class="tb-link" data-a="again">Start over</button>
+          </div>
+        </div>
+      </div>
+      ${sel ? drawer(sel) : ""}
+    </div>`;
+  }
+  function drawer(p) {
+    const s = standing(p), left = owe(p) - st[p.i].paid;
+    return `<div class="tb-drawer tb-pop">
+      <div class="nm">${av(p.name, p.i)}<div><b>${esc(p.name)}</b><small>${p.role}</small></div></div>
+      <div class="l">Charged<b>$${owe(p)}</b></div>
+      <div class="l">Paid<b class="tb-in">$${st[p.i].paid}</b></div>
+      <div class="l">${s === "waived" ? "Waived" : "Still owes"}<b>$${s === "waived" ? owe(p) : left}</b></div>
+      ${s === "paid" ? `<span class="tb-chip ok" style="justify-self:start">Square</span>` : s === "waived" ? `<span class="tb-chip">Waived · on file</span>` : waiving
+        ? `<input type="text" value="Family emergency, approved by exec" data-in="why" aria-label="Reason"><button type="button" class="tb-btn ghost" data-a="waive-ok">Waive $${left}</button>`
+        : `<button type="button" class="tb-btn ok" data-a="pay">Record $${left} payment</button><button type="button" class="tb-btn ghost" data-a="waive">Waive…</button>`}
+      <button type="button" class="tb-link" data-a="close" style="justify-self:start">Close</button>
+    </div>`;
+  }
+  function render() {
+    root.innerHTML = `
+      <div class="bld-bar"><i></i><i></i><i></i><span>${stage === "sheet" ? "Treasury → Dues → Hand out dues" : "Treasury → Dues"}</span>
+        <div class="tb-seg" role="group" aria-label="Viewer"><button type="button" data-v="tr" aria-pressed="${viewer === "tr"}">Andre · Treasurer</button><button type="button" data-v="me" aria-pressed="${viewer === "me"}">Marcus · Member</button></div></div>
+      <div class="tb-du">${stage === "sheet"
+        ? (viewer === "tr" ? sheet() : `<div class="tb-calm"><b>Nothing billed yet this term</b>When the treasurer hands out dues, your tab shows up here, along with how the chapter is doing.</div>`)
+        : stage === "stamp" ? sheet().replace('<div class="tb-rcpt">', '<div class="tb-rcpt"><span class="tb-stamp">ISSUED</span>') : board()}</div>`;
+  }
+  root.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t || t.disabled) return;
+    const d = t.dataset;
+    if (d.v && !d.st) { viewer = d.v; selId = null; waiving = false; }
+    else if (d.st) {
+      const dv = +d.v;
+      if (d.st === "base") base = Math.max(10, base + dv);
+      if (d.st === "extra") extra = Math.max(0, extra + dv);
+      if (d.st === "total") splitTotal = Math.max(420, splitTotal + dv * 42);
+    }
+    else if (d.split) split = d.split === "1";
+    else if (d.due) due = d.due;
+    else if (d.a === "issue") { stage = "stamp"; render(); setTimeout(() => { stage = "board"; render(); }, 900); return; }
+    else if (d.p != null) { if (viewer === "tr") { selId = selId === +d.p ? null : +d.p; waiving = false; } }
+    else if (d.a === "pay") { st[selId].paid = owe(PEOPLE[selId]); }
+    else if (d.a === "waive") waiving = true;
+    else if (d.a === "waive-ok") { st[selId].waived = true; waiving = false; }
+    else if (d.a === "close") { selId = null; waiving = false; }
+    else if (d.a === "time") today = today > due ? "2026-09-14" : "2026-10-10";
+    else if (d.a === "wave") {
+      // most of the chapter pays inside two weeks, Marcus among them; a few new members don't
+      PEOPLE.forEach(p => { if (!st[p.i].waived && ![36, 38, 40, 21].includes(p.i)) st[p.i].paid = owe(p); });
+    }
+    else if (d.a === "again") { stage = "sheet"; resetBoard(); }
+    else return;
+    render();
+  });
+  root.addEventListener("input", e => { if (e.target.dataset.in === "name") { name = e.target.value; const h = $(".tb-rcpt h4", root); if (h) h.textContent = name || "Untitled charge"; } });
+  render();
+})();
+
+/* ============================================================
+   D4 · reimbursements
+   ============================================================ */
+(() => {
+  const root = $("#tb-reimb"); if (!root) return;
+  let f, state, note, rejecting;
+  const reset = () => { f = { amt: "52.18", what: "Canned food drive supplies", cat: "Philanthropy", receipt: false }; state = "draft"; note = "Can you re-upload it? The total is cut off in the photo."; rejecting = false; };
+  reset();
+  const cents = () => Math.round(parseFloat(f.amt || "0") * 100) || 0;
+  const receipt = () => `<div class="tb-receipt"><b>SAVE MART #214</b><i><span>CANS x24</span><span>18.96</span></i><i><span>BOXES x6</span><span>14.94</span></i><i><span>TAPE x3</span><span>11.97</span></i><i><span>MARKERS</span><span>6.31</span></i><i class="tt"><span>TOTAL</span><span>${(cents() / 100).toFixed(2)}</span></i></div>`;
+  function noahScreen() {
+    if (state === "draft") return `
+      <div class="tb-form">
+        <label>Amount<input type="text" inputmode="decimal" value="${esc(f.amt)}" data-in="amt"></label>
+        <label>What was it for<input type="text" value="${esc(f.what)}" data-in="what"></label>
+        <label>Category<select data-in="cat">${["Rush", "Formal", "Philanthropy", "Social"].map(c => `<option${c === f.cat ? " selected" : ""}>${c}</option>`).join("")}</select></label>
+        ${f.receipt
+          ? `<div class="tb-att tb-pop">${receipt()}<div class="t"><b>receipt.jpg</b><small>Attached</small></div><button type="button" class="tb-link" data-a="unatt">Remove</button></div>`
+          : `<button type="button" class="tb-drop" data-a="att">Add a photo of the receipt<small>tap to attach</small></button>`}
+        <div class="tb-lock">${PENCIL_LOCK}Only you and the treasury can open the receipt.</div>
+        <button type="button" class="tb-btn" data-a="send" ${cents() > 0 && f.what.trim() ? "" : "disabled"} style="justify-content:center">Send request</button>
+      </div>`;
+    const done = state === "approved", bad = state === "rejected";
+    return `<div class="tb-status tb-pop">
+      <div class="tb-att">${receipt()}<div class="t"><b>${money(cents())}</b><small>${esc(f.what)} · ${f.cat}</small></div></div>
+      <ol class="tb-steps">
+        <li class="done"><span>Filed<small>Nov 18 · receipt attached</small></span></li>
+        <li class="${done ? "done" : bad ? "bad" : "now"}"><span>${done ? "Approved by Andre" : bad ? "Declined by Andre" : "Waiting for the treasurer"}<small>${done || bad ? "Nov 19" : "Andre sees it in his queue"}</small></span></li>
+        <li class="${done ? "done" : ""}"><span>In the ledger<small>${done ? `${f.cat} · everyone's balance updated` : "posted on approval"}</small></span></li>
+      </ol>
+      ${bad ? `<div class="tb-note"><b>Note from Andre</b>${esc(note)}</div><button type="button" class="tb-btn ghost" data-a="refile" style="justify-content:center">Fix it and send again</button>` : ""}
+    </div>`;
+  }
+  function queue() {
+    if (state === "draft") return `<div class="tb-calm"><b>No requests waiting</b>When a member files one, it lands here with their receipt.</div>`;
+    const done = state === "approved", bad = state === "rejected";
+    return `<div class="tb-req tb-pop">
+      ${done ? `<span class="tb-stamp">APPROVED</span>` : bad ? `<span class="tb-stamp no">DECLINED</span>` : ""}
+      ${receipt()}
+      <div style="min-width:0">
+        <div class="amt">${money(cents())}</div>
+        <h5>${esc(f.what)}</h5>
+        <div class="m">Noah Kim · ${f.cat} · filed Nov 18</div>
+        ${state === "pending" ? (rejecting
+          ? `<textarea rows="2" data-in="note" aria-label="Note">${esc(note)}</textarea><div class="acts"><button type="button" class="tb-btn no" data-a="reject-ok">Decline with note</button><button type="button" class="tb-link" data-a="reject-cancel">Cancel</button></div>`
+          : `<div class="acts"><button type="button" class="tb-btn ok" data-a="approve">Approve</button><button type="button" class="tb-btn no" data-a="reject">Reject</button></div>`)
+          : `<div class="acts"><button type="button" class="tb-link" data-a="reset">Reset the demo</button></div>`}
+      </div></div>`;
+  }
+  function mini() {
+    const rows = LEDGER.slice(-3).reverse();
+    const extra = state === "approved" ? [{ d: "2026-11-19", k: "out", cat: f.cat, t: `Reimbursement: Noah Kim - ${f.what}`, c: cents(), id: "r" }] : [];
+    const bal = balanceOf(LEDGER) - (state === "approved" ? cents() : 0);
+    return `<div class="tb-mini"><div class="tb-card">
+      <div class="hd"><span class="tb-k">Ledger · what every member sees</span><b>${money(bal)}</b></div>
+      ${[...extra, ...rows].map(e => `<div class="tb-r${e.id ? " tb-flash" : ""}"><span class="d">${fmtD(e.d)}</span><span class="tb-dot" style="background:${CAT[e.cat]?.c}"></span><span class="t">${esc(e.t)}</span><span class="a${e.k === "in" ? " in" : ""}">${money(signed(e), true)}</span></div>`).join("")}
+    </div></div>`;
+  }
+  function render() {
+    root.innerHTML = `<div class="tb-pair">
+      <div>
+        <div class="tb-who">${av("Noah Kim", 1)}<span><b>Noah's phone</b> · Philanthropy chair</span></div>
+        <div class="tb-phone" data-accent="lilac"><div class="tb-screen">
+          <div class="tb-apphd"><b>${state === "draft" ? "Request a reimbursement" : "Your request"}</b></div>
+          ${noahScreen()}
+        </div></div>
+      </div>
+      <div>
+        <div class="tb-who">${av("Andre Whitfield", 3)}<span><b>Andre's laptop</b> · Treasurer</span></div>
+        <div class="bld bld-win">
+          <div class="bld-bar"><i></i><i></i><i></i><span>chaptos.com/org/alpha-delta/treasury?tab=Reimbursements</span></div>
+          <div class="tb-tabs"><span>Overview</span><span>Transactions</span><span>Dues</span><span>Reports</span><span class="on">Reimbursements${state === "pending" ? " · 1" : ""}</span></div>
+          <div class="tb-queue">${queue()}</div>
+          ${mini()}
+        </div>
+      </div></div>`;
+  }
+  root.addEventListener("click", e => {
+    const t = e.target.closest("button"); if (!t || t.disabled) return;
+    const a = t.dataset.a;
+    if (a === "att") f.receipt = true;
+    else if (a === "unatt") f.receipt = false;
+    else if (a === "send") state = "pending";
+    else if (a === "approve") state = "approved";
+    else if (a === "reject") rejecting = true;
+    else if (a === "reject-cancel") rejecting = false;
+    else if (a === "reject-ok") { state = "rejected"; rejecting = false; }
+    else if (a === "refile") { state = "draft"; f.receipt = false; }
+    else if (a === "reset") reset();
+    else return;
+    render();
+  });
+  root.addEventListener("input", e => {
+    const k = e.target.dataset.in; if (!k) return;
+    if (k === "note") { note = e.target.value; return; }
+    f[k] = e.target.value;
+    const b = $('[data-a="send"]', root); if (b) b.disabled = !(cents() > 0 && f.what.trim());
+  });
+  root.addEventListener("change", e => { if (e.target.dataset.in === "cat") f.cat = e.target.value; });
+  render();
+})();
+
+/* ============================================================
+   Reading aids, as PostRail does them
+   ============================================================ */
+(() => {
+  const ids = [...document.querySelectorAll(".bl__rail li a")].map(a => a.getAttribute("href").slice(1));
+  const lis = [...document.querySelectorAll(".bl__rail li")];
+  const bar = $(".progress i"), rail = $(".bl__railin");
+  let raf = 0;
+  const tick = () => {
+    raf = 0;
+    let cur = 0;
+    ids.forEach((id, i) => { const el = document.getElementById(id); if (el && el.getBoundingClientRect().top < innerHeight * .4) cur = i; });
+    lis.forEach((li, i) => li.classList.toggle("is-on", i === cur));
+    const body = $(".bl__body"); const r = body.getBoundingClientRect();
+    bar.style.width = Math.min(1, Math.max(0, (innerHeight * .5 - r.top) / r.height)) * 100 + "%";
+    const rr = rail.getBoundingClientRect();
+    if (rr.height) rail.classList.toggle("is-hidden", [...document.querySelectorAll(".bl__stage")].some(s => { const b = s.getBoundingClientRect(); return b.top < rr.bottom + 28 && b.bottom > rr.top - 28; }));
+  };
+  const sn = $(".sn");
+  const on = () => { sn && sn.classList.toggle("scrolled", scrollY > 8); if (!raf) raf = requestAnimationFrame(tick); };
+  on(); tick(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on);
+})();
+})();
+
+</script></body></html>

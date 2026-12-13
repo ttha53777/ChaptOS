@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talking Tile Motion</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* ── Page tokens: the app's paper day palette ─────────────────────────── */
+:root {
+  --paper: #FFFCF6; --card: #FFFFFF; --ink: #26211B; --muted: #6B5E4E; --faint: #9A8D7B;
+  --line: #EBE1CF; --lilac: #E3D9FF; --lilac-soft: #F6F1FF; --lilac-ink: #6D4FC2;
+  --butter: #FFE5A0; --mint: #CDEFD9; --sky: #CFE6FF; --peach: #FFD9C2;
+  --spring: cubic-bezier(.16,.9,.3,1.02);
+  --ease: cubic-bezier(.45,0,.25,1);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 16px/1.6 Inter, system-ui, sans-serif; overflow-x: clip;
+  background-image:
+    radial-gradient(40rem 26rem at 8% -4%, rgba(227,217,255,.55), transparent 70%),
+    radial-gradient(34rem 22rem at 100% 12%, rgba(255,229,160,.35), transparent 70%);
+  background-attachment: fixed;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 56px 24px 96px; }
+.kicker { display: flex; align-items: center; gap: 10px; font: 500 12px/1 'IBM Plex Mono', monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.kicker::before { content: ""; width: 22px; height: 2px; background: #B79BF0; }
+h1 { margin: 14px 0 12px; font: 600 clamp(36px, 6vw, 58px)/1.02 'Bricolage Grotesque', sans-serif; letter-spacing: -.03em; }
+h2 { margin: 0 0 6px; font: 600 28px/1.1 'Bricolage Grotesque', sans-serif; letter-spacing: -.025em; }
+.hi { background: var(--butter); padding: 0 .18em; border-radius: 6px 10px 7px 9px; display: inline-block; transform: rotate(-.7deg); }
+.lede { max-width: 620px; margin: 0; color: var(--muted); font-size: 17px; }
+section { margin-top: 72px; }
+.sec-lede { margin: 0 0 24px; color: var(--muted); max-width: 640px; }
+.mono { font: 500 11px/1.4 'IBM Plex Mono', monospace; letter-spacing: .06em; color: var(--muted); }
+
+/* ── The mark ─────────────────────────────────────────────────────────────
+   One SVG, every state is a data-state on it. Nesting keeps the two kinds of
+   motion apart: wrappers that *transition* to a pose (.pose, .look, .eye) and
+   wrappers that *loop* inside them (.motion, .drift, .blink). Switching state
+   then eases between poses instead of snapping when a loop stops. */
+.mk { width: var(--s, 96px); height: var(--s, 96px); display: block; overflow: visible; flex: none;
+  --mk-ink: #26211B; --mk-fill: #E3D9FF; }
+.mk * { transform-box: fill-box; transform-origin: center; }
+.mk .pose, .mk .motion { transform-box: view-box; transform-origin: 20px 27px; }
+.mk .pose  { transition: transform .55s var(--spring); }
+.mk .look  { transition: transform .5s var(--spring); }
+.mk .eye   { transition: transform .35s var(--spring); }
+.mk .tile  { fill: var(--mk-fill); stroke: var(--mk-ink); stroke-width: 2.4; stroke-linejoin: round;
+  transition: fill .5s var(--ease), stroke .5s var(--ease); }
+.mk .pupil, .mk .m-o-shape { fill: var(--mk-ink); transition: fill .5s var(--ease); }
+.mk .happy, .mk .dash, .mk .m-smile, .mk .m-flat, .mk .m-wave {
+  fill: none; stroke: var(--mk-ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: stroke .5s var(--ease); }
+/* Swappable features rest hidden and slightly shrunk; a state turns one on. */
+.mk .happy, .mk .dash, .mk .m-smile, .mk .m-o, .mk .m-flat, .mk .m-wave {
+  opacity: 0; transform: scale(.55);
+  transition: opacity .2s var(--ease), transform .4s var(--spring), stroke .5s var(--ease); }
+.mk .pupil-wrap { transition: opacity .2s var(--ease), transform .35s var(--spring); }
+
+/* Blink: on by default, staggered per instance by --bd. */
+.mk .blink { animation: blink 5.4s var(--bd, 0s) infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+
+/* idle — a small closed smile, a breath you barely notice */
+.mk[data-state="idle"] .m-smile { opacity: 1; transform: none; }
+.mk[data-state="idle"] .motion { animation: breathe 4.8s var(--ease) infinite; }
+@keyframes breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-.45px); } }
+
+/* hover — leans in (the old tile's -4° tilt), looks up at you */
+.mk[data-state="hover"] .pose { transform: translateY(-.9px) rotate(-4deg); }
+.mk[data-state="hover"] .look { transform: translate(0, -.7px); }
+.mk[data-state="hover"] .m-smile { opacity: 1; transform: scale(1.14, 1.1); }
+
+/* listening — eyes open a touch, mouth a small o, slow nod */
+.mk[data-state="listening"] .eye { transform: scale(1.16); }
+.mk[data-state="listening"] .m-o { opacity: 1; transform: scale(.5); }
+.mk[data-state="listening"] .motion { animation: nod 2.8s var(--ease) infinite; }
+@keyframes nod { 0%, 100% { transform: rotate(0); } 28% { transform: rotate(-2.4deg); } 56% { transform: rotate(.8deg); } }
+
+/* thinking — glances up and drifts across, mouth pulled to one side */
+.mk[data-state="thinking"] .look { transform: translate(1px, -1.5px); }
+.mk[data-state="thinking"] .drift { animation: drift 4.2s var(--ease) infinite; }
+.mk[data-state="thinking"] .m-flat { opacity: 1; transform: translateX(1.1px) scaleX(.85); }
+/* thought bubbles build in a row over the right side of its head, all one
+   size, left to right with a little space between, then clear and repeat */
+.mk .thought circle { fill: #FFFCF6; stroke: var(--mk-ink); stroke-width: 1; opacity: 0; transform: scale(.3); }
+.mk[data-state="thinking"] .thought .t1 { animation: think-bub 2.1s var(--spring) infinite; }
+.mk[data-state="thinking"] .thought .t2 { animation: think-bub 2.1s var(--spring) .25s infinite; }
+.mk[data-state="thinking"] .thought .t3 { animation: think-bub 2.1s var(--spring) .5s infinite; }
+@keyframes think-bub { 0% { opacity: 0; transform: scale(.3); } 16%, 64% { opacity: 1; transform: none; }
+  80%, 100% { opacity: 0; transform: scale(.85); } }
+.mk[data-state="thinking"] .blink { animation-duration: 7s; }
+@keyframes drift { 0%, 100% { transform: translate(0, 0); } 38% { transform: translate(-1.8px, 0); } 70% { transform: translate(-.7px, .3px); } }
+
+/* answering — it writes rather than talks. A pencil writes two quick cursive
+   "words" under the bubble, lifting between them, then the writing fades and
+   it goes back to the start. The script below drives the tip along the actual
+   stroke, so the line always comes off the lead. Eyes follow the pencil. */
+.mk .pencil { opacity: 0; transition: opacity .2s var(--ease); }
+.mk .pencil .p-body { fill: #FFE5A0; }
+.mk .pencil .p-wood { fill: #F4D6AE; }
+.mk .pencil .p-band { fill: #D3C9BA; }
+.mk .pencil .p-rub  { fill: #FFC9D3; }
+.mk .pencil .p-body, .mk .pencil .p-wood, .mk .pencil .p-band, .mk .pencil .p-rub {
+  stroke: var(--mk-ink); stroke-width: 1.6; stroke-linejoin: round; }
+.mk .pencil .p-lead { fill: var(--mk-ink); }
+/* Its transform attribute must pivot on the SVG origin, not the shared fill-box centre. */
+.mk .p-move { transform-box: view-box; transform-origin: 0 0; }
+.mk .script { opacity: 0; }
+.mk .script path { fill: none; stroke: var(--mk-ink); stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1; }
+.mk[data-state="answering"] .pencil, .mk[data-state="answering"] .script { opacity: 1; }
+.mk[data-state="answering"] .m-smile { opacity: 1; transform: scale(.8); }
+.mk[data-state="answering"] .look { transform: translate(.4px, .9px); }
+
+/* done — happy eyes, wider smile, one small hop on arrival */
+.mk[data-state="done"] .pupil-wrap { opacity: 0; transform: scale(.4); }
+.mk[data-state="done"] .happy { opacity: 1; transform: none; }
+.mk[data-state="done"] .m-smile { opacity: 1; transform: scale(1.3, 1.2); }
+.mk[data-state="done"] .motion { animation: hop .9s var(--spring) 1; }
+.mk[data-state="done"].loop .motion { animation: hop-loop 3.6s var(--spring) infinite; }
+@keyframes hop { 0% { transform: none; } 30% { transform: translateY(-1.2px) scale(1.05); } 60% { transform: scale(.985); } 100% { transform: none; } }
+@keyframes hop-loop { 0% { transform: none; } 8% { transform: translateY(-1.2px) scale(1.05); } 16% { transform: scale(.985); } 25%, 100% { transform: none; } }
+
+/* unsure — head tilt, one brow-ish eye raised, wavering mouth (decline / ask-back) */
+.mk[data-state="unsure"] .eye-l { transform: translateY(-.5px); }
+.mk[data-state="unsure"] .m-wave { opacity: 1; transform: none; }
+.mk[data-state="unsure"] .motion { animation: tilt 3.6s var(--ease) infinite; }
+@keyframes tilt { 0%, 100% { transform: rotate(0); } 35%, 72% { transform: rotate(6deg); } }
+
+/* offline — the colour drains, eyes close to dashes, nothing moves */
+.mk[data-state="offline"] { --mk-ink: #8C8174; --mk-fill: #EFEAE2; }
+.mk[data-state="offline"] .pupil-wrap { opacity: 0; transform: scale(.4); }
+.mk[data-state="offline"] .dash { opacity: 1; transform: none; }
+.mk[data-state="offline"] .m-flat { opacity: 1; transform: scaleX(.8); }
+.mk[data-state="offline"] .blink { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mk *, .mk { animation: none !important; }
+  .mk * { transition-duration: .01ms !important; }
+}
+
+/* ── Stage ──────────────────────────────────────────────────────────────── */
+.stage { margin-top: 40px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; }
+.stage-card { background: var(--lilac-soft); border: 1.5px solid var(--line); border-radius: 24px; min-height: 420px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 32px; position: relative; }
+.stage-card .mk { --s: min(240px, 52vw); }
+.caption { text-align: center; min-height: 52px; }
+.caption b { display: block; font: 600 20px/1.2 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; }
+.caption span { color: var(--muted); font-size: 14px; }
+.panel { background: var(--card); border: 1.5px solid var(--line); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.states { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.state-btn { display: flex; align-items: center; gap: 12px; text-align: left; min-height: 52px; padding: 8px 12px; border-radius: 14px;
+  border: 1.5px solid var(--line); background: var(--paper); color: var(--ink); font: 500 14px/1.25 Inter, sans-serif; cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, transform .2s var(--spring); }
+.state-btn:hover { border-color: #CDBFA8; }
+.state-btn:focus-visible { outline: 2px solid var(--lilac-ink); outline-offset: 2px; }
+.state-btn[aria-pressed="true"] { border-color: var(--ink); box-shadow: 3px 3px 0 var(--lilac); transform: translate(-1px, -1px); }
+.state-btn .mk { --s: 28px; }
+.play { margin-top: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 20px;
+  border-radius: 999px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--paper); font: 600 15px Inter, sans-serif; cursor: pointer;
+  box-shadow: 3px 3px 0 var(--lilac); transition: transform .2s var(--spring), box-shadow .2s; }
+.play:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--lilac); }
+.play:focus-visible { outline: 2px solid var(--lilac-ink); outline-offset: 3px; }
+.play svg { width: 14px; height: 14px; }
+.seq { display: flex; gap: 6px; flex-wrap: wrap; }
+.seq i { font-style: normal; font: 500 11px/1 'IBM Plex Mono', monospace; color: var(--faint); padding: 6px 8px; border-radius: 999px; border: 1px solid var(--line); transition: color .2s, background .2s, border-color .2s; }
+.seq i.on { color: var(--ink); background: var(--lilac); border-color: var(--ink); }
+
+/* ── State grid ─────────────────────────────────────────────────────────── */
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+.card .faces { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 14px 6px 4px; }
+.card .faces .mk:first-child { --s: 88px; }
+.card .faces .small { display: flex; align-items: flex-end; gap: 10px; }
+.card .faces .small .mk:nth-child(1) { --s: 28px; }
+.card .faces .small .mk:nth-child(2) { --s: 18px; }
+.card h3 { margin: 0; font: 600 19px/1.2 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; }
+.card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.card .when { margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--line); }
+
+/* ── In context ─────────────────────────────────────────────────────────── */
+.ctx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px; align-items: stretch; }
+.ctx-cell { background: var(--card); border: 1.5px solid var(--line); border-radius: 24px; padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+.ctx-cell .stagearea { flex: 1; display: grid; place-items: center; min-height: 160px; border-radius: 16px; background: #F7F2E9;
+  background-image: radial-gradient(#E6DCCB 1px, transparent 1px); background-size: 14px 14px; }
+.launcher { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px 0 12px; border-radius: 999px;
+  border: 1.5px solid var(--ink); background: var(--card); color: var(--ink); font: 600 15px Inter, sans-serif; cursor: pointer;
+  box-shadow: 4px 4px 0 var(--lilac); transition: transform .3s var(--spring), box-shadow .3s var(--spring); }
+.launcher:hover, .launcher:focus-visible { transform: translateY(-1px); box-shadow: 5px 5px 0 var(--lilac); }
+.launcher:focus-visible { outline: 2px solid var(--lilac-ink); outline-offset: 3px; }
+.launcher .mk { --s: 24px; }
+.launcher kbd { font: 500 10px 'IBM Plex Mono', monospace; color: var(--faint); border: 1px solid var(--line); border-radius: 5px; padding: 2px 5px; }
+.phone-fab { width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--ink); background: var(--card); display: grid; place-items: center;
+  box-shadow: 4px 4px 0 var(--lilac); cursor: pointer; transition: transform .3s var(--spring); }
+.phone-fab:hover { transform: translateY(-1px); }
+.phone-fab:focus-visible { outline: 2px solid var(--lilac-ink); outline-offset: 3px; }
+.phone-fab .mk { --s: 32px; }
+.launch-row { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; justify-content: center; }
+
+.spot { border: 1.5px solid var(--ink); border-radius: 18px; background: var(--card); box-shadow: 4px 4px 0 var(--lilac); overflow: hidden; }
+.spot-bar { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.spot-bar .mk { --s: 32px; }
+.spot-bar .t { font: 600 17px 'Bricolage Grotesque', sans-serif; letter-spacing: -.02em; }
+.spot-bar .status { margin-left: auto; font: 500 11px 'IBM Plex Mono', monospace; color: var(--muted); letter-spacing: .04em; transition: opacity .25s; }
+.spot-body { padding: 18px 18px 20px; display: flex; flex-direction: column; gap: 12px; min-height: 196px; }
+.q { align-self: flex-end; border: 1.5px solid var(--ink); border-radius: 14px; padding: 8px 14px; font-size: 14px; font-weight: 500; box-shadow: 2px 2px 0 var(--sky);
+  opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .4s var(--spring); }
+.q.show { opacity: 1; transform: none; }
+.work { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; opacity: 0; max-height: 0; overflow: hidden;
+  transition: opacity .3s, max-height .35s var(--ease); }
+.work.show { opacity: 1; max-height: 24px; }
+.work .dot { width: 6px; height: 6px; border-radius: 50%; background: #B79BF0; animation: pulse 1.2s var(--ease) infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.ans { font-size: 15px; line-height: 1.55; min-height: 48px; }
+.ans b { background: var(--butter); padding: 0 3px; border-radius: 4px; font-weight: 600; }
+.ask-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ghost { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--paper); color: var(--ink);
+  font: 600 14px Inter, sans-serif; cursor: pointer; }
+.ghost:focus-visible { outline: 2px solid var(--lilac-ink); outline-offset: 2px; }
+.ghost[disabled] { opacity: .45; cursor: default; }
+
+/* ── Spec ───────────────────────────────────────────────────────────────── */
+.spec { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--card); border: 1.5px solid var(--line); border-radius: 20px; overflow: hidden; }
+.spec th, .spec td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.spec th { font: 500 11px 'IBM Plex Mono', monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); background: #FBF7EF; }
+.spec tr:last-child td { border-bottom: 0; }
+.spec td:first-child { font-weight: 600; white-space: nowrap; }
+.spec-box { overflow-x: auto; border-radius: 20px; }
+
+
+/* ── Ask-this glyph (decision #2) ───────────────────────────────────────── */
+.cmp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.cmp-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cmp-col > .mono b { color: var(--ink); font-weight: 500; }
+.ans-card { background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.ans-card .verdict { margin: 0; font-size: 16px; line-height: 1.5; }
+.ans-card .verdict b { background: var(--butter); padding: 0 3px; border-radius: 4px; }
+.rows { border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
+.res { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: none; border: 0; border-top: 1px solid var(--line);
+  font: inherit; color: var(--ink); text-align: left; cursor: pointer; min-height: 56px; }
+.res:first-child { border-top: 0; }
+.res:hover, .res:focus-visible { background: #FBF8F2; }
+.res:focus-visible { outline: 2px solid var(--lilac-ink); outline-offset: -2px; }
+.res .av { width: 30px; height: 30px; border-radius: 50%; background: var(--lilac); display: grid; place-items: center; font: 600 11px Inter, sans-serif; flex: none; }
+.res .av.money { background: #FFF3D6; border: 1.5px solid var(--line); }
+.res .tx { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.res .tx b { font-size: 15px; font-weight: 600; }
+.res .tx span { font-size: 13px; color: var(--muted); }
+.res .val { font: 500 13px 'IBM Plex Mono', monospace; }
+.res .chev { width: 16px; display: inline-flex; justify-content: center; color: var(--faint); transition: color .15s; flex: none; }
+.res .chev.ask { color: #A78BE8; }
+.res:hover .chev, .res:focus-visible .chev { color: var(--muted); }
+.res:hover .chev.ask, .res:focus-visible .chev.ask { color: var(--lilac-ink); }
+.follows { display: flex; flex-direction: column; gap: 6px; }
+.chip-next { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 10px 6px 6px; border-radius: 12px; border: 0; background: none;
+  font: 500 15px Inter, sans-serif; color: var(--ink); text-align: left; cursor: pointer; }
+.chip-next:hover, .chip-next:focus-visible { background: #F7F2E9; }
+.chip-next:focus-visible { outline: 2px solid var(--lilac-ink); outline-offset: 1px; }
+.chip-next .tile { width: 28px; height: 28px; border-radius: 8px; background: var(--lilac); border: 1.5px solid var(--ink); display: grid; place-items: center;
+  transform: rotate(-3deg); box-shadow: 1.5px 1.5px 0 var(--butter); transition: transform .25s var(--spring); flex: none; }
+.chip-next:hover .tile { transform: rotate(0) scale(1.06); }
+.pill-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1.5px dashed var(--line); border-radius: 12px; font-size: 14px; }
+.go { display: inline-flex; align-items: center; gap: 5px; font: 600 12px Inter, sans-serif; color: var(--lilac-ink); }
+.family { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 16px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line); }
+.family figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); }
+.family figure span { color: var(--ink); display: inline-flex; }
+.family .sep { width: 1px; align-self: stretch; background: var(--line); }
+.why { margin: 20px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.why li { background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 16px 18px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+.why li b { display: block; color: var(--ink); font: 600 16px 'Bricolage Grotesque', sans-serif; letter-spacing: -.01em; margin-bottom: 4px; }
+@media (max-width: 980px) { .cmp, .why { grid-template-columns: minmax(0, 1fr); } }
+
+@media (max-width: 980px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage, .ctx { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 40px 16px 72px; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .states { grid-template-columns: minmax(0, 1fr); }
+  .stage-card { min-height: 340px; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="kicker">Ask Chapt · mark A in motion</div>
+  <h1>The talking <span class="hi">tile</span></h1>
+  <p class="lede">The ChaptOS smile tile with a speech tail, in eight states. Every move stays within about one unit of a 40-unit grid, so at launcher size it reads as life, not animation.</p>
+
+  <!-- Stage -->
+  <div class="stage">
+    <div class="stage-card">
+      <div id="stage-mark"></div>
+      <div class="caption" aria-live="polite"><b id="cap-t">Idle</b><span id="cap-d">Launcher at rest. Breathes, blinks every few seconds.</span></div>
+    </div>
+    <div class="panel">
+      <div class="mono">Pick a state</div>
+      <div class="states" id="state-btns"></div>
+      <button class="play" id="play" type="button">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>
+        <span>Play a conversation</span>
+      </button>
+      <div class="seq" id="seq" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <!-- State grid -->
+  <section>
+    <h2>Every state, looping</h2>
+    <p class="sec-lede">Each at 88, 28 and 18px. The two small ones are roughly the Spotlight header and the launcher pill, and need to work without anyone looking closely.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- In context -->
+  <section>
+    <h2>In place</h2>
+    <p class="sec-lede">Hover the launchers. Ask in the Spotlight to watch the header go through a whole turn: listening, working, answering, answered.</p>
+    <div class="ctx">
+      <div class="ctx-cell">
+        <div class="mono">Launchers · hover or focus</div>
+        <div class="stagearea">
+          <div class="launch-row">
+            <button class="launcher" type="button" data-hover-mark aria-label="Ask Chapt"><span data-mark="idle"></span>Ask Chapt <kbd>⌘K</kbd></button>
+            <button class="phone-fab" type="button" data-hover-mark aria-label="Ask Chapt"><span data-mark="idle"></span></button>
+          </div>
+        </div>
+      </div>
+      <div class="ctx-cell">
+        <div class="mono">Spotlight header</div>
+        <div class="spot">
+          <div class="spot-bar"><span id="spot-mark"></span><span class="t">Ask Chapt</span><span class="status" id="spot-status">Ready</span></div>
+          <div class="spot-body">
+            <div class="q" id="spot-q">Who still owes dues this term?</div>
+            <div class="work" id="spot-work"><span class="dot"></span><span id="spot-work-t">Reading the dues ledger</span></div>
+            <div class="ans" id="spot-ans"></div>
+          </div>
+        </div>
+        <div class="ask-row">
+          <button class="ghost" type="button" id="ask">Ask</button>
+          <button class="ghost" type="button" id="ask-bad">Ask something it can't answer</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ask-this glyph -->
+  <section>
+    <h2>Inside answers: the "ask this" glyph</h2>
+    <p class="sec-lede">The sparkle shows up in three places inside an answer: on a row that asks a follow-up when you tap it, on the tile of each suggested follow-up, and in the small "Ask" pill. The proposal swaps it for the mark's own bubble outline, with no face. The face stays on the one mark that's alive.</p>
+    <div class="cmp">
+      <div class="cmp-col" data-variant="spark"><div class="mono"><b>Today</b> · sparkle</div></div>
+      <div class="cmp-col" data-variant="bubble"><div class="mono"><b>Proposed</b> · bubble outline</div></div>
+    </div>
+    <div class="family" style="margin-top: 20px" aria-label="Row affordances at their real sizes">
+      <figure><span id="fam-ask14"></span><figcaption class="mono">ask · 14</figcaption></figure>
+      <figure><span id="fam-ask11"></span><figcaption class="mono">ask · 11</figcaption></figure>
+      <div class="sep"></div>
+      <figure><span id="fam-chev"></span><figcaption class="mono">open</figcaption></figure>
+      <figure><span id="fam-arrow"></span><figcaption class="mono">go to screen</figcaption></figure>
+      <figure><span id="fam-plus"></span><figcaption class="mono">draft</figcaption></figure>
+    </div>
+    <ul class="why">
+      <li><b>Says what it does</b>A speech bubble means "ask". A sparkle means "AI", which tells you nothing about what tapping does.</li>
+      <li><b>One family</b>It's the mark's silhouette, so every "ask" in an answer points back to Ask Chapt without repeating the face.</li>
+      <li><b>Sits with its siblings</b>Same outline weight as open (›), go (→) and draft (+), so a row's trailing icon is read by shape, not by colour.</li>
+    </ul>
+  </section>
+
+  <!-- Spec -->
+  <section>
+    <h2>Motion spec</h2>
+    <p class="sec-lede">Units are the mark's own 40×40 grid. Poses ease in on the app's spring <span class="mono">cubic-bezier(.16,.9,.3,1.02)</span>, loops on a soft in-out. With reduced motion on, every state is a still face.</p>
+    <div class="spec-box">
+      <table class="spec">
+        <thead><tr><th>State</th><th>Face</th><th>Motion</th><th>In the app</th></tr></thead>
+        <tbody id="spec"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+/* Cursive scribble: a looping curve (x = a·t + b·sin t) gives "e/l"-style loops
+   that run right along the bottom and curl back over the top. Each loop gets
+   its own height so it reads as a word, not a spring. */
+function cursive(x0, y0, heights) {
+  const a = .3, b = .5, pts = [[x0 - .6, y0 + .15]];
+  const end = 2 * Math.PI * heights.length;
+  for (let t = 0; t <= end + 1e-6; t += .18) {
+    const h = heights[Math.min(heights.length - 1, Math.floor(t / (2 * Math.PI)))];
+    pts.push([x0 + a * t + b * Math.sin(t), y0 - h * (1 - Math.cos(t)) / 2]);
+  }
+  const l = pts[pts.length - 1]; pts.push([l[0] + .8, l[1] - .4]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, cum, total: cum[cum.length - 1], d: "M" + pts.map(p => p[0].toFixed(2) + " " + p[1].toFixed(2)).join("L") };
+}
+function pointAt(w, p) {
+  const s = Math.max(0, Math.min(1, p)) * w.total;
+  let i = 1; while (i < w.cum.length - 1 && w.cum[i] < s) i++;
+  const k = (s - w.cum[i - 1]) / ((w.cum[i] - w.cum[i - 1]) || 1);
+  return [w.pts[i - 1][0] + (w.pts[i][0] - w.pts[i - 1][0]) * k, w.pts[i - 1][1] + (w.pts[i][1] - w.pts[i - 1][1]) * k];
+}
+const WORDS = [cursive(19.8, 37.4, [1.5, 2.8, 1.6]), cursive(27.4, 37.4, [2.6, 1.5])];
+</script>
+<script>
+const MARK = `<svg class="mk" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><g class="pose"><g class="motion">
+<path class="tile" d="M11.5 3.5h17a9 9 0 0 1 9 9v9.5a9 9 0 0 1-9 9H18.5l-7.2 6v-6.1a9 9 0 0 1-8.8-8.9v-9.5a9 9 0 0 1 9-9z"/>
+<g class="look"><g class="drift">
+<g class="eye eye-l"><g class="pupil-wrap"><g class="blink"><circle class="pupil" cx="14.6" cy="14.6" r="1.9"/></g></g><path class="happy" d="M12.5 15.6q2.1-2.6 4.2 0"/><path class="dash" d="M13 14.8h3.2"/></g>
+<g class="eye eye-r"><g class="pupil-wrap"><g class="blink"><circle class="pupil" cx="25.4" cy="14.6" r="1.9"/></g></g><path class="happy" d="M23.3 15.6q2.1-2.6 4.2 0"/><path class="dash" d="M23.8 14.8h3.2"/></g>
+<g class="mouth"><path class="m-smile" d="M16.9 21.4q3.1 3.3 6.2 0"/><g class="m-o"><ellipse class="m-o-shape" cx="20" cy="22.2" rx="2.6" ry="2.9"/></g><path class="m-flat" d="M18.2 22.4h3.6"/><path class="m-wave" d="M16.8 22.6q1.6-1.5 3.2 0t3.2 0"/></g>
+</g></g></g>
+<g class="thought"><circle class="t1" cx="22.6" cy="-.6" r="1.35"/><circle class="t2" cx="27.3" cy="-.6" r="1.35"/><circle class="t3" cx="32" cy="-.6" r="1.35"/></g>
+<g class="script"><path class="w1" pathLength="1" d="${WORDS[0].d}"/><path class="w2" pathLength="1" d="${WORDS[1].d}"/></g>
+<g class="pencil"><g class="p-move">
+<path class="p-wood" d="M0 0L3.6-1.9V1.9z"/><path class="p-lead" d="M0 0L1.3-.68V.68z"/>
+<rect class="p-body" x="3.6" y="-1.9" width="8.4" height="3.8"/><rect class="p-band" x="12" y="-1.9" width="1.7" height="3.8"/>
+<rect class="p-rub" x="13.7" y="-1.9" width="2.4" height="3.8" rx="1"/>
+</g></g>
+</g></svg>`;
+
+const STATES = [
+  { id: "idle", name: "Idle", desc: "Launcher at rest. Breathes, blinks every few seconds.",
+    face: "Closed smile", motion: "Breath 0.45u / 4.8s · blink every 5.4s", when: "Launcher, Spotlight header between turns" },
+  { id: "hover", name: "Hover", desc: "Leans in and looks up at you.",
+    face: "Smile widens 14%", motion: "Tilt −4°, lift 0.9u, eyes up 0.7u", when: "Pointer or focus on the launcher" },
+  { id: "listening", name: "Listening", desc: "Eyes open a touch, small o, a slow nod.",
+    face: "Eyes ×1.16, half-size o", motion: "Nod −2.4° / 2.8s", when: "Dictation on, or a question being typed" },
+  { id: "thinking", name: "Thinking", desc: "Thought bubbles build in a row over its head; eyes look up at them.",
+    face: "Flat mouth pulled right, eyes up-right", motion: "Three bubbles build left to right / 2.1s · eyes drift 1.8u / 4.2s", when: "The working line is running" },
+  { id: "answering", name: "Answering", desc: "Writes instead of talking: a pencil scribbles two quick cursive words.",
+    face: "Small closed smile, eyes follow the pencil", motion: "Word 0.48s · lift 0.12s · word 0.4s · hold · fade, 2s loop", when: "The answer is streaming in" },
+  { id: "done", name: "Answered", desc: "Happy eyes, a single small hop.",
+    face: "Arc eyes, wide smile", motion: "One hop 1.2u, 0.9s, then still", when: "Answer landed, or an approval went through" },
+  { id: "unsure", name: "Unsure", desc: "Head tilt, a wavering mouth.",
+    face: "One eye raised, wave mouth", motion: "Tilt 6° / 3.6s", when: "Decline or ask-back (clarify) answers" },
+  { id: "offline", name: "Offline", desc: "The colour drains and nothing moves.",
+    face: "Dash eyes, flat mouth, grey", motion: "None", when: "Chat disabled for the org, or no connection" },
+];
+const byId = Object.fromEntries(STATES.map(s => [s.id, s]));
+
+let blinkSeed = 0;
+function mount(el, state, extra = "") {
+  el.innerHTML = MARK;
+  const svg = el.firstElementChild;
+  svg.dataset.state = state;
+  // Stagger blinks so a page full of marks doesn't blink in unison.
+  svg.style.setProperty("--bd", `${-((blinkSeed++ * 1.7) % 5.4).toFixed(2)}s`);
+  if (extra) svg.classList.add(...extra.split(" "));
+  return svg;
+}
+const setState = (svg, s) => { svg.dataset.state = s; };
+
+/* Stage */
+const stage = mount(document.getElementById("stage-mark"), "idle");
+const capT = document.getElementById("cap-t"), capD = document.getElementById("cap-d");
+const btnWrap = document.getElementById("state-btns");
+const seq = document.getElementById("seq");
+let playing = null;
+
+function showOnStage(id) {
+  setState(stage, id);
+  capT.textContent = byId[id].name; capD.textContent = byId[id].desc;
+  btnWrap.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.s === id)));
+}
+STATES.forEach(s => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "state-btn"; b.dataset.s = s.id; b.setAttribute("aria-pressed", String(s.id === "idle"));
+  const holder = document.createElement("span");
+  mount(holder, s.id, "loop");
+  b.append(holder, document.createTextNode(s.name));
+  b.addEventListener("click", () => { stopPlay(); showOnStage(s.id); });
+  btnWrap.appendChild(b);
+});
+
+const CONVO = [["idle", 1600], ["hover", 1400], ["listening", 2400], ["thinking", 3200], ["answering", 2800], ["done", 2400], ["idle", 0]];
+CONVO.slice(0, -1).forEach(([id]) => { const i = document.createElement("i"); i.textContent = byId[id].name; seq.appendChild(i); });
+function stopPlay() { if (playing) { clearTimeout(playing); playing = null; } seq.querySelectorAll("i").forEach(i => i.classList.remove("on")); }
+document.getElementById("play").addEventListener("click", () => {
+  stopPlay();
+  let k = 0;
+  const step = () => {
+    const [id, ms] = CONVO[k];
+    showOnStage(id);
+    seq.querySelectorAll("i").forEach((i, n) => i.classList.toggle("on", n === k));
+    if (++k < CONVO.length && ms) playing = setTimeout(step, ms); else stopPlay();
+  };
+  step();
+});
+
+/* Grid */
+const grid = document.getElementById("grid");
+STATES.forEach(s => {
+  const c = document.createElement("article");
+  c.className = "card";
+  c.innerHTML = `<div class="faces"><span data-big></span><div class="small"><span data-a></span><span data-b></span></div></div>
+    <h3>${s.name}</h3><p>${s.desc}</p><div class="when mono">${s.when}</div>`;
+  mount(c.querySelector("[data-big]"), s.id, "loop");
+  mount(c.querySelector("[data-a]"), s.id, "loop");
+  mount(c.querySelector("[data-b]"), s.id, "loop");
+  // Unwrap the holder spans so the size rules (.faces .mk:first-child) match.
+  c.querySelectorAll(".faces span").forEach(h => h.replaceWith(h.firstElementChild));
+  grid.appendChild(c);
+});
+
+/* Launchers */
+document.querySelectorAll("[data-hover-mark]").forEach(btn => {
+  const svg = mount(btn.querySelector("[data-mark]"), "idle");
+  const on = () => setState(svg, "hover"), off = () => setState(svg, "idle");
+  btn.addEventListener("pointerenter", on); btn.addEventListener("pointerleave", off);
+  btn.addEventListener("focus", on); btn.addEventListener("blur", off);
+});
+
+/* Spotlight turn */
+const spot = mount(document.getElementById("spot-mark"), "idle");
+const st = document.getElementById("spot-status"), q = document.getElementById("spot-q"),
+      work = document.getElementById("spot-work"), workT = document.getElementById("spot-work-t"), ans = document.getElementById("spot-ans");
+const askBtns = [document.getElementById("ask"), document.getElementById("ask-bad")];
+let timers = [];
+const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+function typeOut(html, ms) {
+  // Streams plain words; bold spans arrive whole.
+  const parts = html.match(/<b>.*?<\/b>|\S+\s*/g); let i = 0; ans.innerHTML = "";
+  const id = setInterval(() => { ans.innerHTML += parts[i++]; if (i >= parts.length) clearInterval(id); }, ms / parts.length);
+  timers.push(id);
+}
+function runTurn(good) {
+  timers.forEach(clearTimeout); timers = [];
+  askBtns.forEach(b => b.disabled = true);
+  q.textContent = good ? "Who still owes dues this term?" : "What's the weather at formal?";
+  q.classList.remove("show"); work.classList.remove("show"); ans.innerHTML = "";
+  setState(spot, "listening"); st.textContent = "Listening";
+  at(200, () => q.classList.add("show"));
+  at(1500, () => { setState(spot, "thinking"); st.textContent = "Working"; workT.textContent = good ? "Reading the dues ledger" : "Looking for a source"; work.classList.add("show"); });
+  if (good) {
+    at(3900, () => { work.classList.remove("show"); setState(spot, "answering"); st.textContent = "Answering";
+      typeOut("Nine brothers owe <b>$1,240</b>, and four of them are past the October 1 deadline.", 2200); });
+    at(6300, () => { setState(spot, "done"); st.textContent = "Answered"; });
+  } else {
+    at(3600, () => { work.classList.remove("show"); setState(spot, "unsure"); st.textContent = "Can't answer";
+      ans.innerHTML = "I can only see what's in your chapter. Weather isn't in there."; });
+  }
+  at(good ? 8600 : 7400, () => { setState(spot, "idle"); st.textContent = "Ready"; askBtns.forEach(b => b.disabled = false); });
+}
+askBtns[0].addEventListener("click", () => runTurn(true));
+askBtns[1].addEventListener("click", () => runTurn(false));
+
+/* Writing engine: one rAF loop drives every mark that's in "answering". */
+const RM = matchMedia("(prefers-reduced-motion: reduce)");
+const CYCLE = 2000;
+const soft = u => u * .82 + u * u * (3 - 2 * u) * .18;     // near-linear, softened ends
+const lerp = (a, b, k) => a + (b - a) * k;
+function writeFrame(w, t) {
+  const [W1, W2] = WORDS;
+  let p1 = 0, p2 = 0, tip, lift = 0, fade = 1, s = 0;
+  if (t < 480) { p1 = soft(t / 480); tip = pointAt(W1, p1); s = p1 * W1.total; }
+  else if (t < 600) { const u = (t - 480) / 120, a = pointAt(W1, 1), b = pointAt(W2, 0);
+    p1 = 1; tip = [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]; lift = Math.sin(Math.PI * u) * 1.3; }
+  else if (t < 1000) { p1 = 1; p2 = soft((t - 600) / 400); tip = pointAt(W2, p2); s = W1.total + p2 * W2.total; }
+  else if (t < 1450) { p1 = p2 = 1; tip = pointAt(W2, 1); lift = Math.min(1, (t - 1000) / 150) * .8; }
+  else { p1 = p2 = 1; const u = Math.min(1, (t - 1450) / 380), a = pointAt(W2, 1), b = pointAt(W1, 0), e = u * u * (3 - 2 * u);
+    fade = 1 - Math.min(1, (t - 1450) / 250);
+    tip = [lerp(a[0], b[0], e), lerp(a[1], b[1], e)];
+    lift = t < 1830 ? .8 + Math.sin(Math.PI * u) * .6 : .8 * (1 - (t - 1830) / 170); }
+  w.w1.style.strokeDashoffset = 1 - p1; w.w2.style.strokeDashoffset = 1 - p2;
+  w.script.style.opacity = fade;
+  const rot = -52 + Math.sin(s * 2.2) * 3.5;                   // small wrist wobble while writing
+  w.move.setAttribute("transform", `translate(${tip[0].toFixed(2)} ${(tip[1] - lift).toFixed(2)}) rotate(${rot.toFixed(1)}) scale(.6)`);
+  const lx = lerp(-.4, 1, (tip[0] - 19) / 13);              // eyes track the tip
+  w.look.style.transform = `translate(${lx.toFixed(2)}px, .9px)`;
+}
+function tick(now) {
+  document.querySelectorAll(".mk").forEach(svg => {
+    const on = svg.dataset.state === "answering";
+    let w = svg._w;
+    if (!on) {
+      if (w) { w.look.style.transform = ""; w.look.style.transition = ""; w.w1.style.strokeDashoffset = ""; w.w2.style.strokeDashoffset = ""; w.script.style.opacity = ""; svg._w = null; }
+      return;
+    }
+    if (!w) {
+      w = svg._w = { t0: now - (svg.classList.contains("loop") ? Math.random() * CYCLE : 0),
+        look: svg.querySelector(".look"), move: svg.querySelector(".p-move"),
+        w1: svg.querySelector(".w1"), w2: svg.querySelector(".w2"), script: svg.querySelector(".script") };
+      w.look.style.transition = "transform .3s var(--spring)";
+    }
+    writeFrame(w, RM.matches ? 1200 : (now - w.t0) % CYCLE);
+  });
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+/* Ask-this glyph comparison */
+const IC = {
+  spark: (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.5 5L18 9.5 13.5 11 12 16l-1.5-5L6 9.5 10.5 8 12 3z" fill="currentColor"/></svg>`,
+  // The mark's bubble silhouette scaled to the 24-unit icon grid, no face.
+  bubble: (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7.3 3.3h9.4a4.8 4.8 0 0 1 4.8 4.8v5a4.8 4.8 0 0 1-4.8 4.8h-5.4l-4.1 3.4v-3.5a4.8 4.8 0 0 1-4.5-4.7v-5a4.8 4.8 0 0 1 4.6-4.8z"/></svg>`,
+  chev: (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
+  arrow: (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>`,
+  plus: (n) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
+};
+document.querySelectorAll(".cmp-col").forEach(col => {
+  const g = IC[col.dataset.variant];
+  col.insertAdjacentHTML("beforeend", `
+    <div class="ans-card">
+      <p class="verdict">Nine brothers owe <b>$1,240</b>, and four of them are past the October 1 deadline.</p>
+      <div class="rows">
+        <button class="res" type="button"><span class="av">MH</span><span class="tx"><b>Marcus Hale</b><span>Overdue · 28 days</span></span><span class="val">$320</span><span class="chev ask">${g(14)}</span></button>
+        <button class="res" type="button"><span class="av">JK</span><span class="tx"><b>Jordan Kim</b><span>Overdue · 28 days</span></span><span class="val">$280</span><span class="chev ask">${g(14)}</span></button>
+        <button class="res" type="button"><span class="av money">$</span><span class="tx"><b>Fall dues</b><span>Due Oct 1</span></span><span class="val">$1,240</span><span class="chev">${IC.chev(14)}</span></button>
+      </div>
+      <div class="follows">
+        <button class="chip-next" type="button"><span class="tile">${g(14)}</span>Who's on a payment plan?</button>
+        <button class="chip-next" type="button"><span class="tile">${g(14)}</span>Remind them</button>
+      </div>
+      <div class="pill-row"><span>Pay fall dues · by Nov 7</span><span class="go">${g(11)}Ask</span></div>
+    </div>`);
+});
+const fam = (id, html) => { document.getElementById(id).innerHTML = html; };
+fam("fam-ask14", IC.bubble(14)); fam("fam-ask11", IC.bubble(11));
+fam("fam-chev", IC.chev(14)); fam("fam-arrow", IC.arrow(14)); fam("fam-plus", IC.plus(14));
+
+/* Spec */
+document.getElementById("spec").innerHTML = STATES.map(s =>
+  `<tr><td>${s.name}</td><td>${s.face}</td><td>${s.motion}</td><td>${s.when}</td></tr>`).join("");
+</script>
+</body>
+</html>

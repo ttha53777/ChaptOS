@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en" data-theme="ivory">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar Connect Mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Tokens copied from app/paper-aesthetic.css (day + night) */
+:root, html[data-theme="ivory"] {
+  color-scheme: light;
+  --pp-peach:#FFD5C4; --pp-peach-soft:#FFEDE5; --pp-peach-ink:#C9542D; --pp-peach-bd:#F8D2C2;
+  --pp-sky:#CFE2FF; --pp-sky-soft:#EAF2FF; --pp-sky-ink:#2A66C7; --pp-sky-bd:#CCDFFB;
+  --pp-mint:#C7EFDA; --pp-mint-soft:#E6F8EF; --pp-mint-ink:#1B815B; --pp-mint-bd:#BDE7D2;
+  --pp-butter:#FFE5A0; --pp-butter-soft:#FFF6DC; --pp-butter-ink:#9C6B08; --pp-butter-bd:#F4DFA6;
+  --pp-lilac:#E1D8FF; --pp-lilac-soft:#F1EDFF; --pp-lilac-ink:#6244CC; --pp-lilac-bd:#DCD2FB;
+  --pp-rose:#FFD6E6; --pp-rose-soft:#FFEDF4; --pp-rose-ink:#C23C77; --pp-rose-bd:#F8CEE0;
+  --pp-note-ink:#26211B;
+  --pp-sh-1:0 1px 2px rgba(38,33,27,.05), 0 3px 10px rgba(38,33,27,.045);
+  --pp-sh-2:0 1px 2px rgba(38,33,27,.05), 0 10px 26px -8px rgba(38,33,27,.14);
+  --pp-sh-3:0 2px 4px rgba(38,33,27,.05), 0 26px 60px -18px rgba(38,33,27,.22);
+  --paper:#FFFCF6; --paper-2:#FBF5EA; --card:#FFFFFF; --card-2:#FBF5EA; --card-3:#F4ECDD;
+  --ink:#26211B; --ink-soft:#544A3F; --muted:#8A7F71; --faint:#998D7C;
+  --line:#EBE1CF; --line-soft:#F4ECDD; --line-med:#DCD0B9;
+  --vio:#6244CC; --vio-deep:#4F33B3; --vio-bg:#F1EDFF; --vio-rgb:98,68,204;
+  --ok:#1B815B; --ok-bg:#E6F8EF; --gold:#9C6B08; --gold-rgb:156,107,8;
+  --scrim:rgba(38,33,27,.28);
+  --c-chapter:#2A66C7; --c-deadline:#C9542D; --c-service:#1F8A80; --c-party:#C23C77;
+  --hand-ink:#26211B; --wash:.55;
+}
+html[data-theme="dusk"] {
+  color-scheme: dark;
+  --pp-peach:#E5A28A; --pp-peach-soft:rgba(255,178,148,.085); --pp-peach-ink:#FFB49A; --pp-peach-bd:rgba(255,178,148,.22);
+  --pp-sky:#8DB2EC; --pp-sky-soft:rgba(150,190,255,.085); --pp-sky-ink:#AACBFF; --pp-sky-bd:rgba(150,190,255,.22);
+  --pp-mint:#80CBA4; --pp-mint-soft:rgba(140,220,180,.08); --pp-mint-ink:#8FDDB6; --pp-mint-bd:rgba(140,220,180,.22);
+  --pp-butter:#E3BF66; --pp-butter-soft:rgba(255,214,120,.08); --pp-butter-ink:#F0CC72; --pp-butter-bd:rgba(255,214,120,.22);
+  --pp-lilac:#A593EE; --pp-lilac-soft:rgba(180,160,255,.10); --pp-lilac-ink:#C4B6FF; --pp-lilac-bd:rgba(180,160,255,.26);
+  --pp-rose:#E598B7; --pp-rose-soft:rgba(255,160,200,.08); --pp-rose-ink:#FFAACB; --pp-rose-bd:rgba(255,160,200,.22);
+  --pp-sh-1:0 1px 2px rgba(0,0,0,.35), 0 3px 10px rgba(0,0,0,.25);
+  --pp-sh-2:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -10px rgba(0,0,0,.6);
+  --pp-sh-3:0 2px 4px rgba(0,0,0,.4), 0 26px 60px -18px rgba(0,0,0,.75);
+  --paper:#15110D; --paper-2:#1B1712; --card:#1F1A15; --card-2:#25201A; --card-3:#2B251E;
+  --ink:#F2EADC; --ink-soft:#CDBFAB; --muted:#948876; --faint:#7D7262;
+  --line:#2F271E; --line-soft:#262019; --line-med:#43382B;
+  --vio:#C4B6FF; --vio-deep:#A593EE; --vio-bg:rgba(180,160,255,.10); --vio-rgb:196,182,255;
+  --ok:#8FDDB6; --ok-bg:rgba(140,220,180,.08); --gold:#F0CC72; --gold-rgb:240,204,114;
+  --scrim:rgba(5,4,2,.6);
+  --c-chapter:#AACBFF; --c-deadline:#FFB49A; --c-service:#7FD6CB; --c-party:#FFAACB;
+  --hand-ink:#F2EADC; --wash:0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --serif:"Bricolage Grotesque", Inter, system-ui, sans-serif; --sans:Inter, system-ui, sans-serif; --mono:"IBM Plex Mono", ui-monospace, monospace; }
+body {
+  font-family: var(--sans); color: var(--ink); background-color: var(--paper); letter-spacing: -.005em; min-height: 100vh;
+  background-image:
+    radial-gradient(60vw 50vh at 18% 0%, color-mix(in srgb, var(--pp-butter-soft) calc(var(--wash)*100%), transparent), transparent 62%),
+    radial-gradient(52vw 48vh at 98% 18%, color-mix(in srgb, var(--pp-sky-soft) calc(var(--wash)*100%), transparent), transparent 60%),
+    radial-gradient(48vw 46vh at 20% 74%, color-mix(in srgb, var(--pp-lilac-soft) calc(var(--wash)*100%), transparent), transparent 62%);
+  background-attachment: fixed;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+svg { display: block; }
+
+/* ── page chrome ───────────────────────────────────────────── */
+.wrap { max-width: 1180px; margin: 0 auto; padding: 36px 24px 96px; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 30px; }
+.eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(30px, 4vw, 44px); letter-spacing: -.04em; line-height: 1.02; margin-top: 8px; }
+.top p { margin-top: 10px; color: var(--ink-soft); font-size: 14.5px; max-width: 560px; line-height: 1.55; }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); box-shadow: var(--pp-sh-1); }
+.seg button { padding: 7px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+.chap { margin-top: 56px; }
+.chap-h { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+.chap-h .num { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: .1em; padding: 4px 9px; border-radius: 7px; border: 1.5px solid var(--hand-ink); color: var(--hand-ink); transform: rotate(-2deg); display: inline-block; }
+.chap-h .num.new { background: var(--pp-butter); color: var(--pp-note-ink); border-color: var(--pp-note-ink); box-shadow: 2px 2px 0 var(--pp-peach); }
+.chap-h h2 { font-family: var(--serif); font-weight: 600; font-size: 26px; letter-spacing: -.03em; }
+.chap-h span.sub { color: var(--muted); font-size: 13.5px; }
+.label { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 26px 0 10px; display: flex; align-items: center; gap: 10px; }
+.label::after { content: ""; flex: 1; height: 1.5px; background: var(--line); }
+
+/* a slice of the dashboard to sit cards in */
+.desk { border: 1.5px solid var(--line); border-radius: 26px; background: color-mix(in srgb, var(--paper) 88%, transparent); padding: 26px 28px 28px; box-shadow: var(--pp-sh-1); overflow: hidden; }
+.greet .date { display: inline-flex; gap: 8px; font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; }
+.greet .date b { border: 1.5px solid var(--line-med); border-radius: 999px; padding: 3px 9px; font-weight: 500; }
+.greet .date span { color: var(--muted); padding-top: 4px; }
+.greet h3 { font-family: var(--serif); font-weight: 600; font-size: 38px; letter-spacing: -.045em; margin-top: 10px; }
+.ghost-cards { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; margin-top: 18px; }
+.ghost-cards div { height: 92px; border: 1.5px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--pp-sh-1); position: relative; }
+.ghost-cards div::before { content: ""; position: absolute; left: 18px; top: 18px; width: 30px; height: 30px; border-radius: 10px; background: var(--card-3); }
+.ghost-cards div::after { content: ""; position: absolute; left: 60px; top: 26px; width: 90px; height: 12px; border-radius: 6px; background: var(--card-3); }
+
+/* ── NOW: card (calendar-invite.css under paper tokens) ───── */
+.old-card { margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px;
+  border: 1px solid rgba(var(--vio-rgb),.28); border-radius: 14px; padding: 16px 20px 16px 18px;
+  background: linear-gradient(180deg, rgba(var(--vio-rgb),.08), rgba(var(--vio-rgb),.02)), var(--card); box-shadow: var(--pp-sh-1); }
+.old-page { flex-shrink: 0; width: 46px; border-radius: 9px; overflow: hidden; text-align: center; border: 1px solid var(--line); background: var(--card-2); }
+.old-page .m { display: block; padding: 3px 0 2px; background: var(--vio-deep); color: #fff; font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+.old-page .n { display: block; padding: 3px 0 5px; font-family: var(--serif); font-size: 21px; line-height: 1.1; }
+.old-copy { flex: 1 1 280px; min-width: 0; }
+.old-copy h4 { font-family: var(--serif); font-weight: 500; font-size: 17px; line-height: 1.3; }
+.old-copy p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.old-actions { display: flex; align-items: center; gap: 6px; }
+.old-go { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 13px; font-weight: 600; color: #fff; background: var(--vio-deep); border-radius: 9px; padding: 9px 15px; }
+html[data-theme="dusk"] .old-go, html[data-theme="dusk"] .old-cta { color: #15110D; }
+.old-go svg { width: 14px; height: 14px; }
+.old-later { font-size: 12.5px; color: var(--muted); padding: 9px 10px; }
+
+/* NOW: dialog */
+.pair { display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.modal { position: relative; background: var(--card); border: 2px solid var(--ink); border-radius: 24px; box-shadow: 8px 8px 0 var(--pp-sky); padding: 22px 26px 24px; }
+.modal.peach { box-shadow: 8px 8px 0 var(--pp-lilac); }
+.m-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.m-tile { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--pp-sky-soft); border: 1.5px solid var(--pp-sky-bd); color: var(--pp-sky-ink); transform: rotate(-4deg); flex: none; }
+.m-tile.lilac { background: var(--pp-lilac-soft); border-color: var(--pp-lilac-bd); color: var(--pp-lilac-ink); }
+.m-tile svg { width: 19px; height: 19px; }
+.m-head h3 { font-family: var(--serif); font-weight: 600; font-size: 23px; letter-spacing: -.03em; flex: 1; }
+.m-x { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--muted); }
+.m-x:hover { background: var(--card-3); color: var(--ink); }
+.m-x svg { width: 16px; height: 16px; }
+.old-flow { display: flex; flex-direction: column; gap: 18px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+.old-flow strong { color: var(--ink); font-weight: 600; }
+.old-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.old-tile { display: flex; flex-direction: column; align-items: center; gap: 9px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 18px 10px 14px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.old-tile.on { border-color: var(--vio); background: var(--vio-bg); color: var(--ink); }
+.old-tile svg { width: 36px; height: 36px; opacity: .7; } .old-tile.on svg { opacity: 1; }
+.old-cta { display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 14px; font-weight: 600; color: #fff; background: var(--vio-deep); border-radius: 12px; padding: 13px 18px; }
+.old-cta svg { width: 15px; height: 15px; }
+.old-hint { text-align: center; font-size: 12.5px; color: var(--muted); }
+.old-trouble { border-top: 1px solid var(--line-soft); padding-top: 14px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+
+.critique { display: flex; flex-direction: column; gap: 10px; }
+.crit { display: grid; grid-template-columns: 26px 1fr; gap: 12px; align-items: start; background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.crit .pin { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 11px; font-weight: 600; background: var(--pp-peach-soft); color: var(--pp-peach-ink); border: 1.5px solid var(--pp-peach-bd); }
+.crit b { display: block; font-size: 13.5px; font-weight: 600; }
+.crit span { font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; }
+
+/* ── NEW: dashboard card ───────────────────────────────────── */
+.cc { margin-top: 18px; position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 22px;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; box-shadow: var(--pp-sh-1); padding: 16px 18px 16px 16px; }
+.cc-close { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--faint); }
+.cc-close:hover { background: var(--card-3); color: var(--ink); }
+.cc-close svg { width: 14px; height: 14px; }
+
+/* the picture: chapter week sheet → your calendar */
+.flow { display: flex; align-items: center; gap: 0; }
+.sheet { width: 172px; border-radius: 14px; background: var(--paper-2); border: 1.5px solid var(--line); padding: 9px 9px 10px; position: relative; }
+.sheet .cap { font-family: var(--mono); font-size: 8.5px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); margin: 0 2px 7px; display: flex; justify-content: space-between; }
+.ev { display: grid; grid-template-columns: 26px 1fr; gap: 7px; align-items: center; padding: 4px 5px 4px 4px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
+.ev + .ev { margin-top: 4px; }
+.ev .d { text-align: center; font-family: var(--mono); line-height: 1; }
+.ev .d i { display: block; font-style: normal; font-size: 7px; letter-spacing: .1em; color: var(--muted); }
+.ev .d b { display: block; font-family: var(--serif); font-size: 13px; font-weight: 600; margin-top: 1px; }
+.ev .t { min-width: 0; border-left: 2.5px solid var(--c); padding-left: 6px; }
+.ev .t b { display: block; font-size: 10px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev .t s { display: block; text-decoration: none; font-size: 9px; color: var(--muted); }
+.thread { width: 46px; height: 40px; flex: none; color: var(--muted); }
+.thread path.dash { stroke-dasharray: 3 4; animation: march 1.4s linear infinite; }
+@keyframes march { to { stroke-dashoffset: -14; } }
+.dest { display: flex; flex-direction: column; gap: 6px; }
+.app-ic { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: #fff; border: 1.5px solid var(--line); box-shadow: var(--pp-sh-1); }
+.app-ic svg { width: 26px; height: 26px; }
+
+.cc-copy h4 { font-family: var(--serif); font-weight: 600; font-size: 19px; letter-spacing: -.028em; line-height: 1.2; }
+.cc-copy p { margin-top: 5px; font-size: 13px; color: var(--ink-soft); line-height: 1.45; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.cc-copy p span { display: inline-flex; align-items: center; gap: 6px; }
+.cc-copy p svg { width: 13px; height: 13px; color: var(--ok); }
+.cc-act { display: flex; align-items: center; gap: 8px; padding-right: 22px; }
+
+/* the provider button: does the thing in one press */
+.pbtn { display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; padding: 9px 14px 9px 10px; border-radius: 13px;
+  background: var(--card); border: 1.5px solid var(--ink); box-shadow: 3px 3px 0 var(--sh, var(--pp-sky)); font-size: 13.5px; font-weight: 600;
+  transition: transform .12s, box-shadow .12s; }
+.pbtn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 var(--sh, var(--pp-sky)); }
+.pbtn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--sh, var(--pp-sky)); }
+.pbtn.apple { --sh: var(--pp-peach); }
+.pbtn .g { width: 22px; height: 22px; flex: none; }
+.pbtn small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); }
+.later { font-size: 12.5px; color: var(--muted); padding: 8px; white-space: nowrap; }
+.later:hover { color: var(--ink); }
+
+/* card: finishing + done */
+.cc-wait { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cc-wait .note { font-size: 13px; color: var(--ink-soft); }
+.vbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; padding: 10px 16px; border-radius: 12px;
+  background: var(--vio-deep); color: #fff; font-size: 13.5px; font-weight: 600; border: 1.5px solid var(--vio-deep); }
+html[data-theme="dusk"] .vbtn { color: #15110D; }
+.vbtn:hover { filter: brightness(1.08); }
+.vbtn svg { width: 15px; height: 15px; }
+.tbtn { font-size: 12.5px; font-weight: 600; color: var(--vio); padding: 8px 6px; white-space: nowrap; }
+.tbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cc.done { grid-template-columns: auto 1fr auto; background: linear-gradient(180deg, var(--ok-bg), transparent), var(--card); border-color: var(--pp-mint-bd); }
+.stamp { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--pp-mint-ink);
+  border: 2px solid currentColor; border-radius: 8px; padding: 6px 9px; transform: rotate(-5deg); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.stamp svg { width: 12px; height: 12px; }
+
+/* phone frame for the card */
+.phone { width: 360px; max-width: 100%; border: 2px solid var(--ink); border-radius: 34px; padding: 14px 12px 18px; background: var(--paper); box-shadow: 8px 8px 0 var(--pp-butter); }
+.phone .bar { height: 5px; width: 90px; border-radius: 5px; background: var(--line-med); margin: 0 auto 14px; }
+.phone .greet h3 { font-size: 28px; }
+.phone .cc { grid-template-columns: 1fr; gap: 14px; padding: 14px; }
+.phone .cc-act { padding-right: 0; display: grid; grid-template-columns: 1fr 1fr; }
+.phone .cc-act .later { grid-column: 1 / -1; justify-self: center; padding: 2px; }
+.phone .pbtn { justify-content: center; }
+.phone .flow { justify-content: flex-start; }
+.phone .sheet { width: 170px; }
+.cards-row { display: grid; grid-template-columns: 1fr; gap: 28px; }
+.phone-row { display: grid; grid-template-columns: 360px minmax(0,1fr); gap: 36px; align-items: center; }
+.phone-row .critique { max-width: 460px; }
+
+/* ── NEW: dialog ───────────────────────────────────────────── */
+.states { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.states button { font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink-soft); }
+.states button[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); background: var(--pp-butter-soft); }
+.stage { display: grid; grid-template-columns: minmax(0, 470px) minmax(0, 1fr); gap: 36px; align-items: start; }
+.why { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 24px; }
+.why .crit .pin { background: var(--pp-mint-soft); color: var(--pp-mint-ink); border-color: var(--pp-mint-bd); }
+
+.nm { display: flex; flex-direction: column; gap: 18px; }
+.pane { animation: in .28s cubic-bezier(.22,.72,.24,1); display: flex; flex-direction: column; gap: 18px; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } }
+
+/* preview: what lands in your calendar */
+.prev { border-radius: 18px; background: var(--paper-2); border: 1.5px solid var(--line); padding: 12px 12px 10px; position: relative; }
+.prev-h { display: flex; align-items: center; justify-content: space-between; margin: 0 4px 9px; }
+.prev-h .cap { font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--pp-mint-ink); background: var(--pp-mint-soft); border: 1px solid var(--pp-mint-bd); border-radius: 999px; padding: 2px 9px 2px 7px; }
+.live svg { width: 12px; height: 12px; animation: spin 3.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.prev .ev { grid-template-columns: 38px 1fr auto; padding: 7px 10px 7px 6px; border-radius: 11px; gap: 10px; }
+.prev .ev + .ev { margin-top: 6px; }
+.prev .ev .d i { font-size: 8.5px; } .prev .ev .d b { font-size: 18px; }
+.prev .ev .t b { font-size: 13px; } .prev .ev .t s { font-size: 11.5px; }
+.prev .ev .t { border-left-width: 3px; padding-left: 9px; }
+.prev .ev .k { font-family: var(--mono); font-size: 9.5px; letter-spacing: .06em; color: var(--muted); }
+.prev .more { margin: 9px 4px 0; font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 7px; }
+.prev .more svg { width: 13px; height: 13px; }
+
+.q { font-family: var(--serif); font-weight: 600; font-size: 15px; letter-spacing: -.02em; }
+.choose { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.big { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; padding: 14px 14px 13px; border-radius: 16px;
+  background: var(--card); border: 1.5px solid var(--ink); box-shadow: 4px 4px 0 var(--sh, var(--pp-sky)); transition: transform .12s, box-shadow .12s; }
+.big:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 var(--sh, var(--pp-sky)); }
+.big:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--sh, var(--pp-sky)); }
+.big.apple { --sh: var(--pp-peach); }
+.big .row { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.big .ic { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; background: #fff; border: 1.5px solid var(--line); }
+.big .ic svg { width: 28px; height: 28px; }
+.big .go { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--card-3); color: var(--ink-soft); }
+.big .go svg { width: 14px; height: 14px; }
+.big b { font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; }
+.big small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+.sticker { position: absolute; top: -11px; right: 12px; font-family: var(--mono); font-size: 9.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  background: var(--pp-butter); color: var(--pp-note-ink); border: 1.5px solid var(--pp-note-ink); border-radius: 7px; padding: 2px 7px; transform: rotate(4deg); }
+
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-top: 1.5px dashed var(--line); padding-top: 14px; font-size: 12.5px; color: var(--muted); }
+.link-btn { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); padding: 6px 10px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); }
+.link-btn:hover { border-color: var(--line-med); color: var(--ink); }
+.link-btn svg { width: 14px; height: 14px; }
+.link-btn.ok { color: var(--pp-mint-ink); border-color: var(--pp-mint-bd); background: var(--pp-mint-soft); }
+
+/* finishing: picture of the one tap left */
+.back { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); margin: -6px 0 -4px; }
+.back:hover { color: var(--ink); } .back svg { width: 14px; height: 14px; }
+.steps { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.steps .s { display: inline-flex; align-items: center; gap: 6px; }
+.steps .s i { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 9.5px; border: 1.5px solid var(--line-med); background: var(--card); }
+.steps .s.done i { background: var(--ok-bg); color: var(--ok); border-color: var(--pp-mint-bd); }
+.steps .s.done i svg { width: 10px; height: 10px; }
+.steps .s.now { color: var(--ink); } .steps .s.now i { border-color: var(--ink); background: var(--pp-butter); color: var(--pp-note-ink); }
+.steps .bar { flex: 1; height: 1.5px; background: var(--line); min-width: 14px; }
+.big-say { font-family: var(--serif); font-weight: 600; font-size: 21px; letter-spacing: -.03em; line-height: 1.2; }
+.big-say em { font-style: normal; background: linear-gradient(transparent 58%, var(--pp-butter) 58%); padding: 0 2px; }
+html[data-theme="dusk"] .big-say em { background: linear-gradient(transparent 58%, rgba(227,191,102,.35) 58%); }
+
+/* a generic "the other app's prompt" sketch */
+.sketch { position: relative; border-radius: 16px; border: 1.5px solid var(--line); background: var(--paper-2); padding: 18px 18px 20px; overflow: hidden; }
+.win { background: #fff; color: #2b2b2b; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 10px 26px -10px rgba(0,0,0,.25); overflow: hidden; max-width: 330px; margin: 0 auto; font-family: var(--sans); }
+.win .wbar { height: 22px; display: flex; align-items: center; gap: 5px; padding: 0 9px; background: #f2f2f2; border-bottom: 1px solid #e6e6e6; }
+.win .wbar i { width: 7px; height: 7px; border-radius: 50%; background: #d6d6d6; }
+.win .wbar span { margin-left: 8px; font-size: 9px; color: #888; font-family: var(--mono); }
+.win .wb { padding: 14px 16px 14px; }
+.win .wt { font-size: 13px; font-weight: 600; }
+.win .ws { font-size: 11px; color: #777; margin-top: 4px; line-height: 1.4; }
+.win .wf { margin-top: 10px; height: 26px; border-radius: 6px; border: 1px solid #e3e3e3; display: flex; align-items: center; padding: 0 8px; font-size: 10px; color: #888; font-family: var(--mono); overflow: hidden; white-space: nowrap; }
+.win .wr { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; align-items: center; }
+.win .wr span { font-size: 11px; color: #888; padding: 6px 8px; }
+.win .wr .ac { position: relative; font-size: 11.5px; font-weight: 600; color: #fff; background: #1a73e8; padding: 6px 14px; border-radius: 6px; }
+.win.apple .wr .ac { background: #0a84ff; }
+.win .opt { display: flex; justify-content: space-between; font-size: 10.5px; padding: 6px 0; border-top: 1px solid #eee; color: #555; }
+.win .opt b { color: #222; font-weight: 600; position: relative; }
+/* hand-drawn marker loop around the button */
+.loop { position: absolute; pointer-events: none; color: var(--pp-peach-ink); }
+.loop path { stroke-dasharray: 260; stroke-dashoffset: 260; animation: draw .7s .25s cubic-bezier(.22,.72,.24,1) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.ac .loop { inset: -11px -14px; width: calc(100% + 28px); height: calc(100% + 22px); }
+.opt b .loop { inset: -8px -12px; width: calc(100% + 24px); height: calc(100% + 16px); }
+.hand { position: absolute; font-family: var(--serif); font-weight: 600; font-size: 13px; color: var(--pp-peach-ink); transform: rotate(-4deg); white-space: nowrap; }
+.row2 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row2 .vbtn { flex: 1; padding: 12px 16px; font-size: 14px; }
+
+/* trouble, inline */
+.help { border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; color: var(--ink-soft); line-height: 1.5; }
+.help .copy { display: flex; gap: 8px; }
+.help .copy code { flex: 1; min-width: 0; font-family: var(--mono); font-size: 11px; padding: 8px 10px; border-radius: 9px; background: var(--paper-2); border: 1.5px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink-soft); }
+.help ol { padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.help .priv { display: flex; gap: 7px; align-items: flex-start; font-size: 11.5px; color: var(--muted); }
+.help .priv svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+
+/* done */
+.done-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 6px 0 2px; }
+.done-hero .stamp { font-size: 12px; padding: 8px 12px; border-width: 2.5px; animation: thunk .45s cubic-bezier(.16,.9,.3,1.3) both; }
+.done-hero .stamp svg { width: 14px; height: 14px; }
+@keyframes thunk { from { transform: rotate(-12deg) scale(1.6); opacity: 0; } to { transform: rotate(-5deg) scale(1); opacity: 1; } }
+.done-hero p { font-size: 13.5px; color: var(--ink-soft); max-width: 330px; line-height: 1.5; }
+.pub { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+.pub i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+
+/* phone handoff */
+.hand-off { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 18px 10px 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--paper-2); }
+.dev { color: var(--ink-soft); }
+.dev.lap svg { width: 92px; height: 66px; } .dev.ph svg { width: 40px; height: 66px; }
+.hand-off .thread { width: 70px; }
+.hand-off .lbl { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; margin-top: 4px; }
+
+.alert-note { position: relative; background: var(--pp-butter-soft); border: 1.5px solid var(--pp-butter-bd); border-radius: 14px; padding: 12px 14px 12px 40px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
+.alert-note b { color: var(--ink); }
+.alert-note svg { position: absolute; left: 13px; top: 13px; width: 17px; height: 17px; color: var(--pp-butter-ink); }
+
+
+/* ── NEW card v2: your week, with the chapter already in it ── */
+.k2 { margin-top: 18px; position: relative; display: grid; grid-template-columns: 372px minmax(0,1fr); overflow: hidden;
+  background: var(--card); border: 1.5px solid var(--line); border-radius: 22px; box-shadow: var(--pp-sh-1); }
+.k2-art { position: relative; padding: 26px 26px 22px 24px; background-color: var(--pp-lilac-soft);
+  background-image: radial-gradient(color-mix(in srgb, var(--pp-lilac-ink) 22%, transparent) 1px, transparent 1.3px); background-size: 14px 14px;
+  border-right: 1.5px solid var(--pp-lilac-bd); display: grid; place-items: center; }
+.wk { position: relative; width: 100%; max-width: 320px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--pp-lilac); transform: rotate(-1.6deg); padding: 10px 10px 9px; }
+html[data-theme="dusk"] .wk { border-color: var(--line-med); box-shadow: 4px 4px 0 rgba(165,147,238,.35); }
+.wk .tape { position: absolute; top: -10px; left: 50%; width: 70px; height: 19px; transform: translateX(-50%) rotate(3deg);
+  background: repeating-linear-gradient(90deg, rgba(255,229,160,.92) 0 6px, rgba(255,214,120,.92) 6px 12px); border-radius: 2px; filter: var(--pp-note-filter, none); opacity: .95; }
+.wk-h { display: flex; align-items: center; justify-content: space-between; margin: 2px 2px 8px; }
+.wk-h b { font-family: var(--serif); font-size: 12.5px; font-weight: 600; letter-spacing: -.01em; }
+.wk-key { display: flex; gap: 9px; font-family: var(--mono); font-size: 8.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.wk-key span { display: inline-flex; align-items: center; gap: 4px; }
+.wk-key i { width: 9px; height: 9px; border-radius: 3px; }
+.wk-key .c i { background: var(--pp-sky); border: 1px solid var(--c-chapter); }
+.wk-key .y i { background: repeating-linear-gradient(135deg, var(--line-med) 0 1.5px, transparent 1.5px 4px); border: 1px solid var(--line-med); }
+.wk-g { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.wk-d { text-align: center; font-family: var(--mono); line-height: 1; padding-bottom: 5px; }
+.wk-d i { display: block; font-style: normal; font-size: 7.5px; letter-spacing: .1em; color: var(--muted); }
+.wk-d b { display: inline-grid; place-items: center; width: 19px; height: 19px; margin-top: 2px; border-radius: 6px; font-family: var(--serif); font-size: 11.5px; font-weight: 600; }
+.wk-d.today b { background: var(--pp-butter); color: var(--pp-note-ink); }
+.wk-t { position: relative; height: 92px; border-radius: 7px; background: var(--paper-2); }
+.wk-t .y, .wk-t .c { position: absolute; left: 3px; right: 3px; border-radius: 5px; }
+.wk-t .c { left: 2px; right: 2px; }
+.wk-t .y { background: repeating-linear-gradient(135deg, var(--line-med) 0 1.5px, transparent 1.5px 5px); border: 1px solid var(--line-med); opacity: .8; }
+.wk-t .c { background: var(--bg); border: 1px solid var(--bd); border-left: 3px solid var(--fg); color: var(--fg); padding: 3px 2px 2px 4px; overflow: hidden;
+  font-size: 8.5px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; box-shadow: 0 2px 6px -2px rgba(38,33,27,.18);
+  animation: drop .55s var(--spring, cubic-bezier(.16,.9,.3,1.25)) both; }
+.wk-t .c s { display: block; overflow: hidden; text-overflow: ellipsis; text-decoration: none; font-weight: 500; opacity: .8; margin-top: 1px; font-size: 7.5px; }
+.wk-t .c.sky { --bg: var(--pp-sky-soft); --bd: var(--pp-sky-bd); --fg: var(--pp-sky-ink); }
+.wk-t .c.peach { --bg: var(--pp-peach-soft); --bd: var(--pp-peach-bd); --fg: var(--pp-peach-ink); }
+.wk-t .c.mint { --bg: var(--pp-mint-soft); --bd: var(--pp-mint-bd); --fg: var(--pp-mint-ink); }
+html[data-theme="dusk"] .wk-t .c { background: color-mix(in srgb, var(--fg) 16%, var(--card)); }
+@keyframes drop { 0% { opacity: 0; transform: translateY(-18px) rotate(-4deg) scale(.92); } 100% { opacity: 1; transform: none; } }
+.k2-stamp { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.k2-stamp .stamp { background: color-mix(in srgb, var(--card) 88%, transparent); font-size: 12px; padding: 8px 12px; border-width: 2.5px; animation: thunk .45s cubic-bezier(.16,.9,.3,1.3) both; }
+.k2-stamp .stamp svg { width: 14px; height: 14px; }
+
+.k2-body { position: relative; padding: 24px 26px 22px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+.k2-chip { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--pp-lilac-ink); background: var(--pp-lilac-soft); border: 1px solid var(--pp-lilac-bd); border-radius: 999px; padding: 3px 10px 3px 8px; }
+.k2-chip svg { width: 12px; height: 12px; animation: spin 3.2s linear infinite; }
+.k2-chip.ok { color: var(--pp-mint-ink); background: var(--pp-mint-soft); border-color: var(--pp-mint-bd); }
+.k2-chip.ok svg { animation: none; }
+.k2-body h4 { font-family: var(--serif); font-weight: 600; font-size: 1.08rem; letter-spacing: -.022em; line-height: 1.3; color: var(--ink); }
+.k2-body h4 em { font-style: normal; background: linear-gradient(transparent 60%, var(--pp-lilac) 60%); padding: 0 2px; }
+html[data-theme="dusk"] .k2-body h4 em { background: linear-gradient(transparent 60%, rgba(165,147,238,.38) 60%); }
+.k2-body p { font-size: 13px; color: var(--muted); line-height: 1.5; max-width: 460px; margin-top: -8px; }
+.k2-body p strong { color: var(--ink); font-weight: 600; }
+.k2-act { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+.k2-act .pbtn { padding: 8px 14px 8px 10px; font-size: 13px; }
+.k2-act .pbtn .g { width: 20px; height: 20px; }
+.k2-act .vbtn { padding: 9px 15px; font-size: 13px; border-radius: 12px; }
+.k2-act .vbtn svg { width: 14px; height: 14px; }
+.k2-act .tbtn { font-size: 12.5px; }
+.k2 .cc-close { top: 12px; right: 12px; }
+
+@media (min-width: 901px) {
+  .desk .k2-body { gap: 16px; padding: 26px 30px; }
+  .desk .k2-body h4 { font-size: 1.5rem; letter-spacing: -.03em; line-height: 1.2; }
+  .desk .k2-body p { font-size: 15px; max-width: 500px; margin-top: -8px; }
+  .desk .k2-act .pbtn { padding: 10px 16px 10px 11px; font-size: 14.5px; }
+  .desk .k2-act .pbtn .g { width: 23px; height: 23px; }
+  .desk .k2-act .vbtn { padding: 11px 17px; font-size: 14.5px; }
+  .desk .k2-act .later, .desk .k2-act .tbtn { font-size: 14px; }
+}
+.phone .k2 { grid-template-columns: 1fr; }
+.phone .wk-t .c { font-size: 8px; letter-spacing: -.03em; }
+.phone .k2-art { border-right: 0; border-bottom: 1.5px solid var(--pp-lilac-bd); padding: 24px 18px 18px; }
+.phone .k2-body { padding: 16px 16px 14px; gap: 12px; }
+.phone .k2-body h4 { font-size: 1.05rem; }
+.phone .k2-act { display: grid; grid-template-columns: 1fr 1fr; }
+.phone .k2-act .pbtn { justify-content: center; padding: 10px 8px; }
+.phone .k2-act .later, .phone .k2-act .tbtn { grid-column: 1 / -1; justify-self: center; padding: 2px; }
+.phone .k2-act .vbtn { grid-column: 1 / -1; }
+@media (max-width: 900px) { .k2 { grid-template-columns: 1fr; } .k2-art { border-right: 0; border-bottom: 1.5px solid var(--pp-lilac-bd); } }
+
+@media (max-width: 900px) {
+  .pair, .stage, .cards-row, .phone-row { grid-template-columns: 1fr; }
+  .why { position: static; }
+  .cc { grid-template-columns: 1fr; }
+  .cc-act { padding-right: 0; flex-wrap: wrap; }
+}
+@media (max-width: 520px) {
+  .wrap { padding: 24px 16px 72px; }
+  .desk { padding: 18px 16px; }
+  .modal { padding: 18px 16px 20px; box-shadow: 5px 5px 0 var(--pp-sky); }
+  .choose { grid-template-columns: 1fr; }
+  .ghost-cards { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="eyebrow">Mock · Calendar connect</div>
+      <h1>Getting chapter events<br>into your calendar</h1>
+      <p>The dashboard card a member sees once calendar updates are on, and the "Add to my calendar" dialog it opens. First as it is today, then a version that explains itself at a glance.</p>
+    </div>
+    <div class="seg" role="group" aria-label="Theme">
+      <button data-theme-btn="ivory" aria-pressed="true">Day</button>
+      <button data-theme-btn="dusk" aria-pressed="false">Night</button>
+    </div>
+  </header>
+
+  <!-- ───────────────────────── NOW ───────────────────────── -->
+  <section class="chap">
+    <div class="chap-h"><span class="num">01 · NOW</span><h2>How it looks today</h2><span class="sub">CalendarInviteCard + AddToCalendarDialog, re-drawn from the live app</span></div>
+
+    <div class="label">Dashboard card</div>
+    <div class="desk">
+      <div class="greet"><div class="date"><b>MON · DEC 7</b><span>WEEK OF DEC 7–13</span></div><h3>Good evening.</h3></div>
+      <div class="old-card">
+        <span class="old-page"><span class="m">Dec</span><span class="n">7</span></span>
+        <div class="old-copy">
+          <h4>Get chapter events in your own calendar</h4>
+          <p>Meetings and deadlines show up in Google or Apple Calendar and stay up to date on their own. It takes about a minute.</p>
+        </div>
+        <div class="old-actions">
+          <button class="old-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Add to my calendar</button>
+          <button class="old-later">Not now</button>
+        </div>
+      </div>
+      <div class="ghost-cards"><div></div><div></div></div>
+    </div>
+
+    <div class="label">Dialog it opens</div>
+    <div class="pair">
+      <div class="modal">
+        <div class="m-head">
+          <span class="m-tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>
+          <h3>Add to my calendar</h3>
+          <button class="m-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="old-flow">
+          <p><strong>Lambda Phi Epsilon</strong>'s events and deadlines in your own calendar, updated automatically.</p>
+          <div class="old-pick">
+            <div class="old-tile"><svg viewBox="0 0 28 28"><rect x="2" y="3" width="24" height="23" rx="5" fill="#fff"/><path d="M2 8a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v2H2z" fill="#4285f4"/><text x="14" y="22.5" text-anchor="middle" font-size="11" font-weight="700" font-family="system-ui" fill="#4285f4">31</text></svg>Google Calendar</div>
+            <div class="old-tile on"><svg viewBox="0 0 28 28"><rect x="2" y="3" width="24" height="23" rx="5" fill="#fff"/><text x="14" y="10.5" text-anchor="middle" font-size="5.5" font-weight="700" font-family="system-ui" fill="#ef4444" letter-spacing=".4">TUE</text><text x="14" y="22.5" text-anchor="middle" font-size="11" font-weight="500" font-family="system-ui" fill="#1c1917">14</text></svg>Apple Calendar</div>
+          </div>
+          <div class="old-cta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Open in Apple Calendar</div>
+          <p class="old-hint">Choose <strong>Subscribe</strong>, and pick iCloud to see it on all your devices.</p>
+          <div class="old-trouble">› Having trouble?</div>
+        </div>
+      </div>
+
+      <div class="critique">
+        <div class="crit"><span class="pin">1</span><div><b>The card is a sentence, not a picture</b><span>A violet banner with a paragraph. Nothing on it shows what you'd actually get, so you have to read it to know whether you care.</span></div></div>
+        <div class="crit"><span class="pin">2</span><div><b>Two clicks to the thing you already chose</b><span>Card → dialog → pick a tile → press the button. Picking a tile does nothing on its own; the button below it repeats your choice.</span></div></div>
+        <div class="crit"><span class="pin">3</span><div><b>The hard part is a line of grey text</b><span>The real step happens in Google or Apple ("choose Subscribe", "choose Add"). Here it's a hint under the button, easy to skip.</span></div></div>
+        <div class="crit"><span class="pin">4</span><div><b>"Added" the moment you click</b><span>The click itself counts as done, even if you closed Google's tab without pressing Add. Then the card goes away for good.</span></div></div>
+        <div class="crit"><span class="pin">5</span><div><b>Help is a small mono label</b><span>"HAVING TROUBLE?" in 9.5px caps hides the copy-link fallback and four paragraphs of instructions.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────────────────── NEW ───────────────────────── -->
+  <section class="chap">
+    <div class="chap-h"><span class="num new">02 · PROPOSED</span><h2>One look, one tap</h2><span class="sub">Same data, same two providers, same feed link</span></div>
+
+    <div class="label">Dashboard card · try the buttons</div>
+    <div class="cards-row">
+      <div class="desk">
+        <div class="greet"><div class="date"><b>MON · DEC 7</b><span>WEEK OF DEC 7–13</span></div><h3>Good evening.</h3></div>
+        <div data-card></div>
+        <div class="ghost-cards"><div></div><div></div></div>
+      </div>
+    </div>
+    <div class="label">Same card on a phone · and what happens after a tap</div>
+    <div class="phone-row">
+      <div class="phone">
+        <div class="bar"></div>
+        <div class="greet"><div class="date"><b>MON · DEC 7</b></div><h3>Good evening.</h3></div>
+        <div data-card="phone"></div>
+      </div>
+      <div class="critique">
+        <div class="crit"><span class="pin" style="background:var(--pp-mint-soft);color:var(--pp-mint-ink);border-color:var(--pp-mint-bd)">A</span><div><b>The picture is the pitch</b><span>Your week, your own stuff in grey, the chapter's next events dropped in colour. You get it before you read it.</span></div></div>
+        <div class="crit"><span class="pin" style="background:var(--pp-mint-soft);color:var(--pp-mint-ink);border-color:var(--pp-mint-bd)">B</span><div><b>One tap, then it waits</b><span>Add to Google / Apple works from the card. It then says the one step left and waits for "I added it"; "Show me how" opens the dialog.</span></div></div>
+        <div class="crit"><span class="pin" style="background:var(--pp-mint-soft);color:var(--pp-mint-ink);border-color:var(--pp-mint-bd)">C</span><div><b>Stamped, then gone</b><span>The week gets stamped ON YOUR CALENDAR; the card leaves on the next visit. The ✕ is "Not now", as before.</span></div></div>
+      </div>
+    </div>
+
+    <div class="label">Dialog · from the timeline's "Add to my calendar", or "Show me how"</div>
+    <div class="states" role="group" aria-label="Dialog state">
+      <button data-state="choose" aria-pressed="true">Choose</button>
+      <button data-state="google">Finish in Google</button>
+      <button data-state="apple">Finish in Apple</button>
+      <button data-state="trouble">It didn't open</button>
+      <button data-state="done">Added</button>
+      <button data-state="phone">Google on a phone</button>
+      <button data-state="replaced">Link replaced</button>
+    </div>
+    <div class="stage">
+      <div class="modal peach" id="dlg"></div>
+      <div class="why">
+        <div class="crit"><span class="pin">1</span><div><b>Shows what lands in your calendar</b><span>The next few events from the feed (the endpoint already returns <code>preview</code>), in their timeline colours. You see the value before you read a word.</span></div></div>
+        <div class="crit"><span class="pin">2</span><div><b>The choice is the action</b><span>Each provider is one button that adds the calendar. Your device's usual one wears a sticker; there's no tile to pick first.</span></div></div>
+        <div class="crit"><span class="pin">3</span><div><b>A picture of the last step</b><span>After the tap, the dialog shows a sketch of the prompt that just opened with the button circled: <em>Add</em> for Google, <em>Subscribe</em> + iCloud for Apple.</span></div></div>
+        <div class="crit"><span class="pin">4</span><div><b>You say when it worked</b><span>"I added it" records it, not the first click. If it didn't open, the copy link and steps sit right there, in normal text.</span></div></div>
+        <div class="crit"><span class="pin">5</span><div><b>Same honest edge cases</b><span>Google on a phone hands off to a computer; a replaced link asks you to add it again. Same rules as today, drawn instead of written.</span></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const ORG = "Lambda Phi Epsilon";
+  const FEED = "https://chaptos.com/api/calendar/feed/lpe-7f3a…c91.ics";
+  const EVENTS = [
+    { dow: "WED", d: 9,  title: "Chapter meeting", sub: "7:00 – 8:30 PM · Student Union 204", c: "var(--c-chapter)", k: "Meeting" },
+    { dow: "FRI", d: 11, title: "Dues due", sub: "All day", c: "var(--c-deadline)", k: "Deadline" },
+    { dow: "SAT", d: 12, title: "Toy drive", sub: "10 AM – 1 PM · Westfield Mall", c: "var(--c-service)", k: "Service" },
+  ];
+  const ic = {
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+    back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+    sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M4 4v4h4M20 20v-4h-4"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5v.01"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  };
+  const G = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="3" width="24" height="23" rx="5" fill="#fff" stroke="#e3e3e3"/><path d="M2 8a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v2H2z" fill="#4285f4"/><text x="14" y="22.5" text-anchor="middle" font-size="11" font-weight="700" font-family="system-ui,sans-serif" fill="#4285f4">31</text></svg>';
+  const A = '<svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="3" width="24" height="23" rx="5" fill="#fff" stroke="#e3e3e3"/><text x="14" y="10.5" text-anchor="middle" font-size="5.5" font-weight="700" font-family="system-ui,sans-serif" fill="#ef4444" letter-spacing=".4">TUE</text><text x="14" y="22.5" text-anchor="middle" font-size="11" font-weight="500" font-family="system-ui,sans-serif" fill="#1c1917">14</text></svg>';
+  const LOOP = '<svg class="loop" viewBox="0 0 100 40" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 20c0-11 30-15 50-14s34 6 34 14-24 15-46 15S4 30 7 18c2-7 14-11 30-12"/></svg>';
+  const THREAD = '<svg class="thread" viewBox="0 0 46 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path class="dash" d="M2 20 C 16 20, 22 8, 38 9"/><path class="dash" d="M2 20 C 16 20, 22 32, 38 31"/><path d="M34 6l4 3-4 3.5M34 28l4 3-4 3.5"/></svg>';
+
+  const evRow = (e) => `<div class="ev" style="--c:${e.c}"><span class="d"><i>${e.dow}</i><b>${e.d}</b></span><span class="t"><b>${e.title}</b><s>${e.sub.split(" · ")[0]}</s></span></div>`;
+  const evRowBig = (e) => `<div class="ev" style="--c:${e.c}"><span class="d"><i>${e.dow}</i><b>${e.d}</b></span><span class="t"><b>${e.title}</b><s>${e.sub}</s></span><span class="k">${e.k}</span></div>`;
+
+  // Device the viewer is on decides the sticker, as detectDevice() does.
+  const ua = navigator.userAgent;
+  const isApple = /iPhone|iPad|iPod|Macintosh/.test(ua);
+  const deviceName = /iPhone/.test(ua) ? "This iPhone" : /iPad/.test(ua) ? "This iPad" : /Macintosh/.test(ua) ? "This Mac" : "Suggested";
+
+  // ── card ──
+  // Your week (grey, hatched) with the chapter's events dropped in, in colour.
+  const DAYS = [["MON",7],["TUE",8],["WED",9],["THU",10],["FRI",11],["SAT",12]];
+  const YOURS = { 0: [[8,26],[52,70]], 1: [[18,44]], 2: [[10,30]], 3: [[26,48],[66,82]], 4: [[38,58]], 5: [] };
+  const CHAP = { 2: [{ top: 58, h: 34, cls: "sky", t: "Meeting", s: "7 PM" }], 4: [{ top: 2, h: 28, cls: "peach", t: "Dues", s: "All day" }], 5: [{ top: 18, h: 42, cls: "mint", t: "Toy drive", s: "10 AM" }] };
+  function week(stamped) {
+    let n = 0;
+    const cols = DAYS.map(([dow, d], i) => `<div><div class="wk-d${i === 0 ? " today" : ""}"><i>${dow}</i><b>${d}</b></div><div class="wk-t">
+      ${(YOURS[i] || []).map(([t, b]) => `<span class="y" style="top:${t}%;height:${b - t}%"></span>`).join("")}
+      ${(CHAP[i] || []).map(c => `<span class="c ${c.cls}" style="top:${c.top}%;height:${c.h}%;animation-delay:${.35 + (n++) * .18}s">${c.t}<s>${c.s}</s></span>`).join("")}
+    </div></div>`).join("");
+    return `<div class="k2-art" aria-hidden="true"><div class="wk"><span class="tape"></span>
+      <div class="wk-h"><b>Your calendar</b><span class="wk-key"><span class="c"><i></i>Chapter</span><span class="y"><i></i>Yours</span></span></div>
+      <div class="wk-g">${cols}</div></div>
+      ${stamped ? `<div class="k2-stamp"><span class="stamp">${ic.tick}On your calendar</span></div>` : ""}</div>`;
+  }
+  function renderCard(el, state) {
+    const phone = el.dataset.card === "phone";
+    const id = `k2-${phone ? "p" : "d"}`;
+    if (state === "gone") { el.innerHTML = `<p style="margin-top:18px;font-size:12.5px;color:var(--muted)">Card dismissed. <button class="tbtn" data-reset>Bring it back</button></p>`; return; }
+    if (state === "done") {
+      el.innerHTML = `<section class="k2" aria-labelledby="${id}">${week(true)}<div class="k2-body">
+        <h4 id="${id}">Chapter events are in your calendar</h4>
+        <p>New events show up within a day and stay up to date on their own.</p>
+        <div class="k2-act"><button class="later" data-reset>Undo</button></div></div></section>`;
+      return;
+    }
+    if (state === "google" || state === "apple") {
+      const g = state === "google";
+      el.innerHTML = `<section class="k2" aria-labelledby="${id}">${week(false)}<div class="k2-body">
+        <h4 id="${id}">Finish in ${g ? "Google" : "Apple"} Calendar</h4>
+        <p>${g ? "Google Calendar opened in a new tab. Just choose <strong>Add</strong>." : "Choose <strong>Subscribe</strong>, and pick iCloud to see it on all your devices."}</p>
+        <div class="k2-act"><button class="vbtn" data-card-act="done">${ic.check}I added it</button><button class="tbtn" data-open="${state}">Show me how</button></div></div></section>`;
+      return;
+    }
+    el.innerHTML = `<section class="k2" aria-labelledby="${id}">
+      ${week(false)}
+      <div class="k2-body">
+                <h4 id="${id}">Get chapter events in your own calendar</h4>
+        <p>Meetings and deadlines show up in Google or Apple Calendar and stay up to date on their own. It takes about a minute.</p>
+        <div class="k2-act">
+          <button class="pbtn" data-card-act="google"><span class="g">${G}</span>Google Calendar</button>
+          <button class="pbtn apple" data-card-act="apple"><span class="g">${A}</span>Apple Calendar</button>
+          <button class="later" data-card-act="gone">Not now</button>
+        </div>
+      </div></section>`;
+  }
+  const cardEls = document.querySelectorAll("[data-card]");
+  cardEls.forEach(el => renderCard(el, "idle"));
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-card-act],[data-reset],[data-open]");
+    if (!t) return;
+    const el = t.closest("[data-card]");
+    if (t.dataset.reset != null) return renderCard(el, "idle");
+    if (t.dataset.open) { setState(t.dataset.open); document.getElementById("dlg").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    renderCard(el, t.dataset.cardAct);
+  });
+
+  // ── dialog ──
+  const dlg = document.getElementById("dlg");
+  const head = (title = "Add to my calendar") => `<div class="m-head"><span class="m-tile lilac">${ic.cal}</span><h3>${title}</h3><button class="m-x" aria-label="Close">${ic.x}</button></div>`;
+  const preview = `<div class="prev"><div class="prev-h"><span class="cap">What lands in your calendar</span><span class="live">${ic.sync}Updates itself</span></div>
+      ${EVENTS.map(evRowBig).join("")}
+      <p class="more">${ic.sync}Plus every new event, time change and cancellation.</p></div>`;
+  const steps = (n) => `<div class="steps">
+      <span class="s done"><i>${ic.tick}</i>Pick</span><span class="bar"></span>
+      <span class="s ${n >= 2 ? (n > 2 ? "done" : "now") : ""}"><i>${n > 2 ? ic.tick : 2}</i>Confirm</span><span class="bar"></span>
+      <span class="s ${n >= 3 ? "done" : ""}"><i>${n >= 3 ? ic.tick : 3}</i>Done</span></div>`;
+  const copyBtn = (label = "Copy link") => `<button class="link-btn" data-copy>${ic.link}<span>${label}</span></button>`;
+
+  const views = {
+    choose: () => `${head()}<div class="pane">
+      ${preview}
+      <div><p class="q" style="margin-bottom:12px">Where should it go?</p>
+      <div class="choose">
+        <button class="big" data-go="google">${!isApple ? `<span class="sticker">${deviceName}</span>` : ""}
+          <span class="row"><span class="ic">${G}</span><span class="go">${ic.arrow}</span></span>
+          <span><b>Google Calendar</b><small>Opens in a new tab</small></span></button>
+        <button class="big apple" data-go="apple">${isApple ? `<span class="sticker">${deviceName}</span>` : ""}
+          <span class="row"><span class="ic">${A}</span><span class="go">${ic.arrow}</span></span>
+          <span><b>Apple Calendar</b><small>iPhone, iPad and Mac</small></span></button>
+      </div></div>
+      <div class="foot"><span>Outlook or something else?</span>${copyBtn()}</div></div>`,
+
+    google: () => `${head()}<div class="pane">
+      <button class="back" data-go="choose">${ic.back}Back</button>
+      ${steps(2)}
+      <p class="big-say">Google opened in a new tab.<br>Press <em>Add</em> there.</p>
+      <div class="sketch">
+        <div class="win"><div class="wbar"><i></i><i></i><i></i><span>calendar.google.com</span></div>
+          <div class="wb"><div class="wt">Add calendar?</div><div class="ws">You'll see events from ${ORG} in your calendar.</div>
+            <div class="wf">webcal://chaptos.com/api/calendar/feed/…</div>
+            <div class="wr"><span>Cancel</span><span class="ac">Add${LOOP}</span></div></div></div>
+        <span class="hand" style="right:22px;bottom:6px">this one ↑</span>
+      </div>
+      <div class="row2"><button class="vbtn" data-go="done">${ic.check}I added it</button><button class="tbtn" data-go="trouble" data-p="google">It didn't open</button></div></div>`,
+
+    apple: () => `${head()}<div class="pane">
+      <button class="back" data-go="choose">${ic.back}Back</button>
+      ${steps(2)}
+      <p class="big-say">Calendar is asking to subscribe.<br>Pick <em>iCloud</em>, then <em>Subscribe</em>.</p>
+      <div class="sketch">
+        <div class="win apple"><div class="wbar"><i></i><i></i><i></i><span>Calendar</span></div>
+          <div class="wb"><div class="wt">${ORG}</div>
+            <div class="opt" style="margin-top:10px"><span>Location</span><b>iCloud${LOOP}</b></div>
+            <div class="opt"><span>Auto-refresh</span><b style="font-weight:500;color:#555">Every hour</b></div>
+            <div class="wr"><span>Cancel</span><span class="ac">Subscribe${LOOP}</span></div></div></div>
+        <span class="hand" style="left:20px;bottom:8px">iCloud = on all your devices</span>
+      </div>
+      <div class="row2"><button class="vbtn" data-go="done">${ic.check}I subscribed</button><button class="tbtn" data-go="trouble" data-p="apple">It didn't open</button></div></div>`,
+
+    trouble: (p = "google") => `${head()}<div class="pane">
+      <button class="back" data-go="${p}">${ic.back}Back</button>
+      <p class="big-say">Add it by link instead.</p>
+      <div class="help">
+        <div class="copy"><code>${FEED}</code>${copyBtn("Copy")}</div>
+        <ol>${p === "google"
+          ? `<li>In Google Calendar, open <b>Other calendars → + → From URL</b>.</li><li>Paste the link and press <b>Add calendar</b>.</li>`
+          : `<li><b>iPhone:</b> Calendar → Calendars → Add Calendar → Add Subscription Calendar.</li><li><b>Mac:</b> File → New Calendar Subscription.</li><li>Paste the link, then <b>Subscribe</b>.</li>`}</ol>
+        <p class="priv">${ic.lock}Keep this link to yourself: anyone with it can see the chapter's schedule.</p>
+      </div>
+      <div class="help" style="background:var(--paper-2)"><b style="color:var(--ink);font-size:12.5px">Events landed in your main calendar?</b>
+        That was a one-time copy. Delete them and use the link above so they keep updating.</div>
+      <div class="row2"><button class="vbtn" data-go="done">${ic.check}I added it</button></div></div>`,
+
+    done: () => `${head()}<div class="pane">
+      ${steps(3)}
+      <div class="done-hero"><span class="stamp">${ic.tick}On your calendar</span>
+        <p>New ${ORG} events show up within a day. Changes and cancellations follow on their own.</p>
+        <span class="pub"><i></i>Calendar updated by ChaptOS · 3 min ago</span></div>
+      <div class="prev" style="opacity:.92">${EVENTS.slice(0, 2).map(evRowBig).join("")}</div>
+      <div class="row2"><button class="vbtn">Done</button></div>
+      <p style="text-align:center;font-size:12px;color:var(--muted)">Use both? <button class="tbtn" data-go="choose" style="padding:0">Add it to the other one too</button></p></div>`,
+
+    phone: () => `${head()}<div class="pane">
+      <div class="hand-off">
+        <div><div class="dev lap"><svg viewBox="0 0 92 66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="12" y="6" width="68" height="44" rx="5" fill="var(--card)"/><path d="M4 56h84l-4 5H8z" fill="var(--card)"/><rect x="20" y="14" width="22" height="5" rx="2" fill="var(--pp-lilac)" stroke="none"/><rect x="20" y="23" width="44" height="4" rx="2" fill="var(--line-med)" stroke="none"/><rect x="20" y="31" width="34" height="4" rx="2" fill="var(--line-med)" stroke="none"/><rect x="52" y="39" width="20" height="7" rx="3" fill="#1a73e8" stroke="none"/></svg></div><div class="lbl">Add on a computer</div></div>
+        <svg class="thread" style="width:70px;height:40px" viewBox="0 0 70 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path class="dash" d="M4 22 C 22 8, 44 8, 62 20"/><path d="M57 16l5 4-5.5 3"/></svg>
+        <div><div class="dev ph"><svg viewBox="0 0 40 66" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="2" width="34" height="62" rx="7" fill="var(--card)"/><rect x="9" y="14" width="22" height="6" rx="2" fill="var(--c-chapter)" stroke="none" opacity=".7"/><rect x="9" y="24" width="22" height="6" rx="2" fill="var(--c-deadline)" stroke="none" opacity=".7"/><rect x="9" y="34" width="22" height="6" rx="2" fill="var(--c-service)" stroke="none" opacity=".7"/></svg></div><div class="lbl">Shows on your phone</div></div>
+      </div>
+      <p class="big-say">Google only adds calendars <em>from a computer</em>.</p>
+      <p style="font-size:13px;color:var(--ink-soft);line-height:1.5;margin-top:-8px">Send yourself this page, open it on a computer and press Add. It then syncs to the Google Calendar app on this phone.</p>
+      <div class="row2"><button class="vbtn" data-copy="handoff">${ic.link}<span>Copy link to this page</span></button></div>
+      <p class="priv" style="display:flex;gap:7px;font-size:11.5px;color:var(--muted);margin-top:-8px">${ic.lock}This links to the setup page behind sign-in, not your private calendar link.</p>
+      <div class="foot"><span>Already on a computer?</span><button class="tbtn" data-go="google">Add it here</button></div></div>`,
+
+    replaced: () => `${head()}<div class="pane">
+      <div class="alert-note">${ic.warn}<b>Your calendar link changed.</b> The one you added on Nov 30 stopped updating. Add the new one, then delete the old calendar so events don't show twice.</div>
+      ${preview}
+      <div class="choose">
+        <button class="big" data-go="google"><span class="row"><span class="ic">${G}</span><span class="go">${ic.arrow}</span></span><span><b>Google Calendar</b><small>Add the new link</small></span></button>
+        <button class="big apple" data-go="apple"><span class="sticker">You used this</span><span class="row"><span class="ic">${A}</span><span class="go">${ic.arrow}</span></span><span><b>Apple Calendar</b><small>Add the new link</small></span></button>
+      </div></div>`,
+  };
+
+  let current = "choose";
+  function setState(s, p) {
+    current = s;
+    dlg.innerHTML = views[s](p);
+    document.querySelectorAll("[data-state]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === s)));
+  }
+  setState("choose");
+  document.querySelectorAll("[data-state]").forEach(b => b.addEventListener("click", () => setState(b.dataset.state)));
+  dlg.addEventListener("click", (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) return setState(go.dataset.go, go.dataset.p);
+    const cp = e.target.closest("[data-copy]");
+    if (cp) {
+      try { navigator.clipboard?.writeText(cp.dataset.copy === "handoff" ? "https://chaptos.com/org/lpe/timeline?subscribe=google" : FEED); } catch {}
+      const span = cp.querySelector("span"); const was = span.textContent;
+      cp.classList.add("ok"); span.textContent = "Copied";
+      setTimeout(() => { cp.classList.remove("ok"); span.textContent = was; }, 1600);
+    }
+  });
+
+  // theme
+  document.querySelectorAll("[data-theme-btn]").forEach(b => b.addEventListener("click", () => {
+    document.documentElement.dataset.theme = b.dataset.themeBtn;
+    document.querySelectorAll("[data-theme-btn]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  }));
+  if (matchMedia("(prefers-color-scheme: dark)").matches) document.querySelector('[data-theme-btn="dusk"]').click();
+})();
+</script>
+</body>
+</html>

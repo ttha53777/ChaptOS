@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Chapt Loading</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper:#f2ede3; --card:#faf7f0; --card-2:#f4f0e6; --card-3:#ede7da;
+  --ink:#171410; --ink-soft:#3d382f; --muted:#7a7266; --faint:#a59d90;
+  --line:rgba(23,20,16,.13); --line-med:rgba(23,20,16,.2);
+  --mint:#C7EFDA; --mint-soft:#E6F8EF; --mint-ink:#1B815B; --mint-bd:#BDE7D2;
+  --butter:#FFE5A0; --butter-soft:#FFF6DC; --butter-ink:#9C6B08;
+  --lilac:#E1D8FF; --lilac-soft:#F1EDFF; --lilac-ink:#6244CC; --lilac-bd:#DCD2FB;
+  --note-ink:#26211B; --mark-op:.85;
+  --ease-out:cubic-bezier(.22,.72,.24,1); --spring:cubic-bezier(.16,.9,.3,1.02);
+  --serif:"Fraunces", Georgia, serif; --sans:"Geist", system-ui, sans-serif; --mono:"Geist Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper:#0f0d0a; --card:#161310; --card-2:#1b1813; --card-3:#221d17;
+  --ink:#ece7dd; --ink-soft:#c9c2b4; --muted:#8f877a; --faint:#615a50;
+  --line:rgba(236,231,221,.09); --line-med:rgba(236,231,221,.14);
+  --mint:#80CBA4; --mint-soft:rgba(140,220,180,.08); --mint-ink:#8FDDB6; --mint-bd:rgba(140,220,180,.22);
+  --butter:#E3BF66; --butter-soft:rgba(255,214,120,.08); --butter-ink:#F0CC72;
+  --lilac:#A593EE; --lilac-soft:rgba(180,160,255,.10); --lilac-ink:#C4B6FF; --lilac-bd:rgba(180,160,255,.26);
+  --mark-op:.42; color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+  --paper:#0f0d0a; --card:#161310; --card-2:#1b1813; --card-3:#221d17;
+  --ink:#ece7dd; --ink-soft:#c9c2b4; --muted:#8f877a; --faint:#615a50;
+  --line:rgba(236,231,221,.09); --line-med:rgba(236,231,221,.14);
+  --mint:#80CBA4; --mint-soft:rgba(140,220,180,.08); --mint-ink:#8FDDB6; --mint-bd:rgba(140,220,180,.22);
+  --butter:#E3BF66; --butter-soft:rgba(255,214,120,.08); --butter-ink:#F0CC72;
+  --lilac:#A593EE; --lilac-soft:rgba(180,160,255,.10); --lilac-ink:#C4B6FF; --lilac-bd:rgba(180,160,255,.26);
+  --mark-op:.42; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 14.5px; -webkit-font-smoothing: antialiased; min-height: 100vh;
+  background-image: radial-gradient(rgba(127,117,100,.13) 1px, transparent 1px); background-size: 22px 22px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.mock { max-width: 764px; margin: 28px auto 14px; padding: 0 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mock .tag { font: 600 9.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
+.mock button { border: 1.5px dashed var(--line-med); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; color: var(--ink-soft); }
+.mock button:hover { border-color: var(--muted); color: var(--ink); }
+.mock button[aria-pressed="true"] { border-style: solid; border-color: var(--ink); color: var(--ink); background: var(--lilac-soft); }
+.mock .sp { flex: 1; }
+
+.spot { max-width: 732px; margin: 0 auto 40px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 20px; box-shadow: 5px 5px 0 var(--lilac); overflow: hidden; display: flex; flex-direction: column; }
+@media (max-width: 764px) { .spot { margin: 0 16px 40px; } }
+.bar { display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-bottom: 1.5px solid var(--line); }
+.bar .tick { width: 7px; height: 7px; border-radius: 2px; background: var(--lilac-ink); transform: rotate(45deg); }
+.bar .title { font: 600 14px/1 var(--serif); letter-spacing: -.015em; margin-left: 2px; }
+.bar .sp { flex: 1; }
+.bar .chip { border: 1.5px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 9.5px; font-weight: 600; letter-spacing: .08em; color: var(--muted); background: none; text-transform: uppercase; }
+.bar .chip.sq { border-radius: 7px; }
+.thread { padding: 20px 22px 18px; min-height: 380px; }
+
+.umsg { display: flex; justify-content: flex-end; margin-bottom: 16px; }
+.umsg > span { background: var(--card-3); border-radius: 14px 14px 4px 14px; padding: 9px 14px; font-size: 14px; max-width: 80%; line-height: 1.45; }
+/* key words get marked right in the user's own bubble — no new surface */
+.umsg .w { position: relative; z-index: 0; }
+.umsg .w::before { content: ""; position: absolute; z-index: -1; left: -.1em; right: -.1em; top: .15em; bottom: .05em; background: var(--butter); opacity: var(--mark-op); border-radius: .35em .5em .35em .55em; transform: rotate(-1deg) scaleX(0); transform-origin: left; transition: transform .4s var(--ease-out); }
+.umsg .w.hit::before { transform: rotate(-1deg) scaleX(1); }
+.who { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.who i { width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg); background: var(--lilac-ink); }
+
+/* ── 1. Status line: one line, text rolls as the work changes; becomes the trace ── */
+.status { display: flex; align-items: center; gap: 9px; height: 26px; }
+.status .ic { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+.status .ic .arc { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid var(--lilac-ink); border-top-color: transparent; animation: spin .8s linear infinite; }
+.status.compose .ic .arc { border-color: var(--butter-ink); border-top-color: transparent; }
+.status .ic .ok { width: 16px; height: 16px; border-radius: 50%; background: var(--mint); color: var(--note-ink); display: grid; place-items: center; animation: pop .3s var(--spring) both; }
+.status .ic svg { width: 9px; height: 9px; }
+.status .roll { position: relative; flex: 1; height: 20px; overflow: hidden; }
+.status .roll span { position: absolute; left: 0; right: 0; top: 0; line-height: 20px; font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status .roll span.in { animation: rollIn .32s var(--spring) both; }
+.status .roll span.out { animation: rollOut .26s var(--ease-out) both; }
+.status.done .roll span { font-weight: 500; color: var(--muted); font-size: 13px; }
+@keyframes rollIn { from { transform: translateY(100%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rollOut { to { transform: translateY(-100%); opacity: 0; } }
+.status .clock { font: 500 11.5px/1 var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ── 2. Source chips: likely → reading (fills as it reads) → read (tick + finding) ── */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 25px; min-height: 28px; }
+.sc { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border-radius: 999px;
+  border: 1.5px solid var(--line-med); background: var(--card); font-size: 12px; color: var(--ink-soft); white-space: nowrap;
+  animation: pop .32s var(--spring) both; transition: border-color .25s, color .25s, background .25s, max-width .4s var(--ease-out), opacity .3s, padding .3s; max-width: 320px; }
+.sc svg { width: 13px; height: 13px; flex: none; position: relative; }
+.sc span, .sc b, .sc em { position: relative; }
+.sc .fill { position: absolute; inset: 0; background: var(--lilac-soft); transform-origin: left; transform: scaleX(0); }
+.sc .n { font: 500 10.5px/1 var(--mono); color: var(--lilac-ink); font-variant-numeric: tabular-nums; }
+.sc em { font: 600 11.5px/1 var(--mono); font-style: normal; color: var(--ink); font-variant-numeric: tabular-nums; }
+.sc .tk { width: 14px; height: 14px; border-radius: 50%; background: var(--mint-ink); color: var(--card); display: grid; place-items: center; }
+.sc .tk svg { width: 8px; height: 8px; }
+.sc.likely { border-style: dashed; border-color: var(--lilac-bd); color: var(--lilac-ink); background: none; }
+.sc.likely .lk { font: 600 8.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
+.sc.reading { border-color: var(--lilac-ink); color: var(--ink); }
+.sc.read { border-color: var(--mint-bd); background: var(--mint-soft); color: var(--ink-soft); }
+.sc.read em { animation: flash 1s var(--ease-out); }
+.sc.gone { opacity: 0; max-width: 0; padding: 0; border-width: 0; margin-right: -6px; }
+@keyframes flash { 0% { background: var(--butter); border-radius: 4px; } 100% { background: transparent; } }
+
+/* ── 3. The answer's own space: skeleton while composing, filled in place ── */
+.ans { margin: 14px 0 0; }
+.verdict { font: 500 21px/1.38 var(--serif); letter-spacing: -.015em; margin: 0; max-width: 34ch; min-height: 58px; }
+.verdict .hi { position: relative; z-index: 0; }
+.verdict .hi::before { content: ""; position: absolute; z-index: -1; left: -.1em; right: -.1em; top: .2em; bottom: 0; background: var(--lilac); border-radius: .4em .55em .38em .6em; transform: rotate(-.8deg); opacity: var(--mark-op); }
+.verdict .word { opacity: 0; animation: wordIn .3s var(--ease-out) forwards; }
+@keyframes wordIn { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+.skel { display: flex; flex-direction: column; gap: 10px; padding-top: 7px; }
+.skel i { display: block; height: 15px; border-radius: 6px; background: var(--card-3); position: relative; overflow: hidden; }
+.skel i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--card) 70%, transparent), transparent); transform: translateX(-100%); animation: shimmer 1.3s ease-in-out infinite; }
+.skel.idle i::after { animation: none; }
+.skel.idle i { opacity: .55; }
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+.rows { border: 1.5px solid var(--line-med); border-radius: 12px; overflow: hidden; margin-top: 14px; }
+.res { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); animation: fadeUp .35s var(--spring) both; }
+.res:first-child { border-top: 0; }
+.res .glyph { width: 28px; height: 28px; border-radius: 50%; background: var(--lilac); color: var(--note-ink); display: grid; place-items: center; font-size: 10.5px; font-weight: 600; flex: none; }
+.res .m { flex: 1; min-width: 0; }
+.res .m b { font-weight: 500; display: block; font-size: 13.5px; }
+.res .m small { color: var(--muted); font-size: 12px; }
+.res .val { font: 600 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
+
+.dock { padding: 10px 14px 14px; border-top: 1.5px solid var(--line); }
+.composer { display: flex; align-items: center; gap: 8px; border: 1.5px solid var(--line-med); border-radius: 12px; padding: 6px 6px 6px 14px; background: var(--card); }
+.composer input { flex: 1; border: 0; background: none; outline: none; font: inherit; font-size: 14px; color: var(--ink); min-width: 0; }
+.composer input::placeholder { color: var(--faint); }
+.composer .send { width: 34px; height: 34px; border-radius: 9px; border: 1.5px solid var(--ink); background: var(--ink); color: var(--card); display: grid; place-items: center; }
+.composer .send svg { width: 14px; height: 14px; }
+.composer .send i { width: 10px; height: 10px; border-radius: 2px; background: var(--card); }
+
+.note { max-width: 764px; margin: 0 auto 40px; padding: 0 16px; font-size: 12px; line-height: 1.55; color: var(--muted); }
+.note b { color: var(--ink-soft); font-weight: 600; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pop { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) {
+  .thread { padding: 16px 14px; }
+  .chips { margin-left: 0; }
+  .verdict { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="mock" aria-label="Mock controls">
+  <span class="tag">Mock</span>
+  <button data-sc="dues" aria-pressed="true">Who still owes dues?</button>
+  <button data-sc="missed">Who missed Monday's meeting?</button>
+  <button data-sc="spent">How much have we spent?</button>
+  <span class="sp"></span>
+  <button id="speed" aria-pressed="false">Real pace</button>
+  <button id="replay">↻ Replay</button>
+  <button id="theme">◐ Theme</button>
+</div>
+
+<div class="spot">
+  <div class="bar"><span class="tick"></span><span class="title">Ask Chapt</span><span class="sp"></span><button class="chip">Approvals</button><button class="chip sq">← New</button></div>
+  <div class="thread" id="thread"></div>
+  <div class="dock"><div class="composer"><input placeholder="Ask about your chapter…" disabled><button class="send" id="send"><i></i></button></div></div>
+</div>
+
+<p class="note"><b>Nothing moves you around.</b> The block never leaves the screen: the status line rolls in place and ends up as the trace, the chips stay as the answer's sources, and the verdict fills the space its skeleton was already holding. Below that the answer only grows downward.
+Verbs, sources and result formats come from <code>TOOL_UI</code>; dashed "likely" chips come from chat/intent.ts and never spin or show a result.</p>
+
+<script>
+const I = {
+  roster:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5.5" r="2.3"/><path d="M1.8 13.2c.5-2.3 2.2-3.6 4.2-3.6s3.7 1.3 4.2 3.6"/><circle cx="11.5" cy="6" r="1.8"/><path d="M11 9.7c1.6.1 2.8 1.2 3.2 3"/></svg>',
+  attend:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="m5.2 8.2 1.9 1.9 3.8-4"/></svg>',
+  events:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>',
+  ledger:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="1.8" width="10" height="12.4" rx="1.5"/><path d="M5.5 5h5M5.5 8h5M5.5 11h3"/></svg>',
+  budget:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.8"/><path d="M8 2.2V8l4.2 4"/></svg>',
+  tick:'<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2.5 6.3 2.3 2.3 4.7-5"/></svg>',
+  send:'<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 12V2M3 6l4-4 4 4"/></svg>',
+};
+const SRC = {
+  'Roster': { ic:'roster', verb:'Reading the roster', unit:'members' },
+  'Attendance': { ic:'attend', verb:'Pulling attendance', unit:'checked' },
+  'Events': { ic:'events', verb:'Scanning the calendar', unit:'events' },
+  'Budget': { ic:'budget', verb:'Opening the budget', unit:'lines' },
+  'Treasury · ledger': { ic:'ledger', verb:'Summing the ledger', unit:'lines' },
+};
+const OWE = [['Marcus Lee',250],['Dev Patel',200],['Jordan Kim',200],['Sam Ortiz',175],['Theo Brooks',175],['Ari Cohen',150]]; // $1,150
+const ABSENT = ['Ben Walsh','Hugo Park','Nate Shaw','Quinn Avery','Wes Tran','Drew Mills'];
+const ini = n => n.split(' ').map(p => p[0]).join('');
+
+/* Each step: n = rows the tool walks; finding(k) = the result at k rows read (final at k = n). */
+const SC = {
+  dues: {
+    q: 'Who still owes dues?', keys: ['owes', 'dues?'], guess: ['Roster'], think: 4600, compose: 1900,
+    steps: [{ src:'Roster', dur:2200, n:34, finding: k => { const o = Math.round(6 * k / 34), s = OWE.slice(0, o).reduce((a, x) => a + x[1], 0); return `${o} owe · $${s.toLocaleString()}`; } }],
+    trace: 'Read 1 record',
+    verdict: '<span class="hi">6 members</span> still owe dues — $1,150 between them.',
+    rows: OWE.map(([n, v]) => ({ g: ini(n), t: n, s: 'Dues owed', v: '$' + v })),
+  },
+  missed: {
+    q: "Who missed Monday's chapter meeting?", keys: ['missed', "Monday's"], guess: ['Attendance', 'Roster'], think: 5200, compose: 2000,
+    steps: [
+      { src:'Events', dur:1400, n:3, finding: k => `${k} event${k === 1 ? '' : 's'}` },
+      { src:'Attendance', dur:2000, n:34, finding: k => `${k - Math.round(6 * k / 34)} of ${k} attended` },
+    ],
+    trace: 'Read 2 records',
+    verdict: '<span class="hi">6 members</span> missed Monday\'s chapter meeting — 28 of 34 made it.',
+    rows: ABSENT.map(n => ({ g: ini(n), t: n, s: 'Absent · Mon 23 Nov', v: '' })),
+  },
+  spent: {
+    q: 'How much have we spent this semester?', keys: ['spent', 'semester?'], guess: ['Budget', 'Treasury · ledger'], think: 4900, compose: 1900,
+    steps: [
+      { src:'Budget', dur:1300, n:4, finding: k => `$${[0, 1800, 3000, 3900, 4800][k].toLocaleString()} pool` },
+      { src:'Treasury · ledger', dur:2100, n:12, finding: k => `net −$${Math.round(3180 * k / 12).toLocaleString()}` },
+    ],
+    trace: 'Read 2 records',
+    verdict: 'You\'ve spent <span class="hi">$3,180</span> this semester — $1,620 of the $4,800 pool is left.',
+    rows: [
+      { g:'$', t:'Spent this semester', s:'12 expense lines', v:'$3,180' },
+      { g:'$', t:'Budget pool', s:'Social · Programming · Philanthropy · Operations', v:'$4,800' },
+      { g:'$', t:'Left in the pool', s:'Pool minus spending', v:'$1,620' },
+    ],
+  },
+};
+
+let run = 0, fast = true, scKey = 'dues', clockRAF = 0, t0 = 0;
+const $ = (s, el = document) => el.querySelector(s);
+const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+class Cancel extends Error {}
+const K = () => (fast ? .55 : 1);
+const wait = my => ms => new Promise((res, rej) => setTimeout(() => (my === run ? res() : rej(new Cancel())), ms * K()));
+const tween = (my, ms, fn) => new Promise((res, rej) => {
+  const s = performance.now(), D = ms * K();
+  const f = now => { if (my !== run) return rej(new Cancel()); const p = Math.min(1, (now - s) / D); fn(p); p < 1 ? requestAnimationFrame(f) : res(); };
+  requestAnimationFrame(f);
+});
+const findHTML = s => s.replace(/(−?\$?[\d,]+)/g, '<em>$1</em>');
+
+function say(text) {
+  const roll = $('.roll'), old = roll.querySelector('span:not(.out)');
+  if (old && old.textContent === text) return;
+  if (old) { old.classList.remove('in'); old.classList.add('out'); setTimeout(() => old.remove(), 300); }
+  roll.append(h(`<span class="in">${text}</span>`));
+}
+function setIcon(kind) {
+  $('.status .ic').innerHTML = kind === 'ok' ? `<span class="ok">${I.tick}</span>` : '<span class="arc"></span>';
+}
+function elapsed() { return ((performance.now() - t0) / 1000 / K()).toFixed(1) + 's'; }
+
+async function play(key) {
+  const my = ++run; scKey = key; const S = SC[key], w = wait(my);
+  const th = $('#thread'); th.innerHTML = '';
+  th.append(h(`<div class="umsg"><span>${S.q.split(' ').map(x => `<span class="w" data-w="${x}">${x}</span>`).join(' ')}</span></div>`));
+  th.append(h(`<div class="who"><i></i>Chapt</div>`));
+  th.append(h(`<div class="turn">
+    <div class="status"><span class="ic"><span class="arc"></span></span><span class="roll"></span><span class="clock">0.0s</span></div>
+    <div class="chips"></div>
+    <div class="ans"><div class="verdict"><div class="skel idle"><i style="width:88%"></i><i style="width:54%"></i></div></div></div>
+  </div>`));
+  $('#send').innerHTML = '<i></i>';
+  t0 = performance.now(); cancelAnimationFrame(clockRAF);
+  const tick = () => { if (my !== run) return; $('.clock').textContent = elapsed(); clockRAF = requestAnimationFrame(tick); };
+  tick();
+  const chips = $('.chips');
+  try {
+    /* 1 — model is reasoning: mark the question, show where it'll likely look (pending only) */
+    say('Reading your question');
+    await w(450);
+    for (const k of S.keys) { th.querySelector(`.w[data-w="${CSS.escape(k)}"]`)?.classList.add('hit'); await w(320); }
+    const guessEl = {};
+    for (const g of S.guess) {
+      guessEl[g] = h(`<span class="sc likely" data-src="${g}">${I[SRC[g].ic]}<span>${g}</span><span class="lk">likely</span></span>`);
+      chips.append(guessEl[g]); await w(260);
+    }
+    say('Working out where to look');
+    await w(S.think - 450 - S.keys.length * 320 - S.guess.length * 260);
+
+    /* 2 — tools named: guesses reconcile, each chip reads in place */
+    const real = S.steps.map(s => s.src);
+    for (const g of S.guess) if (!real.includes(g)) { guessEl[g].classList.add('gone'); setTimeout(() => guessEl[g].remove(), 420); }
+    const chipFor = {};
+    for (const st of S.steps) {
+      let c = guessEl[st.src];
+      if (!c) { c = h(`<span class="sc likely" data-src="${st.src}">${I[SRC[st.src].ic]}<span>${st.src}</span></span>`); chips.append(c); }
+      c.innerHTML = `<span class="fill"></span>${I[SRC[st.src].ic]}<span>${st.src}</span>`;
+      c.className = 'sc queued';
+      chipFor[st.src] = c;
+      chips.append(c); // chips sit in the order they will be read
+    }
+    for (let i = 0; i < S.steps.length; i++) {
+      const st = S.steps[i], c = chipFor[st.src];
+      const count = S.steps.length > 1 ? ` · ${i + 1} of ${S.steps.length}` : '';
+      say(SRC[st.src].verb + '…' + count);
+      c.className = 'sc reading';
+      c.insertAdjacentHTML('beforeend', `<span class="n">0/${st.n}</span>`);
+      const fill = $('.fill', c), n = $('.n', c);
+      await tween(my, st.dur, p => {
+        fill.style.transform = `scaleX(${p})`;
+        n.textContent = `${Math.round(p * st.n)}/${st.n}`;
+      });
+      // result posts on settle — the real finding, not a running guess
+      c.className = 'sc read';
+      c.innerHTML = `<span class="tk">${I.tick}</span><span>${st.src}</span><em>${st.finding(st.n)}</em>`;
+      c.querySelector('em').innerHTML = findHTML(st.finding(st.n)).replace(/<\/?em>/g, '');
+      await w(380);
+    }
+
+    /* 3 — composing: the skeleton that's been holding the answer's space starts moving */
+    $('.status').classList.add('compose');
+    say('Writing the answer');
+    $('.skel').classList.remove('idle');
+    await w(S.compose);
+
+    /* 4 — answer fills in place; status becomes the trace */
+    cancelAnimationFrame(clockRAF);
+    const secs = elapsed();
+    $('.status').classList.remove('compose'); $('.status').classList.add('done');
+    setIcon('ok'); say(`${S.trace} in ${secs}`); $('.clock').textContent = '';
+    const v = $('.verdict');
+    // keep the hi span intact; reveal word by word
+    const tmp = h(`<div>${S.verdict}</div>`);
+    let wi = 0;
+    const wrap = node => {
+      if (node.nodeType === 3) {
+        return node.textContent.split(/(\s+)/).map(t => /^\s+$/.test(t) || !t ? t : `<span class="word" style="animation-delay:${(wi++) * 28}ms">${t}</span>`).join('');
+      }
+      return `<span class="${node.className}">${[...node.childNodes].map(wrap).join('')}</span>`;
+    };
+    v.innerHTML = [...tmp.childNodes].map(wrap).join('');
+    await w(wi * 28 + 120);
+    const rows = h(`<div class="rows">${S.rows.map((r, i) => `<div class="res" style="animation-delay:${i * 45}ms"><span class="glyph">${r.g}</span><span class="m"><b>${r.t}</b><small>${r.s}</small></span>${r.v ? `<span class="val">${r.v}</span>` : ''}</div>`).join('')}</div>`);
+    $('.ans').append(rows);
+    $('#send').innerHTML = I.send;
+  } catch (e) { if (!(e instanceof Cancel)) console.error(e); }
+}
+
+document.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-sc]').forEach(x => x.setAttribute('aria-pressed', x === b)); play(b.dataset.sc);
+}));
+$('#replay').addEventListener('click', () => play(scKey));
+$('#speed').addEventListener('click', e => { fast = !fast; e.currentTarget.setAttribute('aria-pressed', !fast); play(scKey); });
+$('#theme').addEventListener('click', () => {
+  const r = document.documentElement, cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  r.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+});
+document.fonts?.ready.then(() => play('dues'));
+</script>
+</body>
+</html>

@@ -1,0 +1,1740 @@
+[
+  {
+    "t": 0,
+    "frame": 0,
+    "kind": "notif",
+    "desc": "Banner 1 \"is practice mandatory tonight??\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.6
+  },
+  {
+    "t": 0.17,
+    "frame": 5,
+    "kind": "notif",
+    "desc": "Banner 2 \"when are dues due again 😭\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.63
+  },
+  {
+    "t": 0.32,
+    "frame": 10,
+    "kind": "notif",
+    "desc": "Banner 3 \"where's the form for the gala?\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.6599999999999999
+  },
+  {
+    "t": 0.45,
+    "frame": 14,
+    "kind": "notif",
+    "desc": "Banner 4 \"who's posting on insta\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.69
+  },
+  {
+    "t": 0.56,
+    "frame": 17,
+    "kind": "notif",
+    "desc": "Banner 5 \"sorry to bother you but\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.72
+  },
+  {
+    "t": 0.66,
+    "frame": 20,
+    "kind": "notif",
+    "desc": "Banner 6 \"is practice mandatory tonight\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.75
+  },
+  {
+    "t": 0.74,
+    "frame": 22,
+    "kind": "notif",
+    "desc": "Banner 7 \"hello??\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.78
+  },
+  {
+    "t": 0.81,
+    "frame": 24,
+    "kind": "notif",
+    "desc": "Banner 8 \"wait which room is it in\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.8099999999999999
+  },
+  {
+    "t": 0.87,
+    "frame": 26,
+    "kind": "notif",
+    "desc": "Banner 9 \"can someone check the budget\": a muffled tri-tone ding (the pitch climbs as it floods)",
+    "gain": 0.84
+  },
+  {
+    "t": 0.93,
+    "frame": 28,
+    "kind": "notif-stack",
+    "desc": "Overflow +38: a dense ding cluster"
+  },
+  {
+    "t": 0.99,
+    "frame": 30,
+    "kind": "notif-stack",
+    "desc": "Overflow +99: a dense ding cluster"
+  },
+  {
+    "t": 1.1,
+    "frame": 33,
+    "kind": "merge-whoosh",
+    "desc": "Every banner flies inward: a reversed swell sucking into the bar"
+  },
+  {
+    "t": 1.62,
+    "frame": 49,
+    "kind": "silence",
+    "desc": "HARD SILENCE: everything cuts at once"
+  },
+  {
+    "t": 1.62,
+    "frame": 49,
+    "kind": "caret",
+    "desc": "Cursor blink 1 (barely-there tick)",
+    "gain": 0.25
+  },
+  {
+    "t": 2.02,
+    "frame": 61,
+    "kind": "caret",
+    "desc": "Cursor blink 2",
+    "gain": 0.25
+  },
+  {
+    "t": 2.02,
+    "frame": 61,
+    "kind": "title-tick",
+    "desc": "Title word 1: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.102,
+    "frame": 63,
+    "kind": "title-tick",
+    "desc": "Title word 2: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.184,
+    "frame": 66,
+    "kind": "title-tick",
+    "desc": "Title word 3: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.266,
+    "frame": 68,
+    "kind": "title-tick",
+    "desc": "Title word 4: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.348,
+    "frame": 70,
+    "kind": "title-tick",
+    "desc": "Title word 5: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.43,
+    "frame": 73,
+    "kind": "title-tick",
+    "desc": "Title word 6: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.512,
+    "frame": 75,
+    "kind": "title-tick",
+    "desc": "Title word 7: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.5940000000000003,
+    "frame": 78,
+    "kind": "title-tick",
+    "desc": "Title word 8: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.676,
+    "frame": 80,
+    "kind": "title-tick",
+    "desc": "Title word 9: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 2.758,
+    "frame": 83,
+    "kind": "title-tick",
+    "desc": "Title word 10: a soft felt tick",
+    "gain": 0.3
+  },
+  {
+    "t": 3.33,
+    "frame": 100,
+    "kind": "title-chime",
+    "desc": "Meet Ask Chapt: warm two-note chime"
+  },
+  {
+    "t": 4.271446801935383,
+    "frame": 128,
+    "kind": "key",
+    "desc": "Jordan: key click 1/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.302318720423525,
+    "frame": 129,
+    "kind": "key",
+    "desc": "Jordan: key click 2/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.3402078873411645,
+    "frame": 130,
+    "kind": "key",
+    "desc": "Jordan: key click 3/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.36866803957723,
+    "frame": 131,
+    "kind": "key",
+    "desc": "Jordan: key click 4/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.404698627284757,
+    "frame": 132,
+    "kind": "key",
+    "desc": "Jordan: key click 5/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.43591438081747,
+    "frame": 133,
+    "kind": "key",
+    "desc": "Jordan: key click 6/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.477301651528203,
+    "frame": 134,
+    "kind": "key",
+    "desc": "Jordan: key click 7/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.502216177889067,
+    "frame": 135,
+    "kind": "key",
+    "desc": "Jordan: key click 8/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.542632927324811,
+    "frame": 136,
+    "kind": "key",
+    "desc": "Jordan: key click 9/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.569539122953278,
+    "frame": 137,
+    "kind": "key",
+    "desc": "Jordan: key click 10/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.604902027263433,
+    "frame": 138,
+    "kind": "key",
+    "desc": "Jordan: key click 11/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.63482456295126,
+    "frame": 139,
+    "kind": "key",
+    "desc": "Jordan: key click 12/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.674557478092644,
+    "frame": 140,
+    "kind": "key",
+    "desc": "Jordan: key click 13/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.699990599597696,
+    "frame": 141,
+    "kind": "key",
+    "desc": "Jordan: key click 14/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.7377697859364405,
+    "frame": 142,
+    "kind": "key",
+    "desc": "Jordan: key click 15/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.779584151433525,
+    "frame": 143,
+    "kind": "key",
+    "desc": "Jordan: key click 16/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.816620292087288,
+    "frame": 144,
+    "kind": "key",
+    "desc": "Jordan: key click 17/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.8434383571375115,
+    "frame": 145,
+    "kind": "key",
+    "desc": "Jordan: key click 18/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.870114247470436,
+    "frame": 146,
+    "kind": "key",
+    "desc": "Jordan: key click 19/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.904556788353884,
+    "frame": 147,
+    "kind": "key",
+    "desc": "Jordan: key click 20/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.9296262114671885,
+    "frame": 148,
+    "kind": "key",
+    "desc": "Jordan: key click 21/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 4.9612965654082855,
+    "frame": 149,
+    "kind": "key",
+    "desc": "Jordan: key click 22/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.007480370991842,
+    "frame": 150,
+    "kind": "key",
+    "desc": "Jordan: key click 23/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.036086815951337,
+    "frame": 151,
+    "kind": "key",
+    "desc": "Jordan: key click 24/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.07067486178531,
+    "frame": 152,
+    "kind": "key",
+    "desc": "Jordan: key click 25/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.092589751251157,
+    "frame": 153,
+    "kind": "key",
+    "desc": "Jordan: key click 26/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.129151951116679,
+    "frame": 154,
+    "kind": "key",
+    "desc": "Jordan: key click 27/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.1681131297900205,
+    "frame": 155,
+    "kind": "key",
+    "desc": "Jordan: key click 28/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.205056461645594,
+    "frame": 156,
+    "kind": "key",
+    "desc": "Jordan: key click 29/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.24,
+    "frame": 157,
+    "kind": "key",
+    "desc": "Jordan: key click 30/30 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 5.359999999999999,
+    "frame": 161,
+    "kind": "send",
+    "desc": "Jordan: send, a short airy whoosh upward"
+  },
+  {
+    "t": 5.8,
+    "frame": 174,
+    "kind": "chip-done",
+    "desc": "Jordan: Events read (tiny pluck)",
+    "gain": 0.4
+  },
+  {
+    "t": 5.959999999999999,
+    "frame": 179,
+    "kind": "chip-done",
+    "desc": "Jordan: Attendance read (tiny pluck)",
+    "gain": 0.4
+  },
+  {
+    "t": 6.279999999999999,
+    "frame": 188,
+    "kind": "answer-chime",
+    "desc": "Jordan: answer card resolves, soft answer chime"
+  },
+  {
+    "t": 8.336356261610007,
+    "frame": 250,
+    "kind": "key",
+    "desc": "Alex: key click 1/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.358127969472077,
+    "frame": 251,
+    "kind": "key",
+    "desc": "Alex: key click 2/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.377211819226076,
+    "frame": 251,
+    "kind": "key",
+    "desc": "Alex: key click 3/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.41045852499154,
+    "frame": 252,
+    "kind": "key",
+    "desc": "Alex: key click 4/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.444532775221097,
+    "frame": 253,
+    "kind": "key",
+    "desc": "Alex: key click 5/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.494596911196883,
+    "frame": 255,
+    "kind": "key",
+    "desc": "Alex: key click 6/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.524464696298592,
+    "frame": 256,
+    "kind": "key",
+    "desc": "Alex: key click 7/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.561937424766995,
+    "frame": 257,
+    "kind": "key",
+    "desc": "Alex: key click 8/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.598245187692662,
+    "frame": 258,
+    "kind": "key",
+    "desc": "Alex: key click 9/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.630303011616611,
+    "frame": 259,
+    "kind": "key",
+    "desc": "Alex: key click 10/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.6491047355286,
+    "frame": 259,
+    "kind": "key",
+    "desc": "Alex: key click 11/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.668591998842683,
+    "frame": 260,
+    "kind": "key",
+    "desc": "Alex: key click 12/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.697312818112293,
+    "frame": 261,
+    "kind": "key",
+    "desc": "Alex: key click 13/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.716561009650356,
+    "frame": 261,
+    "kind": "key",
+    "desc": "Alex: key click 14/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.754104696629435,
+    "frame": 263,
+    "kind": "key",
+    "desc": "Alex: key click 15/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.78030303001411,
+    "frame": 263,
+    "kind": "key",
+    "desc": "Alex: key click 16/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.81634598965951,
+    "frame": 264,
+    "kind": "key",
+    "desc": "Alex: key click 17/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.846137946465179,
+    "frame": 265,
+    "kind": "key",
+    "desc": "Alex: key click 18/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.882455151976433,
+    "frame": 266,
+    "kind": "key",
+    "desc": "Alex: key click 19/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.92781077739619,
+    "frame": 268,
+    "kind": "key",
+    "desc": "Alex: key click 20/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.963102346775734,
+    "frame": 269,
+    "kind": "key",
+    "desc": "Alex: key click 21/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 8.992357764636232,
+    "frame": 270,
+    "kind": "key",
+    "desc": "Alex: key click 22/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.013314686936337,
+    "frame": 270,
+    "kind": "key",
+    "desc": "Alex: key click 23/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.050074212908399,
+    "frame": 272,
+    "kind": "key",
+    "desc": "Alex: key click 24/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.084280239924535,
+    "frame": 273,
+    "kind": "key",
+    "desc": "Alex: key click 25/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.124381509500102,
+    "frame": 274,
+    "kind": "key",
+    "desc": "Alex: key click 26/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.158707896739323,
+    "frame": 275,
+    "kind": "key",
+    "desc": "Alex: key click 27/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.185253315252478,
+    "frame": 276,
+    "kind": "key",
+    "desc": "Alex: key click 28/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.214894439597655,
+    "frame": 276,
+    "kind": "key",
+    "desc": "Alex: key click 29/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.263456476248798,
+    "frame": 278,
+    "kind": "key",
+    "desc": "Alex: key click 30/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.292859272051288,
+    "frame": 279,
+    "kind": "key",
+    "desc": "Alex: key click 31/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.313628954290078,
+    "frame": 279,
+    "kind": "key",
+    "desc": "Alex: key click 32/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.34477494670057,
+    "frame": 280,
+    "kind": "key",
+    "desc": "Alex: key click 33/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.36932701202589,
+    "frame": 281,
+    "kind": "key",
+    "desc": "Alex: key click 34/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.388589691142833,
+    "frame": 282,
+    "kind": "key",
+    "desc": "Alex: key click 35/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.407585533868868,
+    "frame": 282,
+    "kind": "key",
+    "desc": "Alex: key click 36/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.453279924642619,
+    "frame": 284,
+    "kind": "key",
+    "desc": "Alex: key click 37/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.474473056021411,
+    "frame": 284,
+    "kind": "key",
+    "desc": "Alex: key click 38/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.510035589756827,
+    "frame": 285,
+    "kind": "key",
+    "desc": "Alex: key click 39/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.533642204014694,
+    "frame": 286,
+    "kind": "key",
+    "desc": "Alex: key click 40/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.552424242424241,
+    "frame": 287,
+    "kind": "key",
+    "desc": "Alex: key click 41/41 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 9.672424242424242,
+    "frame": 290,
+    "kind": "send",
+    "desc": "Alex: send, a short airy whoosh upward"
+  },
+  {
+    "t": 10.132424242424243,
+    "frame": 304,
+    "kind": "chip-done",
+    "desc": "Alex: minutes read",
+    "gain": 0.4
+  },
+  {
+    "t": 10.472424242424243,
+    "frame": 314,
+    "kind": "answer-chime",
+    "desc": "Alex: quote card resolves"
+  },
+  {
+    "t": 10.892424242424243,
+    "frame": 327,
+    "kind": "stamp",
+    "desc": "Alex: DECIDED stamp (light paper thump)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.060854515536896,
+    "frame": 332,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 1/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.083284421901737,
+    "frame": 332,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 2/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.123645046727049,
+    "frame": 334,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 3/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.153793825456175,
+    "frame": 335,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 4/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.191336481230815,
+    "frame": 336,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 5/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.232528709911188,
+    "frame": 337,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 6/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.269047039387385,
+    "frame": 338,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 7/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.29996696359753,
+    "frame": 339,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 8/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.323327693270473,
+    "frame": 340,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 9/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.35694603005116,
+    "frame": 341,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 10/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.389576209331254,
+    "frame": 342,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 11/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.419813888368596,
+    "frame": 343,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 12/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.441346072298511,
+    "frame": 343,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 13/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.483557643838816,
+    "frame": 345,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 14/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.52004904796695,
+    "frame": 346,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 15/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.567164579672422,
+    "frame": 347,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 16/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.60040629052126,
+    "frame": 348,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 17/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.63733428156309,
+    "frame": 349,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 18/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.66299537935494,
+    "frame": 350,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 19/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.700984930913451,
+    "frame": 351,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 20/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.728569814569731,
+    "frame": 352,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 21/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.752203044200193,
+    "frame": 353,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 22/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.786504799501751,
+    "frame": 354,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 23/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.818992696722564,
+    "frame": 355,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 24/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.855757575757575,
+    "frame": 356,
+    "kind": "key",
+    "desc": "Alex follow-up: key click 25/25 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 11.975757575757575,
+    "frame": 359,
+    "kind": "send",
+    "desc": "Alex follow-up: send, a short airy whoosh upward"
+  },
+  {
+    "t": 12.525757575757575,
+    "frame": 376,
+    "kind": "answer-chime",
+    "desc": "Alex: follow-up answer lands (same chime, a step higher)",
+    "gain": 0.8
+  },
+  {
+    "t": 14.586834464231858,
+    "frame": 438,
+    "kind": "key",
+    "desc": "Sam: key click 1/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.614314192509992,
+    "frame": 438,
+    "kind": "key",
+    "desc": "Sam: key click 2/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.632310556013113,
+    "frame": 439,
+    "kind": "key",
+    "desc": "Sam: key click 3/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.653185892214522,
+    "frame": 440,
+    "kind": "key",
+    "desc": "Sam: key click 4/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.67625890050215,
+    "frame": 440,
+    "kind": "key",
+    "desc": "Sam: key click 5/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.712734143159663,
+    "frame": 441,
+    "kind": "key",
+    "desc": "Sam: key click 6/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.746837664865417,
+    "frame": 442,
+    "kind": "key",
+    "desc": "Sam: key click 7/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.789151489575598,
+    "frame": 444,
+    "kind": "key",
+    "desc": "Sam: key click 8/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.824833158144353,
+    "frame": 445,
+    "kind": "key",
+    "desc": "Sam: key click 9/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.844165659328313,
+    "frame": 445,
+    "kind": "key",
+    "desc": "Sam: key click 10/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.878189394082181,
+    "frame": 446,
+    "kind": "key",
+    "desc": "Sam: key click 11/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.9135239817202,
+    "frame": 447,
+    "kind": "key",
+    "desc": "Sam: key click 12/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.94150704795291,
+    "frame": 448,
+    "kind": "key",
+    "desc": "Sam: key click 13/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.964117633827803,
+    "frame": 449,
+    "kind": "key",
+    "desc": "Sam: key click 14/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 14.993278865997603,
+    "frame": 450,
+    "kind": "key",
+    "desc": "Sam: key click 15/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.02295955325464,
+    "frame": 451,
+    "kind": "key",
+    "desc": "Sam: key click 16/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.049276965187099,
+    "frame": 451,
+    "kind": "key",
+    "desc": "Sam: key click 17/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.075202058480224,
+    "frame": 452,
+    "kind": "key",
+    "desc": "Sam: key click 18/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.102255029437123,
+    "frame": 453,
+    "kind": "key",
+    "desc": "Sam: key click 19/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.128783146949932,
+    "frame": 454,
+    "kind": "key",
+    "desc": "Sam: key click 20/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.147942581850785,
+    "frame": 454,
+    "kind": "key",
+    "desc": "Sam: key click 21/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.1749923422679,
+    "frame": 455,
+    "kind": "key",
+    "desc": "Sam: key click 22/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.203099685382577,
+    "frame": 456,
+    "kind": "key",
+    "desc": "Sam: key click 23/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.246865497875289,
+    "frame": 457,
+    "kind": "key",
+    "desc": "Sam: key click 24/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.271920145076422,
+    "frame": 458,
+    "kind": "key",
+    "desc": "Sam: key click 25/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.303463887554589,
+    "frame": 459,
+    "kind": "key",
+    "desc": "Sam: key click 26/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.347799243660992,
+    "frame": 460,
+    "kind": "key",
+    "desc": "Sam: key click 27/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.381736121443918,
+    "frame": 461,
+    "kind": "key",
+    "desc": "Sam: key click 28/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.395450450819242,
+    "frame": 462,
+    "kind": "key",
+    "desc": "Sam: key click 29/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.429367764765278,
+    "frame": 463,
+    "kind": "key",
+    "desc": "Sam: key click 30/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.450253035799216,
+    "frame": 464,
+    "kind": "key",
+    "desc": "Sam: key click 31/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.469270001785697,
+    "frame": 464,
+    "kind": "key",
+    "desc": "Sam: key click 32/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.49792472338733,
+    "frame": 465,
+    "kind": "key",
+    "desc": "Sam: key click 33/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.528655448175556,
+    "frame": 466,
+    "kind": "key",
+    "desc": "Sam: key click 34/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.590930484105133,
+    "frame": 468,
+    "kind": "key",
+    "desc": "Sam: key click 35/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.640680699100182,
+    "frame": 469,
+    "kind": "key",
+    "desc": "Sam: key click 36/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.661615592577204,
+    "frame": 470,
+    "kind": "key",
+    "desc": "Sam: key click 37/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.695286650491882,
+    "frame": 471,
+    "kind": "key",
+    "desc": "Sam: key click 38/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.729331192079313,
+    "frame": 472,
+    "kind": "key",
+    "desc": "Sam: key click 39/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.75326848839945,
+    "frame": 473,
+    "kind": "key",
+    "desc": "Sam: key click 40/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.782182669425932,
+    "frame": 473,
+    "kind": "key",
+    "desc": "Sam: key click 41/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.806362415999256,
+    "frame": 474,
+    "kind": "key",
+    "desc": "Sam: key click 42/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.850943041762193,
+    "frame": 476,
+    "kind": "key",
+    "desc": "Sam: key click 43/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.879376076720881,
+    "frame": 476,
+    "kind": "key",
+    "desc": "Sam: key click 44/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.900869643184064,
+    "frame": 477,
+    "kind": "key",
+    "desc": "Sam: key click 45/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.942374447400411,
+    "frame": 478,
+    "kind": "key",
+    "desc": "Sam: key click 46/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 15.965763869462098,
+    "frame": 479,
+    "kind": "key",
+    "desc": "Sam: key click 47/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 16.001472690635786,
+    "frame": 480,
+    "kind": "key",
+    "desc": "Sam: key click 48/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 16.035634811341584,
+    "frame": 481,
+    "kind": "key",
+    "desc": "Sam: key click 49/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 16.07090909090909,
+    "frame": 482,
+    "kind": "key",
+    "desc": "Sam: key click 50/50 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 16.19090909090909,
+    "frame": 486,
+    "kind": "send",
+    "desc": "Sam: send, a short airy whoosh upward"
+  },
+  {
+    "t": 16.55090909090909,
+    "frame": 497,
+    "kind": "card-land",
+    "desc": "Sam: the proposal card rises (paper slide)"
+  },
+  {
+    "t": 17.35090909090909,
+    "frame": 521,
+    "kind": "tap",
+    "desc": "Sam: tap on Submit (crisp click)"
+  },
+  {
+    "t": 17.670909090909092,
+    "frame": 530,
+    "kind": "approve",
+    "desc": "Sam: confirmed, a rising major third"
+  },
+  {
+    "t": 17.810909090909092,
+    "frame": 534,
+    "kind": "stamp",
+    "desc": "Sam: FILED rubber stamp thump"
+  },
+  {
+    "t": 19.881434380455634,
+    "frame": 596,
+    "kind": "key",
+    "desc": "Taylor: key click 1/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 19.91483788552265,
+    "frame": 597,
+    "kind": "key",
+    "desc": "Taylor: key click 2/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 19.937537573227686,
+    "frame": 598,
+    "kind": "key",
+    "desc": "Taylor: key click 3/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 19.97602987727031,
+    "frame": 599,
+    "kind": "key",
+    "desc": "Taylor: key click 4/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.00479297289996,
+    "frame": 600,
+    "kind": "key",
+    "desc": "Taylor: key click 5/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.032564399666157,
+    "frame": 601,
+    "kind": "key",
+    "desc": "Taylor: key click 6/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.062418971761844,
+    "frame": 602,
+    "kind": "key",
+    "desc": "Taylor: key click 7/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.094561014180435,
+    "frame": 603,
+    "kind": "key",
+    "desc": "Taylor: key click 8/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.11828184452947,
+    "frame": 604,
+    "kind": "key",
+    "desc": "Taylor: key click 9/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.140387013531154,
+    "frame": 604,
+    "kind": "key",
+    "desc": "Taylor: key click 10/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.178441808044774,
+    "frame": 605,
+    "kind": "key",
+    "desc": "Taylor: key click 11/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.21227321829325,
+    "frame": 606,
+    "kind": "key",
+    "desc": "Taylor: key click 12/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.244773169037757,
+    "frame": 607,
+    "kind": "key",
+    "desc": "Taylor: key click 13/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.270085735021983,
+    "frame": 608,
+    "kind": "key",
+    "desc": "Taylor: key click 14/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.295482590421198,
+    "frame": 609,
+    "kind": "key",
+    "desc": "Taylor: key click 15/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.328561961505986,
+    "frame": 610,
+    "kind": "key",
+    "desc": "Taylor: key click 16/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.35595793204776,
+    "frame": 611,
+    "kind": "key",
+    "desc": "Taylor: key click 17/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.388470733700313,
+    "frame": 612,
+    "kind": "key",
+    "desc": "Taylor: key click 18/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.41766166611915,
+    "frame": 613,
+    "kind": "key",
+    "desc": "Taylor: key click 19/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.438006396881995,
+    "frame": 613,
+    "kind": "key",
+    "desc": "Taylor: key click 20/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.462458357910613,
+    "frame": 614,
+    "kind": "key",
+    "desc": "Taylor: key click 21/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.480522445620892,
+    "frame": 614,
+    "kind": "key",
+    "desc": "Taylor: key click 22/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.500566054738808,
+    "frame": 615,
+    "kind": "key",
+    "desc": "Taylor: key click 23/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.5264535479014,
+    "frame": 616,
+    "kind": "key",
+    "desc": "Taylor: key click 24/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.551349404135106,
+    "frame": 617,
+    "kind": "key",
+    "desc": "Taylor: key click 25/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.573748232654058,
+    "frame": 617,
+    "kind": "key",
+    "desc": "Taylor: key click 26/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.59999678622611,
+    "frame": 618,
+    "kind": "key",
+    "desc": "Taylor: key click 27/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.618151196010626,
+    "frame": 619,
+    "kind": "key",
+    "desc": "Taylor: key click 28/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.642553643319676,
+    "frame": 619,
+    "kind": "key",
+    "desc": "Taylor: key click 29/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.683180333441587,
+    "frame": 620,
+    "kind": "key",
+    "desc": "Taylor: key click 30/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.700795395968843,
+    "frame": 621,
+    "kind": "key",
+    "desc": "Taylor: key click 31/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.726456391924863,
+    "frame": 622,
+    "kind": "key",
+    "desc": "Taylor: key click 32/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.751870047290303,
+    "frame": 623,
+    "kind": "key",
+    "desc": "Taylor: key click 33/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.777360846905893,
+    "frame": 623,
+    "kind": "key",
+    "desc": "Taylor: key click 34/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.809208941700287,
+    "frame": 624,
+    "kind": "key",
+    "desc": "Taylor: key click 35/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.826374492644412,
+    "frame": 625,
+    "kind": "key",
+    "desc": "Taylor: key click 36/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.85958427995312,
+    "frame": 626,
+    "kind": "key",
+    "desc": "Taylor: key click 37/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.877494444726537,
+    "frame": 626,
+    "kind": "key",
+    "desc": "Taylor: key click 38/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.92224966018416,
+    "frame": 628,
+    "kind": "key",
+    "desc": "Taylor: key click 39/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.954345231490358,
+    "frame": 629,
+    "kind": "key",
+    "desc": "Taylor: key click 40/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 20.982263156259698,
+    "frame": 629,
+    "kind": "key",
+    "desc": "Taylor: key click 41/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.024719118143746,
+    "frame": 631,
+    "kind": "key",
+    "desc": "Taylor: key click 42/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.052761964986853,
+    "frame": 632,
+    "kind": "key",
+    "desc": "Taylor: key click 43/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.081412602570367,
+    "frame": 632,
+    "kind": "key",
+    "desc": "Taylor: key click 44/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.09832124615594,
+    "frame": 633,
+    "kind": "key",
+    "desc": "Taylor: key click 45/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.143349791126294,
+    "frame": 634,
+    "kind": "key",
+    "desc": "Taylor: key click 46/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.16388620088784,
+    "frame": 635,
+    "kind": "key",
+    "desc": "Taylor: key click 47/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.190424059935495,
+    "frame": 636,
+    "kind": "key",
+    "desc": "Taylor: key click 48/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.21354786239406,
+    "frame": 636,
+    "kind": "key",
+    "desc": "Taylor: key click 49/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.24637155902347,
+    "frame": 637,
+    "kind": "key",
+    "desc": "Taylor: key click 50/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.270005649273724,
+    "frame": 638,
+    "kind": "key",
+    "desc": "Taylor: key click 51/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.289050447924442,
+    "frame": 639,
+    "kind": "key",
+    "desc": "Taylor: key click 52/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.307760991127584,
+    "frame": 639,
+    "kind": "key",
+    "desc": "Taylor: key click 53/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.34090909090909,
+    "frame": 640,
+    "kind": "key",
+    "desc": "Taylor: key click 54/54 (soft, low laptop key)",
+    "gain": 0.5
+  },
+  {
+    "t": 21.46090909090909,
+    "frame": 644,
+    "kind": "send",
+    "desc": "Taylor: send, a short airy whoosh upward"
+  },
+  {
+    "t": 21.54090909090909,
+    "frame": 646,
+    "kind": "chip",
+    "desc": "Taylor: Budget starts (parallel, a quick ascending blip)",
+    "gain": 0.35
+  },
+  {
+    "t": 21.59090909090909,
+    "frame": 648,
+    "kind": "chip",
+    "desc": "Taylor: Events starts (parallel, a quick ascending blip)",
+    "gain": 0.35
+  },
+  {
+    "t": 21.64090909090909,
+    "frame": 649,
+    "kind": "chip",
+    "desc": "Taylor: Treasury · ledger starts (parallel, a quick ascending blip)",
+    "gain": 0.35
+  },
+  {
+    "t": 22.100909090909088,
+    "frame": 663,
+    "kind": "chip-done",
+    "desc": "Taylor: Budget read",
+    "gain": 0.45
+  },
+  {
+    "t": 22.20090909090909,
+    "frame": 666,
+    "kind": "chip-done",
+    "desc": "Taylor: Events read",
+    "gain": 0.45
+  },
+  {
+    "t": 22.30090909090909,
+    "frame": 669,
+    "kind": "chip-done",
+    "desc": "Taylor: Treasury · ledger read",
+    "gain": 0.45
+  },
+  {
+    "t": 22.62090909090909,
+    "frame": 679,
+    "kind": "answer-chime",
+    "desc": "Taylor: chart resolves, the fullest chime of the film"
+  },
+  {
+    "t": 24.920909090909092,
+    "frame": 748,
+    "kind": "reveal-swell",
+    "desc": "Pull-back: a slow airy pad swells under dozens of quiet clicks"
+  },
+  {
+    "t": 26.320909090909094,
+    "frame": 790,
+    "kind": "morning",
+    "desc": "Morning light: the pad opens into a bright shimmer, then fades for the dissolve"
+  }
+]

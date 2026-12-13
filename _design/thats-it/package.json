@@ -1,0 +1,13 @@
+{
+  "name": "thats-it",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ChaptOS getting-started ad, 38s 9:16, Remotion",
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "synth": "node scripts/synth.mjs",
+    "sheet": "node scripts/sheet.mjs",
+    "render": "node scripts/synth.mjs && remotion render src/index.ts ThatsIt out/thats-it.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p --concurrency=4"
+  }
+}

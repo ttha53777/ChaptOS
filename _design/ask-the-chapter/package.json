@@ -1,0 +1,26 @@
+{
+  "name": "ask-the-chapter",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Ask Chapt launch film, 48s, Remotion",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "synth": "node scripts/synth.mjs",
+    "sheet": "node scripts/sheet.mjs",
+    "render": "node scripts/synth.mjs && remotion render src/index.ts AskTheChapter out/ask-the-chapter.mp4 --codec=h264 --crf=16 --pixel-format=yuv420p"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.547",
+    "@remotion/cli": "^4.0.547",
+    "@remotion/google-fonts": "^4.0.547",
+    "@remotion/layout-utils": "^4.0.547",
+    "@remotion/paths": "^4.0.547",
+    "@remotion/renderer": "^4.0.547",
+    "@types/react": "^18.3.32",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.547",
+    "typescript": "^7.0.2"
+  },
+  "type": "module"
+}

@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline Mobile Mock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--
+  Timeline (phone) mock. Standalone; no build.
+  Everything drawn is something the app has today (mobile/src/app/(tabs)/timeline,
+  timeline/Line.tsx, timeline/EventSheet.tsx, lib/timeline/rows.ts). New here is only
+  presentation over the same data:
+    · the top: one "This week" card (7-day strip + the digest) replaces date pill + headline + digest
+    · Add to my calendar is a header icon; officers get ONE "Add" that asks Event or Deadline
+    · filter + Legend + Timeline/Calendar share one sticky toolbar
+    · today's rows are a live ticket with the event sheet's countdown
+    · rows sit apart by day gap, "N days" tag on the rail at 3+
+    · date stubs are tiny calendar pages in the category colour
+  Keys: O officer/member · N night/day
+-->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#E7DFD2;font-family:Inter,system-ui,sans-serif;color:#26211B;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;gap:40px;padding:40px 16px;flex-wrap:wrap}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.disp{font-family:"Bricolage Grotesque",Inter,sans-serif}
+
+/* mock controls (outside the phone) */
+.panel{width:260px;display:flex;flex-direction:column;gap:18px;padding-top:20px}
+.panel h1{font:700 26px/1.1 "Bricolage Grotesque",sans-serif;margin:0;letter-spacing:-.6px}
+.panel p{margin:0;font-size:13.5px;line-height:1.5;color:#544A3F}
+.pgroup{display:flex;flex-direction:column;gap:7px}
+.pgroup .lab{font:600 10.5px/1 "IBM Plex Mono",monospace;letter-spacing:1.2px;color:#786D60}
+.pseg{display:flex;background:#FBF5EA;border:1.5px solid #DCD0B9;border-radius:999px;padding:3px}
+.pseg button{flex:1;border:0;background:none;padding:8px 10px;border-radius:999px;font-size:13px;font-weight:600;color:#544A3F}
+.pseg button.on{background:#26211B;color:#FFFCF6}
+.pnew{font-size:12.5px;line-height:1.5;color:#544A3F;background:#FFF6DC;border:1.5px solid #F4DFA6;border-radius:14px;padding:12px 14px}
+.pnew b{color:#26211B}
+.pnew ol{margin:6px 0 0;padding-left:18px}
+@media (max-width:760px){.panel{width:100%;max-width:390px;padding-top:0}}
+
+/* phone */
+.phone{
+  --paper:#FFFCF6;--paper2:#FBF5EA;--paper3:#F4ECDD;--card:#FFFFFF;
+  --ink:#26211B;--ink2:#544A3F;--ink3:#786D60;--line:#EBE1CF;--line2:#DCD0B9;
+  --sh1:0 1px 2px rgba(38,33,27,.05),0 3px 10px rgba(38,33,27,.045);
+  --peach-f:#FFD5C4;--peach-s:#FFEDE5;--peach-i:#C9542D;--peach-b:#F8D2C2;
+  --sky-f:#CFE2FF;--sky-s:#EAF2FF;--sky-i:#2A66C7;--sky-b:#CCDFFB;
+  --mint-f:#C7EFDA;--mint-s:#E6F8EF;--mint-i:#1B815B;--mint-b:#BDE7D2;
+  --butter-f:#FFE5A0;--butter-s:#FFF6DC;--butter-i:#9C6B08;--butter-b:#F4DFA6;
+  --lilac-f:#E1D8FF;--lilac-s:#F1EDFF;--lilac-i:#6244CC;--lilac-b:#DCD2FB;
+  --rose-f:#FFD6E6;--rose-s:#FFEDF4;--rose-i:#C23C77;--rose-b:#F8CEE0;
+  --svc-i:#1F8A80;--mark-op:1;--tape:rgba(255,255,255,.75);
+  width:390px;height:844px;max-width:100%;border-radius:48px;position:relative;overflow:hidden;
+  background:var(--paper);color:var(--ink);box-shadow:0 0 0 10px #1d1915,0 30px 60px rgba(38,33,27,.35);flex:0 0 auto;
+}
+.phone[data-theme=night]{
+  --paper:#15110D;--paper2:#1B1712;--paper3:#25201A;--card:#1F1A15;
+  --ink:#F2EADC;--ink2:#CDBFAB;--ink3:#A39784;--line:#2F271E;--line2:#43382B;
+  --sh1:0 1px 2px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.25);
+  --peach-f:#E5A28A;--peach-s:rgba(255,178,148,.085);--peach-i:#FFB49A;--peach-b:rgba(255,178,148,.22);
+  --sky-f:#8DB2EC;--sky-s:rgba(150,190,255,.085);--sky-i:#AACBFF;--sky-b:rgba(150,190,255,.22);
+  --mint-f:#80CBA4;--mint-s:rgba(140,220,180,.08);--mint-i:#8FDDB6;--mint-b:rgba(140,220,180,.22);
+  --butter-f:#E3BF66;--butter-s:rgba(255,214,120,.08);--butter-i:#F0CC72;--butter-b:rgba(255,214,120,.22);
+  --lilac-f:#A593EE;--lilac-s:rgba(180,160,255,.10);--lilac-i:#C4B6FF;--lilac-b:rgba(180,160,255,.26);
+  --rose-f:#E598B7;--rose-s:rgba(255,160,200,.08);--rose-i:#FFAACB;--rose-b:rgba(255,160,200,.22);
+  --svc-i:#7FD6CB;--mark-op:.38;--tape:rgba(255,255,255,.12);
+}
+.t-sky{--ci:var(--sky-i);--cf:var(--sky-f);--cs:var(--sky-s);--cb:var(--sky-b)}
+.t-rose{--ci:var(--rose-i);--cf:var(--rose-f);--cs:var(--rose-s);--cb:var(--rose-b)}
+.t-peach{--ci:var(--peach-i);--cf:var(--peach-f);--cs:var(--peach-s);--cb:var(--peach-b)}
+.t-svc{--ci:var(--svc-i);--cf:var(--mint-f);--cs:var(--mint-s);--cb:var(--mint-b)}
+.t-butter{--ci:var(--butter-i);--cf:var(--butter-f);--cs:var(--butter-s);--cb:var(--butter-b)}
+.t-mint{--ci:var(--mint-i);--cf:var(--mint-f);--cs:var(--mint-s);--cb:var(--mint-b)}
+.t-lilac{--ci:var(--lilac-i);--cf:var(--lilac-f);--cs:var(--lilac-s);--cb:var(--lilac-b)}
+
+.canvas{position:absolute;inset:0;transition:transform .5s cubic-bezier(.2,.8,.2,1),border-radius .5s,filter .5s;transform-origin:50% 0;background:var(--paper);overflow:hidden}
+.phone.sheeted .canvas{transform:scale(.93) translateY(14px);border-radius:28px;filter:brightness(.8)}
+.scroll{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding-bottom:120px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* header */
+.head{padding:58px 16px 0;display:flex;align-items:center;gap:8px}
+.head h2{margin:0;flex:1;font:700 34px/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-1px}
+.ibtn{width:42px;height:42px;border-radius:21px;border:1.5px solid var(--line2);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.addbtn{height:42px;display:flex;align-items:center;gap:7px;padding:0 16px 0 13px;border-radius:21px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);font-weight:600;font-size:14px;box-shadow:3px 3px 0 var(--lilac-f)}
+.addbtn:active,.press:active{transform:translate(1px,1px);box-shadow:none}
+.stamp{width:42px;height:42px;border-radius:12px;border:1.5px solid var(--ink);background:var(--lilac-f);display:flex;align-items:center;justify-content:center;transform:rotate(-4deg);box-shadow:2px 2px 0 var(--ink);font:700 15px "Bricolage Grotesque",sans-serif;color:#26211B}
+
+/* this week */
+.week{margin:16px 16px 0;background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:14px 12px 14px;box-shadow:var(--sh1)}
+.week-top{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px 10px}
+.week-top .k{font:600 10.5px/1 "IBM Plex Mono",monospace;letter-spacing:1.2px;color:var(--ink3)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.day{border:0;background:transparent;border-radius:14px;padding:6px 0 7px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px}
+.day .dw{font:600 10px/1 "IBM Plex Mono",monospace;letter-spacing:.8px;color:var(--ink3)}
+.day .dn{font:700 18px/1 "Bricolage Grotesque",sans-serif;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:16px}
+.day.gone .dn{color:var(--ink3);font-weight:500}
+.day.today .dn{background:var(--ink);color:var(--paper);box-shadow:2px 2px 0 var(--peach-f)}
+.day.has:not(.today) .dn{background:var(--paper3)}
+.day .dd{display:flex;gap:3px;height:6px}
+.day .dd i{width:6px;height:6px;border-radius:3px;background:var(--ci)}
+.day:active{background:var(--paper2)}
+.digest{margin:12px 4px 0;padding-top:12px;border-top:1.5px dashed var(--line);font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.digest b{color:var(--ink);font-weight:600}
+.odchip{margin:10px 4px 0;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--peach-b);background:var(--peach-s);color:var(--peach-i);font-weight:600;font-size:13px;padding:6px 11px;border-radius:999px}
+
+/* review (officers) */
+.review{margin:14px 16px 0;width:calc(100% - 32px);position:relative;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--butter-b);background:var(--butter-s);text-align:left}
+.review .tp{position:absolute;top:-8px;left:36px;width:50px;height:16px;background:var(--tape);border:1px dashed var(--line2);transform:rotate(-2deg)}
+
+/* sticky toolbar */
+.bar{position:sticky;top:0;z-index:5;margin-top:14px;padding:10px 0 10px;background:var(--paper);display:flex;align-items:center;gap:8px}
+.bar.stuck{box-shadow:0 6px 12px -10px rgba(0,0,0,.3);border-bottom:1px solid var(--line)}
+.chips{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:0 18px 0 16px;scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:flex;align-items:baseline;gap:6px;padding:8px 13px;border-radius:999px;border:1.5px solid var(--line2);background:var(--card);font-size:13px;font-weight:500;color:var(--ink2);min-height:36px}
+.chip .n{font:500 11px "IBM Plex Mono",monospace;opacity:.75}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.tools{display:flex;gap:6px;padding-right:16px}
+.vt{display:flex;border:1.5px solid var(--line);background:var(--paper2);border-radius:999px;padding:3px}
+.vt button{width:36px;height:30px;border:0;border-radius:999px;background:none;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.vt button.on{background:var(--ink);color:var(--paper);box-shadow:2px 2px 0 var(--lilac-f)}
+.lg{width:38px;height:38px;border-radius:19px;border:1.5px solid var(--line2);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--ink2);font:700 12px "IBM Plex Mono",monospace}
+
+/* line */
+.line{padding:4px 16px 0}
+.fold{display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:18px;border:1.5px dashed var(--line2);background:transparent;width:100%;text-align:left;min-height:54px}
+.fold .t{font-weight:600;font-size:15.5px}
+.fold .c{font-size:14.5px;color:var(--ink3)}
+.fold .s{margin-left:auto;font:500 11.5px "IBM Plex Mono",monospace;color:var(--ink3)}
+.fold:active{background:var(--paper2)}
+.od{font-size:12.5px;font-weight:600;color:var(--peach-i);background:var(--peach-s);border:1px solid var(--peach-b);padding:2px 9px;border-radius:999px}
+.todaym{display:flex;align-items:center;gap:12px;margin:20px 0 2px;scroll-margin-top:70px}
+.todaym .p{font:500 11.5px "IBM Plex Mono",monospace;letter-spacing:.9px;color:var(--paper);background:var(--ink);border-radius:999px;padding:5px 13px;box-shadow:2.5px 2.5px 0 var(--peach-f)}
+.todaym .l{flex:1;height:2px;border-radius:2px;background:var(--peach-i)}
+.month{display:flex;align-items:center;gap:12px;margin:24px 0 8px;width:100%;border:0;background:none;padding:0;text-align:left}
+.month .mn{position:relative;font:700 25px/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.8px}
+.month .mn.past{color:var(--ink2)}
+.month .mk{position:absolute;left:-3px;right:-3px;bottom:2px;height:46%;background:var(--sky-f);opacity:var(--mark-op);border-radius:10px 14px 15px 9px;transform:rotate(-.8deg);z-index:-1}
+.month .yr{font:400 11.5px "IBM Plex Mono",monospace;color:var(--ink3);align-self:flex-end;margin:0 0 4px -4px}
+.month .ru{flex:1;border-top:1.5px dashed var(--line2);margin-top:4px}
+.month .ct{font:400 11.5px "IBM Plex Mono",monospace;color:var(--ink3)}
+.spine{position:relative;isolation:isolate}
+.spine::before{content:"";position:absolute;left:60px;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--line);z-index:-1}
+.row{display:flex;align-items:center;padding:4px 0;width:100%;border:0;background:none;text-align:left;animation:rise .32s both}
+.row.sp2{padding-top:12px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.row.tear{animation:tear .36s forwards}
+@keyframes tear{35%{transform:translateY(-3px) rotate(1.5deg)}100%{opacity:0;transform:translateY(22px) rotate(-5deg)}}
+.row.landed .card,.row.landed .ticket{animation:pop .5s}
+@keyframes pop{0%{transform:scale(.96);background:var(--cs)}}
+.stub{width:46px;flex:0 0 46px;border-radius:9px;overflow:hidden;background:var(--card);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;box-shadow:var(--sh1)}
+.stub .w{display:block;width:100%;text-align:center;background:var(--cf);color:#26211B;font:600 9.5px/1 "IBM Plex Mono",monospace;letter-spacing:.9px;padding:4px 0 3px}
+.stub .d{font:700 19px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.5px;padding:4px 0 5px}
+.node{width:30px;flex:0 0 30px;align-self:stretch;display:flex;align-items:center;justify-content:center}
+.dot{width:12px;height:12px;border-radius:7px;border:2.5px solid var(--ci);background:var(--card);box-shadow:0 0 0 4px var(--paper)}
+.quiet .stub,.quiet .node{opacity:.55}
+.card{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:11px 12px 11px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);box-shadow:var(--sh1);transition:transform .12s}
+.row:active .card{transform:translateX(3px)}
+.quiet .card{background:transparent;border-style:dashed;box-shadow:none}
+.quiet .ttl{color:var(--ink2)}
+.overdue .card{background:var(--peach-s);border-color:var(--peach-b);border-style:solid}
+.overdue .stub,.overdue .node{opacity:1}
+.ttl{display:block;font-weight:600;font-size:15.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.done .ttl{text-decoration:line-through;text-decoration-color:var(--line2)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;column-gap:9px;row-gap:3px;margin-top:3px;font-size:12.5px;color:var(--ink3)}
+.tag{display:inline-flex;align-items:center;gap:5px;color:var(--ci);font-weight:600}
+.tag i{width:7px;height:7px;border-radius:4px;background:var(--ci)}
+.req{font:700 9px/1 "IBM Plex Mono",monospace;letter-spacing:1.1px;color:var(--ink2);border:1.5px solid var(--ink3);border-radius:5px;padding:2px 5px}
+.odt{color:var(--peach-i);font-weight:700}
+.dnt{color:var(--mint-i);font-weight:700}
+.gap{height:24px;display:flex;align-items:center;margin:4px 0 -2px}
+.gap span{margin-left:47px;font:500 10.5px/1 "IBM Plex Mono",monospace;color:var(--ink3);background:var(--paper);padding:4px 8px;border:1px dashed var(--line2);border-radius:999px}
+.ticket{flex:1;min-width:0;display:flex;border-radius:16px;border:1.5px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--cf);overflow:hidden}
+.ticket .m{flex:1;min-width:0;padding:12px 12px 12px 14px;background:var(--cs)}
+.ticket .wh{display:block;font:600 10.5px "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ci)}
+.ticket .tt{display:block;font:700 18px/1.15 "Bricolage Grotesque",sans-serif;letter-spacing:-.4px;margin-top:3px}
+.ticket .pf{width:0;border-left:1.5px dashed var(--ink);margin:8px 0}
+.ticket .cd{flex:0 0 78px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.ticket .cd b{font:600 16px "IBM Plex Mono",monospace;letter-spacing:-.3px}
+.ticket .cd span{font:500 9.5px "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ink3)}
+.endl{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:26px;font-size:14px;color:var(--ink3)}
+.endl i{width:10px;height:10px;border-radius:6px;border:2px dashed var(--line2)}
+.endl button{border:0;background:none;padding:0 0 1px;border-bottom:1.5px solid var(--ink2);font-weight:600;color:var(--ink)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:14px;padding:64px 0;color:var(--ink3);font-style:italic}
+
+/* calendar */
+.cal{margin:4px 16px 0;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:14px 10px 10px;box-shadow:var(--sh1)}
+.cal-h{display:flex;align-items:center;gap:8px;padding:0 6px 12px}
+.cal-h .t{flex:1;font:700 23px "Bricolage Grotesque",sans-serif;letter-spacing:-.6px}
+.cal-h .t span{font:400 12px "IBM Plex Mono",monospace;color:var(--ink3);letter-spacing:0}
+.pill-ink{border:0;background:var(--ink);color:var(--paper);font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:999px;min-height:32px}
+.nav{width:36px;height:36px;border-radius:18px;border:1.5px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.dowl{text-align:center;font:600 10.5px "IBM Plex Mono",monospace;letter-spacing:.8px;color:var(--ink3);padding-bottom:6px}
+.cell{height:52px;border:0;background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:5px;padding-top:7px;font-size:15px;font-weight:500}
+.cell.blank{visibility:hidden}
+.cell.gone{color:var(--ink3)}
+.cell .num{min-width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:14px}
+.cell.today .num{background:var(--ink);color:var(--paper)}
+.cell .dd{display:flex;gap:3px;height:6px}
+.cell .dd i{width:6px;height:6px;border-radius:3px;background:var(--ci)}
+.cell:active{background:var(--paper2)}
+
+/* tab bar */
+.tabs{position:absolute;left:0;right:0;bottom:0;height:86px;display:flex;align-items:flex-start;padding:0 8px;background:var(--paper);border-top:1px solid var(--line);z-index:6}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:9px;font-size:10.5px;font-weight:600;color:var(--ink3);border:0;background:none}
+.tab.on{color:var(--ink)}
+.create{width:48px;height:40px;margin-top:6px;border-radius:14px;border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;box-shadow:2.5px 2.5px 0 var(--lilac-f)}
+
+/* jump to today */
+.jump{position:absolute;left:50%;bottom:104px;transform:translate(-50%,12px);opacity:0;pointer-events:none;transition:.3s cubic-bezier(.2,.9,.3,1.2);display:flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;border:0;background:var(--ink);color:var(--paper);font-size:13px;font-weight:600;z-index:7;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.jump.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+
+/* sheets */
+.scrim{position:absolute;inset:0;background:rgba(20,16,12,.35);opacity:0;pointer-events:none;transition:opacity .4s;z-index:20}
+.phone.sheeted .scrim{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 60px);background:var(--paper);border-radius:28px 28px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.2);transform:translateY(105%);transition:transform .5s cubic-bezier(.2,.8,.2,1);z-index:21;display:flex;flex-direction:column}
+.sheet.open{transform:none}
+.sheet .grab{display:flex;justify-content:center;padding-top:8px}
+.sheet .grab span{width:38px;height:5px;border-radius:3px;background:var(--line2)}
+.sh-h{display:flex;align-items:center;gap:8px;padding:12px 16px 6px}
+.sh-h .k{flex:1;display:flex;align-items:center;gap:8px;font:600 11px "IBM Plex Mono",monospace;letter-spacing:1.2px;color:var(--ci);text-transform:uppercase}
+.sh-h .k i{width:9px;height:9px;border-radius:5px;background:var(--ci)}
+.x{width:34px;height:34px;border-radius:17px;border:0;background:var(--paper3);display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.x.danger{color:var(--rose-i)}
+.sh-b{overflow-y:auto;padding:8px 16px 20px;display:flex;flex-direction:column;gap:20px}
+.sh-b > *{animation:rise .4s both}
+.sh-b > *:nth-child(2){animation-delay:.06s}.sh-b > *:nth-child(3){animation-delay:.12s}.sh-b > *:nth-child(4){animation-delay:.18s}.sh-b > *:nth-child(5){animation-delay:.24s}
+.sh-f{padding:12px 16px 34px;border-top:1px solid var(--line);display:flex;gap:10px}
+.lbl{font:600 10.5px/1 "IBM Plex Mono",monospace;letter-spacing:1.2px;color:var(--ink3);text-transform:uppercase;margin-bottom:9px;display:block}
+.tk{display:flex;border:1.5px solid var(--ink);border-radius:18px;background:var(--card);box-shadow:3px 3px 0 var(--cf);animation:drop .5s both!important}
+@keyframes drop{from{opacity:0;transform:translateY(14px) rotate(-2deg)}}
+.tk.dl{background:var(--peach-s)}
+.tk .m{flex:1;min-width:0;padding:16px 14px 16px 16px;display:flex;gap:14px;align-items:flex-start}
+.pg{position:relative;flex:0 0 auto;transform:rotate(-3deg);margin-top:2px}
+.pg .tape{position:absolute;top:-9px;left:12px;width:30px;height:12px;background:var(--tape);border:1px dashed var(--line2);transform:rotate(4deg);z-index:1}
+.pg .bx{width:56px;border-radius:10px;overflow:hidden;border:1.5px solid var(--ink);background:var(--card);display:flex;flex-direction:column;align-items:center}
+.pg .mo{display:block;width:100%;text-align:center;background:var(--ci);color:var(--card);font:600 9.5px "IBM Plex Mono",monospace;letter-spacing:1px;padding:4px 0 3px}
+.pg .dy{font:700 30px/34px "Bricolage Grotesque",sans-serif}
+.pg .wd{font:400 10px "IBM Plex Mono",monospace;color:var(--ink3);padding-bottom:5px}
+.tk h3{margin:3px 0 0;font:700 23px/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.6px}
+.tk .kk{font:600 10.5px "IBM Plex Mono",monospace;letter-spacing:1.1px;color:var(--ci);text-transform:uppercase}
+.tk .mt{font-size:13px;color:var(--ink2);margin-top:5px;line-height:1.4}
+.tk .pf{width:0;border-left:1.5px dashed var(--ink);margin:10px 0}
+.tk .st{flex:0 0 86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 6px;text-align:center}
+.stampr{font:700 10px "IBM Plex Mono",monospace;letter-spacing:1.4px;border:2px solid currentColor;border-radius:6px;padding:3px 6px;transform:rotate(-6deg)}
+.tk .big{font:600 26px/1 "IBM Plex Mono",monospace}
+.tk .big.sm{font-size:17px}
+.tk .un{font:500 10px "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ink3);text-transform:uppercase}
+.cpill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--ci);background:var(--card);border:1px solid var(--cb);border-radius:999px;padding:3px 8px}
+.cpill i{width:6px;height:6px;border-radius:3px;background:var(--ci)}
+.legal{margin:0;background:var(--butter-s);border:1.5px solid var(--butter-b);border-radius:14px;padding:12px 16px 14px 34px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 27px,var(--butter-b) 27px,var(--butter-b) 28px)}
+.legal li{font-size:15px;line-height:28px}
+.box{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--card)}
+.dash{display:flex;align-items:center;gap:12px;padding:14px;border:1.5px dashed var(--line2);border-radius:16px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;border:1.5px solid var(--ink);font-weight:600;font-size:14px;padding:9px 16px;min-height:40px;background:var(--card);box-shadow:2px 2px 0 var(--ink);color:#26211B}
+.b.butter{background:var(--butter-f)}
+.b.mint{background:var(--mint-f)}
+.b.rose{background:var(--rose-f)}
+.b.ghost{box-shadow:none;border-color:var(--line2);color:var(--ink);background:var(--card)}
+.b.sky{border-color:var(--sky-b);background:var(--sky-s);color:var(--sky-i);box-shadow:none}
+.b.block{flex:1;min-height:50px;font-size:15px}
+.b:active{transform:translate(1px,1px);box-shadow:none}
+.muted{font-size:13px;color:var(--ink3);line-height:1.45}
+.srclink{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:14px;width:100%;text-align:left}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.choice button{text-align:left;border:1.5px solid var(--ink);border-radius:18px;padding:16px 14px;background:var(--cs);box-shadow:3px 3px 0 var(--cf);display:flex;flex-direction:column;gap:10px;min-height:150px}
+.choice .ic{width:40px;height:40px;border-radius:12px;background:var(--cf);display:flex;align-items:center;justify-content:center;color:#26211B;transform:rotate(-4deg);border:1.5px solid var(--ink)}
+.choice b{font:700 19px "Bricolage Grotesque",sans-serif}
+.choice span{font-size:12.5px;color:var(--ink2);line-height:1.4}
+textarea{width:100%;min-height:120px;border-radius:14px;border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font:16px/1.5 Inter,sans-serif;padding:12px 14px;resize:none}
+textarea:focus{outline:2px solid var(--butter-i);outline-offset:1px}
+.err{color:var(--rose-i);font-size:13px;font-weight:600}
+.lgrid{display:grid;grid-template-columns:1fr 1fr;row-gap:14px}
+.lgrid div{display:flex;align-items:center;gap:10px;font-size:15px}
+.lgrid i{width:10px;height:10px;border-radius:5px;background:var(--ci)}
+.reqkey{font:700 9px "IBM Plex Mono",monospace;letter-spacing:.8px;background:var(--ink);color:var(--paper);padding:2px 5px;border-radius:4px}
+.av{width:32px;height:32px;border-radius:16px;background:var(--lilac-f);color:#26211B;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:0 0 auto}
+.dayrow{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);width:100%;text-align:left}
+.dayrow i{width:10px;height:10px;border-radius:5px;background:var(--ci);flex:0 0 auto}
+
+/* ── airier cards (v4): title + one quiet line; colour lives on the stub + node ── */
+.row{padding:5px 0}
+.card{padding:14px 16px;gap:12px;border-color:color-mix(in srgb,var(--line) 75%,transparent);box-shadow:0 1px 2px rgba(38,33,27,.04)}
+.ttl{font-size:16px;letter-spacing:-.1px}
+.sub{display:block;margin-top:4px;font-size:13px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub i{font-style:normal;margin:0 6px;opacity:.6}
+.sub b{font-weight:600}
+.card .req{flex:0 0 auto;font-size:9px;padding:3px 6px;border-width:1.2px;color:var(--ink3);border-color:var(--line2)}
+.ticket .sub{color:var(--ink2)}
+.ticket .sub b{color:var(--ci)}
+.ticket .m{padding:14px 14px 14px 16px}
+.dot{width:11px;height:11px}
+.stub{box-shadow:none}
+
+/* v5: a time column, a faint category wash, a lift on press */
+.card{background:var(--card);transition:transform .16s cubic-bezier(.16,.9,.3,1.02),box-shadow .16s,border-color .16s}
+.row:active .card{transform:translate(-1px,-1px);border-color:var(--ink);box-shadow:3px 3px 0 var(--cf)}
+@media (hover:hover){.row:hover .card{border-color:color-mix(in srgb,var(--ci) 35%,var(--line))}}
+.when{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding-left:12px;border-left:1.5px dashed color-mix(in srgb,var(--line2) 80%,transparent);align-self:stretch;justify-content:center;min-width:52px}
+.when .hm{font:600 15px/1 "IBM Plex Mono",monospace;letter-spacing:-.3px;color:var(--ink)}
+.when .ap{font:500 9.5px/1 "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ink3)}
+.trow{display:flex;align-items:center;gap:8px;min-width:0}
+.trow .ttl{min-width:0}
+.trow .req{flex:0 0 auto}
+.quiet .card{background:transparent}
+.quiet .when .hm{color:var(--ink2)}
+.overdue .card{background:var(--peach-s)}
+
+/* ── paper layer (v3): grain, washes, tape, doodles, stamps ── */
+.canvas::after,.sheet::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:9;opacity:.07;mix-blend-mode:multiply;border-radius:inherit;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .15 0 0 0 0 .12 0 0 0 0 .1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.phone[data-theme=night] .canvas::after,.phone[data-theme=night] .sheet::after{opacity:.09;mix-blend-mode:screen;filter:invert(1)}
+.wash{display:none}
+.phone[data-theme=night] .wash{opacity:.35}
+.head,.week,.review,.bar,.line,.cal{position:relative;z-index:1}
+.head h2 .hl{position:relative;z-index:0}
+.head h2 .hl::before{content:"";position:absolute;left:-3px;right:-4px;bottom:4px;height:42%;background:var(--sky-f);opacity:var(--mark-op);border-radius:10px 14px 15px 9px;transform:rotate(-1.2deg);z-index:-1}
+.tape{position:absolute;width:62px;height:18px;z-index:3;pointer-events:none;
+  background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--tc,var(--butter-f)) 92%,transparent) 0 6px,color-mix(in srgb,var(--tc,var(--butter-f)) 70%,transparent) 6px 12px);
+  opacity:.9;box-shadow:0 1px 1px rgba(38,33,27,.08);clip-path:polygon(3% 0,97% 4%,100% 50%,96% 100%,2% 96%,0 50%)}
+.week{border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--sky-f);border-radius:20px;padding:18px 12px 14px;overflow:visible}
+.week .tape{top:-10px;left:50%;transform:translateX(-50%) rotate(-2deg);--tc:var(--butter-f)}
+.week-top .k{display:flex;align-items:center;gap:8px;color:var(--ink2)}
+.week-top .k::before{content:"";width:18px;height:2.5px;border-radius:2px;background:var(--sky-i)}
+.week-top .r{font:500 11px "IBM Plex Mono",monospace;color:var(--ink3);letter-spacing:.6px}
+.day{position:relative}
+.day .ring{position:absolute;left:50%;top:12px;width:50px;height:44px;transform:translateX(-50%) rotate(-8deg);pointer-events:none;overflow:visible}
+.day .ring.still path{animation:none;stroke-dashoffset:0}
+.day .ring path{fill:none;stroke:var(--peach-i);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:180;stroke-dashoffset:180;animation:draw .9s .35s cubic-bezier(.6,.1,.3,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.day.today .dn{box-shadow:none}
+.day.gone .dn{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--ink3) 55%,transparent);text-decoration-thickness:1.5px}
+.digest b{background:linear-gradient(to top,color-mix(in srgb,var(--butter-f) calc(var(--mark-op)*100%),transparent) 0 42%,transparent 42%);padding:0 1px}
+.digest .spark{display:inline-block;vertical-align:-2px;margin-right:4px;color:var(--lilac-i)}
+.odnote{position:relative;margin:14px 4px 2px;display:inline-flex;align-items:center;gap:8px;border:0;background:var(--peach-f);color:#26211B;font-weight:600;font-size:13.5px;padding:10px 14px 9px;border-radius:3px 3px 12px 3px;transform:rotate(-1.5deg);box-shadow:2px 3px 0 rgba(38,33,27,.12)}
+.odnote .tape{top:-9px;left:14px;width:38px;height:14px;transform:rotate(-6deg);--tc:var(--paper3)}
+.odnote:active{transform:rotate(-1.5deg) translate(1px,1px)}
+.phone[data-theme=night] .odnote{background:#E8B9A6}
+.review{background:var(--butter-f);border:0;color:#26211B;border-radius:3px 3px 14px 3px;transform:rotate(.6deg);box-shadow:2px 3px 0 rgba(38,33,27,.12);margin-top:20px}
+.review .tape{top:-9px;left:30px;transform:rotate(-3deg);--tc:var(--paper3)}
+.phone[data-theme=night] .review{background:#E9CF8C}
+.bar{background:color-mix(in srgb,var(--paper) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.chip.on{box-shadow:2px 2px 0 var(--lilac-f)}
+.tab.on{position:relative}
+.tab.on svg{position:relative;z-index:1}
+.tab.on::before{content:"";position:absolute;top:8px;left:50%;width:38px;height:26px;transform:translateX(-50%) rotate(-3deg);background:var(--sky-f);opacity:var(--mark-op);border-radius:12px 15px 11px 14px}
+.cal{border:1.5px solid var(--ink);box-shadow:4px 4px 0 var(--sky-f);overflow:visible}
+.cal .tape{top:-10px;right:28px;transform:rotate(4deg);--tc:var(--lilac-f)}
+.cell.today .num{box-shadow:2px 2px 0 var(--peach-f)}
+.lbl{display:flex;align-items:center;gap:8px}
+.lbl::before{content:"";width:14px;height:2px;border-radius:2px;background:var(--ci,var(--ink3))}
+.jump{box-shadow:2.5px 2.5px 0 var(--peach-f),0 6px 18px rgba(0,0,0,.18)}
+.legal{box-shadow:2px 2px 0 rgba(38,33,27,.06);transform:rotate(-.4deg)}
+
+/* toast */
+.toast{position:absolute;left:16px;right:16px;bottom:100px;z-index:30;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--ink);color:var(--paper);box-shadow:0 10px 24px rgba(0,0,0,.28);transform:translateY(20px);opacity:0;pointer-events:none;transition:.3s}
+.toast.show{transform:none;opacity:1;pointer-events:auto}
+.toast .tx{flex:1;min-width:0}
+.toast .tx b{display:block;font-size:14.5px}
+.toast .tx span{font-size:12.5px;opacity:.75}
+.toast button{border:0;background:var(--paper);color:var(--ink);font-weight:700;font-size:13px;border-radius:999px;padding:7px 13px}
+
+/* v8: today's ticket stub = a drawn clock, not a countdown */
+.ticket .cd{flex:0 0 80px;padding:6px 4px}
+.clock{width:62px;height:58px;overflow:visible}
+.clock .face{fill:var(--card);stroke:var(--ink);stroke-width:1.8}
+.clock .tk1{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.clock .tk2{stroke:var(--ink3);stroke-width:1.2;stroke-linecap:round}
+.clock .hh,.clock .mh{stroke-linecap:round;transform-origin:28px 28px;transform:rotate(var(--a));animation:sweep 1.1s .25s cubic-bezier(.16,.9,.3,1.02) both}
+.clock .hh{stroke:var(--ink);stroke-width:3.2}
+.clock .mh{stroke:var(--ci);stroke-width:2.2}
+.clock.still .hh,.clock.still .mh{animation:none}
+@keyframes sweep{from{transform:rotate(calc(var(--a) - 300deg))}}
+.clock .pin{fill:var(--ci);stroke:var(--ink);stroke-width:1.2}
+.clock .moon{fill:var(--butter-f);stroke:var(--ink);stroke-width:1.3;stroke-linejoin:round}
+.clock .sun circle{fill:var(--butter-f);stroke:var(--ink);stroke-width:1.3}
+.clock .sun path{stroke:var(--butter-i);stroke-width:1.4;stroke-linecap:round}
+.cf-all{font:600 11px/1.2 "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ink2);text-align:center}
+
+/* v9: the door stub */
+.ticket .door.open .live i{flex:0 0 6px;width:6px;height:6px}
+.ticket .door.here{gap:10px}
+.ticket .tt{font-size:17px}
+.ticket .door .rel{font:700 21px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.5px;color:var(--ink)}
+.ticket .door .dl{font:500 9.5px/1 "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ink3)}
+.ticket .door.open .imhere{font:700 17px/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.3px;color:var(--paper)}
+.ticket .door.open .live{font:600 8.5px/1.2 "IBM Plex Mono",monospace;letter-spacing:.8px;color:var(--mint-f)}
+.ticket .door .herestamp{font:700 15px/1 "IBM Plex Mono",monospace;letter-spacing:2px;color:var(--mint-i)}
+.ticket .door{flex:0 0 80px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;text-align:center}
+.door .dl{font:500 9.5px/1 "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ink3);text-transform:uppercase}
+.door .rel{font:700 21px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.5px;color:var(--ink)}
+.door.open{background:var(--ink);color:var(--paper);margin:6px;border-radius:12px;flex-basis:78px;cursor:pointer}
+.door.open .live{display:flex;align-items:center;gap:5px;font:600 8.5px/1 "IBM Plex Mono",monospace;letter-spacing:.8px;color:var(--mint-f)}
+.door.open .live i{width:6px;height:6px;border-radius:3px;background:var(--mint-f);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.door.open .imhere{font:700 17px/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.3px}
+.door.open:active{transform:translate(1px,1px)}
+.herestamp{font:700 15px/1 "IBM Plex Mono",monospace;letter-spacing:2px;color:var(--mint-i);border:2.5px solid var(--mint-i);border-radius:7px;padding:5px 8px;transform:rotate(-8deg);animation:stamp .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes stamp{from{transform:rotate(-8deg) scale(1.6);opacity:0}}
+
+/* v10: I'm here is a mint paper button, not black */
+.ticket .door.open{background:var(--mint-f);color:#26211B;border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink);margin:8px 8px 8px 6px;flex:0 0 74px}
+.ticket .door.open:active{box-shadow:none;transform:translate(2px,2px)}
+.ticket .door.open .imhere{color:#26211B;font-size:16px}
+.ticket .door.open .live{color:#1B815B}
+.ticket .door.open .live i{background:#1B815B}
+
+/* v11: check-in is a full-width tear-off strip under today's ticket, not a squeezed stub.
+   One big tap target, an empty circle that becomes the tick. */
+.ticket.has-ck{flex-wrap:wrap}
+.ckwrap{flex:0 0 100%;min-width:0;display:block;border-top:1.5px dashed var(--ink);padding:10px 10px 11px;background:var(--card);position:relative}
+.ckin{display:flex;flex-direction:row-reverse;align-items:center;gap:12px;min-height:58px;padding:9px 11px 9px 16px;border-radius:13px;text-align:left;position:relative;overflow:hidden}
+.ckin.open{background:var(--mint-f);color:#26211B;border:1.5px solid var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer;transition:transform .1s,box-shadow .1s}
+.ckin.open:active,.ckin.open.going{box-shadow:0 0 0 var(--ink);transform:translate(3px,3px)}
+.ckin.open::after{content:"";position:absolute;inset:0;background:#1B815B;opacity:.16;transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
+.ckin.open.going::after{transform:scaleX(1);transition:transform .38s cubic-bezier(.3,.7,.2,1)}
+.ck-badge{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;position:relative;z-index:1}
+.ckin.open .ck-badge{background:#FFFCF6;border:2px dashed #26211B}
+.ckin.open .ck-badge::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid #1B815B;opacity:0;animation:ckpulse 2s ease-out infinite}
+@keyframes ckpulse{0%{transform:scale(.8);opacity:.7}80%,100%{transform:scale(1.25);opacity:0}}
+.ck-badge svg{width:20px;height:20px;fill:none;stroke:#26211B;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ckin.open .ck-badge svg{opacity:.18}
+.ckin.open.going .ck-badge{border-style:solid;background:#FFFCF6}
+.ckin.open.going .ck-badge svg{opacity:1;stroke-dasharray:20;stroke-dashoffset:20;animation:ckdraw .3s .08s forwards}
+@keyframes ckdraw{to{stroke-dashoffset:0}}
+.ck-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;position:relative;z-index:1}
+.ck-tx b{font:700 20px/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-.5px}
+.ck-tx span{display:flex;align-items:center;gap:6px;font:600 9.5px/1.2 "IBM Plex Mono",monospace;letter-spacing:.9px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckin.open .ck-tx span{color:#155F44}
+.ckin.open .ck-tx span i{flex:0 0 6px;width:6px;height:6px;border-radius:3px;background:#1B815B;animation:pulse 1.6s infinite}
+.ck-go{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#FFFCF6;border:1.5px solid #26211B;position:relative;z-index:1}
+.ck-go svg{width:16px;height:16px;fill:none;stroke:#26211B;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;animation:cknudge 2s ease-in-out infinite}
+@keyframes cknudge{0%,60%,100%{transform:none}75%{transform:translateX(3px)}}
+.ckin.going .ck-go svg{animation:none;transform:translateX(4px);transition:transform .2s}
+/* done */
+.ckin.here{background:var(--mint-s);border:1.5px solid var(--mint-b)}
+.ckin.here .ck-badge{background:var(--mint-f);border:2px solid var(--ink)}
+.ckin.here .ck-badge svg{stroke:#26211B}
+.ckin.here .ck-tx b{font-size:18px;color:var(--ink)}
+.ckin.here .ck-tx span{color:var(--mint-i)}
+.ckin.here .herestamp{flex:0 0 auto;margin-left:2px;font-size:13px;padding:4px 7px}
+.ckin.here:not(.fresh) .herestamp{animation:none}
+.ckin.fresh .ck-badge{animation:ckpop .45s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes ckpop{from{transform:scale(.6)}}
+.ckin.fresh .ck-badge svg{stroke-dasharray:20;stroke-dashoffset:20;animation:ckdraw .32s .12s forwards}
+.ck-burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
+.ck-burst i{position:absolute;left:-1.5px;top:-28px;width:3px;height:7px;border-radius:2px;background:var(--mint-i);transform-origin:1.5px 28px;transform:rotate(var(--r)) translateY(6px);opacity:0;animation:ckburst .55s .1s ease-out}
+@keyframes ckburst{0%{opacity:1;transform:rotate(var(--r)) translateY(8px) scaleY(.4)}60%{opacity:1}100%{opacity:0;transform:rotate(var(--r)) translateY(-3px) scaleY(1)}}
+.ckwrap.is-here{padding-top:9px;padding-bottom:10px}
+
+/* v11.3: solid, button-like. No ghost tick, no dashed circle, no see-through checked-in fill */
+.ckin.open{background:var(--mint-f);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.ckin.open:active,.ckin.open.going{box-shadow:0 0 0 var(--ink);transform:translate(4px,4px)}
+.ckin.open .ck-badge{background:#FFFCF6;border:2px solid #26211B;box-shadow:inset 0 -3px 0 rgba(38,33,27,.12)}
+.ckin.open .ck-badge::before{display:none}
+.ckin.open .ck-badge svg{opacity:1}
+.ckin.open.going .ck-badge{background:#26211B}
+.ckin.open.going .ck-badge svg{stroke:#FFFCF6;stroke-dasharray:none;animation:none}
+.ckin.open .ck-tx span{color:#155F44}
+.ckin.here{background:var(--mint-f);border:2px solid var(--ink);box-shadow:none;transform:none;margin:0}
+.ckin.here .ck-tx b{color:#26211B}
+.ckin.here .ck-tx span{color:#155F44}
+.ckin.here .ck-badge{background:#26211B;border-color:#26211B}
+.ckin.here .ck-badge svg{stroke:#FFFCF6}
+.ckwrap{padding-right:14px;padding-bottom:14px}
+.ckwrap.is-here{padding:10px}
+
+/* ── v12: Calendar feed sheet. Same capability as AddToCalendarDialog:
+   pick Apple/Google, one button, "Added", Having trouble? (copy link, steps, publish status). ── */
+.sheet.t-sky .sh-b > *{flex-shrink:0}
+.cf-hero{display:flex;gap:14px;align-items:flex-start}
+.cf-hero .pad{flex:0 0 58px;height:62px;border-radius:12px;border:1.5px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--sky-f);transform:rotate(-5deg);overflow:hidden;display:flex;flex-direction:column;align-items:center;margin-top:4px}
+.cf-hero .pad b{display:block;width:100%;text-align:center;background:var(--sky-f);color:#26211B;font:700 9px/1 "IBM Plex Mono",monospace;letter-spacing:1px;padding:5px 0 4px;border-bottom:1.5px solid var(--ink)}
+.cf-hero .pad span{font:700 25px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.8px;margin-top:6px}
+.cf-hero .pad::after{content:"";position:absolute}
+.cf-hero h2{margin:0;font:700 24px/1.1 "Bricolage Grotesque",sans-serif;letter-spacing:-.6px}
+.cf-hero p{margin:6px 0 0;font-size:14px;line-height:1.45;color:var(--ink2)}
+.cf-hero p b{color:var(--ink)}
+/* what lands: a slice of a phone calendar */
+.cf-prev{border:1.5px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.cf-prev .row2{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.cf-prev .row2 + .row2{border-top:1px dashed var(--line2)}
+.cf-prev .d{flex:0 0 38px;text-align:center}
+.cf-prev .d small{display:block;font:600 9px/1 "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ink3)}
+.cf-prev .d b{display:block;font:700 18px/1.1 "Bricolage Grotesque",sans-serif;margin-top:2px}
+.cf-prev .bar{flex:0 0 4px;align-self:stretch;border-radius:2px;background:var(--cf)}
+.cf-prev .w{flex:1;min-width:0}
+.cf-prev .w b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-prev .w span{font-size:12.5px;color:var(--ink3)}
+.cf-prev .more{padding:8px 14px 10px;font:500 10.5px/1 "IBM Plex Mono",monospace;letter-spacing:.6px;color:var(--ink3);border-top:1px dashed var(--line2);background:var(--paper2)}
+/* provider tiles */
+.cf-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cf-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;padding:14px 13px 13px;border-radius:16px;border:1.5px solid var(--line2);background:var(--card);transition:transform .12s,box-shadow .12s}
+.cf-tile svg.g{width:38px;height:38px;filter:drop-shadow(1.5px 1.5px 0 var(--ink))}
+.cf-tile b{font:700 16px/1.15 "Bricolage Grotesque",sans-serif;letter-spacing:-.3px}
+.cf-tile span.s{font-size:12px;color:var(--ink3);margin-top:-6px}
+.cf-tile .rd{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);background:var(--paper);display:grid;place-items:center}
+.cf-tile .rd svg{width:13px;height:13px;opacity:0}
+.cf-tile.on{border:2px solid var(--ink);background:var(--sky-s);box-shadow:3px 3px 0 var(--ink);transform:translate(-1px,-1px)}
+.cf-tile.on .rd{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.cf-tile.on .rd svg{opacity:1}
+/* the one button */
+.cf-cta{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:16px;border:2px solid var(--ink);background:var(--sky-f);color:#26211B;box-shadow:4px 4px 0 var(--ink);font:700 17px "Bricolage Grotesque",sans-serif;letter-spacing:-.3px;transition:transform .1s,box-shadow .1s}
+.cf-cta:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.cf-cta svg{width:20px;height:20px}
+.cf-hint{margin:10px 2px 0;font-size:13px;line-height:1.45;color:var(--ink3);text-align:center}
+.cf-hint b{color:var(--ink2)}
+.sh-f.cf-f{flex-direction:column;gap:0;padding-right:20px}
+.cf-added{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:14px;border:2px solid var(--ink);background:var(--mint-f);color:#26211B}
+.cf-added .tk{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#26211B;color:#FFFCF6;display:grid;place-items:center;animation:ckpop .45s cubic-bezier(.2,1.5,.4,1) both}
+.cf-added .tk svg{width:16px;height:16px}
+.cf-added b{display:block;font:700 16px/1.15 "Bricolage Grotesque",sans-serif}
+.cf-added > span:last-child > span{display:block;margin-top:2px;font-size:12.5px;line-height:1.35;color:#155F44}
+/* Google on a phone */
+.cf-hand{position:relative;border-radius:16px;border:1.5px solid var(--butter-b);background:var(--butter-s);padding:14px 14px 13px;display:flex;flex-direction:column;gap:10px}
+.cf-hand p{margin:0;font-size:14px;line-height:1.45;color:var(--ink2)}
+.cf-hand p b{color:var(--ink)}
+.cf-link{align-self:flex-start;border:0;background:none;padding:2px 0;font-weight:600;font-size:13.5px;color:var(--ink);border-bottom:1.5px solid currentColor}
+/* copy field */
+.cf-copy{display:flex;align-items:center;gap:8px;border:1.5px solid var(--line2);border-radius:12px;background:var(--card);padding:5px 5px 5px 12px}
+.cf-copy.plain{padding:11px 12px}
+.cf-copy code{flex:1;min-width:0;font:500 12px "IBM Plex Mono",monospace;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cf-copy button{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--ink);border-radius:9px;background:var(--card);box-shadow:2px 2px 0 var(--ink);font-weight:700;font-size:13px;padding:7px 12px;color:#26211B}
+.cf-copy button:active{transform:translate(2px,2px);box-shadow:none}
+.cf-copy button.done{background:var(--mint-f)}
+.cf-copy button svg{width:13px;height:13px}
+.cf-fl{display:block;font:600 10.5px/1 "IBM Plex Mono",monospace;letter-spacing:1px;color:var(--ink3);text-transform:uppercase;margin-bottom:7px}
+/* having trouble? */
+.cf-tr{border:1.5px dashed var(--line2);border-radius:16px;overflow:hidden}
+.cf-tr > button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;padding:13px 14px;text-align:left;font-weight:600;font-size:14.5px}
+.cf-tr > button span{flex:1}
+.cf-tr > button svg{color:var(--ink3);transition:transform .25s}
+.cf-tr.open > button svg{transform:rotate(180deg)}
+.cf-tr .in{display:none;flex-direction:column;gap:12px;padding:0 14px 14px}
+.cf-tr.open{border-style:solid;background:var(--paper2)}
+.cf-tr.open .in{display:flex}
+.cf-tr ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.55;color:var(--ink2)}
+.cf-tr ol b{color:var(--ink)}
+.cf-tr .p{margin:0;font-size:13px;line-height:1.45;color:var(--ink3)}
+.cf-tr .p b{color:var(--ink2)}
+.cf-pub{display:flex;align-items:center;gap:8px;font:500 11px/1.3 "IBM Plex Mono",monospace;color:var(--ink3)}
+.cf-pub i{flex:0 0 7px;width:7px;height:7px;border-radius:4px;background:var(--mint-i)}
+</style>
+</head>
+<body>
+
+<aside class="panel" aria-label="Mock controls">
+  <h1>Timeline, phone</h1>
+  <p>A mock. Tap anything on the phone: days in the week strip, filters, rows, Earlier, January, the calendar.</p>
+  <div class="pgroup">
+    <span class="lab">VIEWER · O</span>
+    <div class="pseg" id="pViewer"><button data-v="member" class="on">Member</button><button data-v="officer">Officer</button></div>
+  </div>
+  <div class="pgroup">
+    <span class="lab">THEME · N</span>
+    <div class="pseg" id="pTheme"><button data-v="day" class="on">Day</button><button data-v="night">Night</button></div>
+  </div>
+  <div class="pgroup">
+    <span class="lab">TONIGHT'S CHECK-IN · C</span>
+    <div class="pseg" id="pCheck"><button data-v="closed" class="on">Not open</button><button data-v="open">Open</button></div>
+  </div>
+  <div class="pnew">
+    <b>All of this is in the app today.</b> What's new is only how it's laid out:
+    <ol>
+      <li>The top is one <b>This week</b> card: a 7-day strip with the digest under it.</li>
+      <li>Add to my calendar is a header icon; officers get one <b>Add</b> that asks Event or Deadline.</li>
+      <li>Filters, Legend and Timeline/Calendar share one toolbar that stays put while you scroll.</li>
+      <li>Today's rows are a live ticket with the countdown.</li>
+      <li>Rows sit apart by day gap, with an "N days" tag on the rail at 3+.</li>
+    </ol>
+  </div>
+</aside>
+
+<div class="phone" id="phone" data-theme="day">
+  <div class="canvas">
+    <div class="scroll" id="scroll"></div>
+    <button class="jump" id="jump" type="button" aria-label="Jump to today"></button>
+    <nav class="tabs" aria-label="Tabs">
+      <button class="tab" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+      <button class="tab on" type="button" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M6 7h11M6 12h8M6 17h12"/></svg>Timeline</button>
+      <div style="flex:1;display:flex;justify-content:center"><button class="create" type="button" aria-label="Create"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      <button class="tab" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><circle cx="17" cy="8" r="2.5"/><path d="M16 13.6c2.4.1 4 1.5 4.6 4"/></svg>Members</button>
+      <button class="tab" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>More</button>
+    </nav>
+  </div>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+/* ── data (sample chapter; today is Wed Nov 25, 2026, the clock starts at 3:47 PM) ── */
+const TODAY = '2026-11-25';
+const CLOCK0 = Date.now(), START_MIN = 15 * 60 + 47;
+const ME = 'Sam Ortiz';
+const CAT = {
+  chapter: { label: 'Chapter', tone: 'sky' },
+  party: { label: 'Party', tone: 'rose' },
+  deadline: { label: 'Deadline', tone: 'peach' },
+  service: { label: 'Community Service', tone: 'svc' },
+  fundraising: { label: 'Fundraising', tone: 'butter' },
+};
+const AGENDA = ['Officer reports', 'Winter formal update', 'Toy drive sign-ups', 'New business'];
+let EV = [
+  { id: 1, d: '2026-11-03', t: 'Chapter meeting', cat: 'chapter', req: true, time: '7:30 PM', place: 'Student Union 204', att: 'here' },
+  { id: 2, d: '2026-11-07', t: 'Fall service day', cat: 'service', time: '9:00 AM', place: 'Riverside Park' },
+  { id: 3, d: '2026-11-10', t: 'Chapter meeting', cat: 'chapter', req: true, time: '7:30 PM', place: 'Student Union 204', att: 'here' },
+  { id: 4, d: '2026-11-14', t: 'Fall formal', cat: 'party', time: '9:00 PM', place: 'The Lindley' },
+  { id: 5, d: '2026-11-17', t: 'Chapter meeting', cat: 'chapter', req: true, time: '7:30 PM', place: 'Student Union 204', att: 'excused' },
+  { id: 6, d: '2026-11-20', t: 'Service hours log', cat: 'deadline', owner: 'Jordan Avery' },
+  { id: 7, d: '2026-11-25', t: 'Exec board meeting', cat: 'chapter', time: '7:00 PM', place: 'Chapter room' },
+  { id: 8, d: '2026-11-29', t: 'Spring budget draft', cat: 'deadline', owner: 'Sam Ortiz' },
+  { id: 9, d: '2026-12-01', t: 'Chapter meeting', cat: 'chapter', req: true, time: '7:30 PM', place: 'Student Union 204' },
+  { id: 10, d: '2026-12-04', t: 'Toy drive', cat: 'service', time: '10:00 AM', place: 'Riverside Community Center' },
+  { id: 11, d: '2026-12-06', t: 'Bake sale', cat: 'fundraising', time: '11:00 AM', place: 'Main Quad' },
+  { id: 12, d: '2026-12-08', t: 'Chapter meeting', cat: 'chapter', req: true, time: '7:30 PM', place: 'Student Union 204' },
+  { id: 13, d: '2026-12-10', t: 'Winter formal', cat: 'party', time: '9:00 PM', place: 'The Grand Hall' },
+  { id: 14, d: '2026-12-12', t: 'Book spring rooms', cat: 'deadline', owner: 'Priya Shah' },
+  { id: 15, d: '2027-01-12', t: 'Chapter meeting', cat: 'chapter', req: true, time: '7:30 PM', place: 'Student Union 204' },
+  { id: 16, d: '2027-01-15', t: 'Spring roster', cat: 'deadline', owner: 'Priya Shah' },
+  { id: 17, d: '2027-01-19', t: 'Chapter meeting', cat: 'chapter', req: true, time: '7:30 PM', place: 'Student Union 204' },
+];
+const LAYERS = [
+  { id: 'all', label: 'All', f: () => true },
+  { id: 'mandatory', label: 'Required', f: e => e.req },
+  { id: 'deadlines', label: 'Deadlines', f: e => e.cat === 'deadline' },
+  { id: 'parties', label: 'Parties', f: e => e.cat === 'party' },
+  { id: 'service', label: 'Service', f: e => e.cat === 'service' },
+];
+const S = { feed: { provider: 'apple', added: null, onComputer: false, trouble: false, copied: '' }, checkin: false, here: false, layer: 'all', view: 'timeline', earlier: false, toggled: new Set(), officer: false, calYm: '2026-11', hidden: new Set(), done: {}, excuse: {}, landed: null };
+
+/* ── dates ── */
+const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const at = d => new Date(d + 'T12:00:00Z');
+const dowOf = d => DOW[at(d).getUTCDay()];
+const dayDiff = (a, b) => Math.round((at(b) - at(a)) / 864e5);
+const iso = x => x.toISOString().slice(0, 10);
+const addDays = (d, n) => { const x = at(d); x.setUTCDate(x.getUTCDate() + n); return iso(x); };
+const short = d => MONTHS[+d.slice(5, 7) - 1].slice(0, 3) + ' ' + (+d.slice(8, 10));
+const long = d => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][at(d).getUTCDay()] + ', ' + MONTHS[+d.slice(5, 7) - 1] + ' ' + (+d.slice(8, 10));
+const nowMin = () => START_MIN + (Date.now() - CLOCK0) / 60000;
+const clockMin = t => { if (!t) return null; const m = t.match(/(\d+):(\d+) (AM|PM)/); return (+m[1] % 12 + (m[3] === 'PM' ? 12 : 0)) * 60 + +m[2]; };
+const isOver = e => e.d < TODAY || (e.d === TODAY && e.time && clockMin(e.time) + 120 < nowMin());
+const isDone = e => !!S.done[e.id];
+const overdue = e => e.cat === 'deadline' && e.d < TODAY && !isDone(e);
+const tone = e => 't-' + CAT[e.cat].tone;
+const live = () => EV.filter(e => !S.hidden.has(e.id)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (clockMin(a.time) ?? 1500) - (clockMin(b.time) ?? 1500));
+
+/* ── icons ── */
+const I = {
+  cal: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  calAdd: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M20.5 11V8a3 3 0 0 0-3-3h-11a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3H12M3.5 10h17M8 3v4M16 3v4M18 15v6M15 18h6"/></svg>',
+  line: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M6 4v16M6 7h11M6 12h8M6 17h12"/></svg>',
+  plus: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  chevL: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pin: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>',
+  pencil: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg>',
+  check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  alert: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg>',
+  up: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>',
+  down: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+};
+
+/* ── the page ── */
+const $scroll = document.getElementById('scroll');
+let ringDrawn = false;
+function render() {
+  const all = live();
+  const L = LAYERS.find(l => l.id === S.layer);
+  const shown = all.filter(L.f);
+  const weekStart = addDays(TODAY, -((at(TODAY).getUTCDay() + 6) % 7));
+  const weekEnd = addDays(weekStart, 6);
+
+  // week strip
+  let days = '';
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(weekStart, i);
+    const on = all.filter(e => e.d === d);
+    const cls = ['day', d < TODAY ? 'gone' : '', d === TODAY ? 'today' : '', on.length ? 'has' : ''].join(' ');
+    days += `<button class="${cls}" type="button" data-day="${d}" aria-label="${long(d)}, ${on.length ? on.length + ' on the books' : 'an open day'}">
+      ${d === TODAY ? '<svg class="ring' + (ringDrawn ? ' still' : '') + '" viewBox="0 0 50 44" aria-hidden="true"><path d="M27 4C13 3 3 12 4 23c1 11 11 18 23 17 12-1 20-9 19-19C45 10 36 3 23 5 16 6 10 9 7 14"/></svg>' : ''}
+      <span class="dw">${dowOf(d).slice(0, 1)}</span><span class="dn">${+d.slice(8, 10)}</span>
+      <span class="dd">${on.slice(0, 3).map(e => `<i class="${tone(e)}"></i>`).join('')}</span></button>`;
+  }
+
+  // digest (lib/timeline/rows timelineDigest)
+  const left = all.filter(e => e.d >= weekStart && e.d <= weekEnd && !isOver(e));
+  const dayWord = e => {
+    const n = dayDiff(TODAY, e.d);
+    const evening = e.time && clockMin(e.time) >= 17 * 60;
+    const day = n <= 0 ? (evening ? 'tonight' : 'today') : n === 1 ? 'tomorrow' : long(e.d).split(',')[0];
+    return n <= 1 && e.time ? `${day} at ${e.time.replace(/ (AM|PM)$/, '')}` : day;
+  };
+  const od = all.filter(overdue).length;
+  let digest;
+  if (left.length) {
+    digest = `${left.length} thing${left.length === 1 ? '' : 's'} left this week — ` + left.slice(0, 4).map((e, k, a) =>
+      (k > 0 ? (k === a.length - 1 ? ' and ' : ', ') : '') + `${e.t}${e.cat === 'deadline' ? ' due ' : ' '}<b>${dayWord(e)}</b>`).join('') + '.';
+  } else {
+    const nx = all.find(e => !isOver(e));
+    digest = nx ? `Nothing else this week — next up is ${nx.t} on <b>${short(nx.d)}</b>.` : 'Nothing coming up.';
+  }
+
+  const head = `
+  <div class="wash" aria-hidden="true"></div>
+  <header class="head">
+    <h2>Time<span class="hl">line</span></h2>
+    ${S.officer ? `<button class="addbtn" type="button" data-act="add">${I.plus}Add</button>` : ''}
+    <button class="ibtn" type="button" data-act="feed" aria-label="Add to my calendar">${I.calAdd}</button>
+    <div class="stamp" role="img" aria-label="Your chapter">RC</div>
+  </header>
+  <section class="week" aria-label="This week">
+    <span class="tape" aria-hidden="true"></span>
+    <div class="week-top"><span class="k">THIS WEEK</span><span class="r">${short(weekStart).toUpperCase()}–${+weekEnd.slice(8, 10)}</span></div>
+    <div class="days">${days}</div>
+    <p class="digest"><svg class="spark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v5M12 16v5M3 12h5M16 12h5M6.5 6.5l2.5 2.5M15 15l2.5 2.5M17.5 6.5L15 9M9 15l-2.5 2.5"/></svg>${digest}</p>
+    ${od ? `<button class="odnote" type="button" data-act="overdue"><span class="tape" aria-hidden="true"></span>${od} deadline${od === 1 ? ' is' : 's are'} overdue <span aria-hidden="true">→</span></button>` : ''}
+  </section>
+  ${S.officer ? `<button class="review" type="button" data-act="review"><span class="tape" aria-hidden="true"></span><span style="display:flex">${I.alert}</span><span style="flex:1;font-weight:600;font-size:15px">2 excuses awaiting review</span><span style="font-weight:700;font-size:14px;border-bottom:1.5px solid currentColor">Review</span></button>` : ''}
+  <div class="bar" id="bar">
+    <div class="chips" role="tablist" aria-label="Filter events">
+      ${LAYERS.map(l => `<button class="chip ${l.id === S.layer ? 'on' : ''}" type="button" role="tab" aria-selected="${l.id === S.layer}" data-layer="${l.id}">${l.label}<span class="n">${all.filter(l.f).length}</span></button>`).join('')}
+    </div>
+    <div class="tools">
+      <button class="lg" type="button" data-act="legend" aria-label="Legend">i</button>
+      <div class="vt" role="radiogroup" aria-label="View">
+        <button type="button" role="radio" aria-checked="${S.view === 'timeline'}" aria-label="Timeline" class="${S.view === 'timeline' ? 'on' : ''}" data-view="timeline">${I.line}</button>
+        <button type="button" role="radio" aria-checked="${S.view === 'calendar'}" aria-label="Calendar" class="${S.view === 'calendar' ? 'on' : ''}" data-view="calendar">${I.cal}</button>
+      </div>
+    </div>
+  </div>`;
+
+  const body = S.view === 'calendar' ? calendar(shown) : timeline(shown, all);
+  const y = $scroll.scrollTop;
+  $scroll.innerHTML = head + body;
+  $scroll.scrollTop = y;
+  S.landed = null;
+  ringDrawn = true;
+  watchToday();
+}
+
+/* today's stub: a hand-drawn clock set to the start time; a moon after 5 PM, a sun before */
+function clockFace(e) {
+  const m = clockMin(e.time);
+  if (m == null) return '<span class="cf-all">ALL<br>DAY</span>';
+  const h = Math.floor(m / 60), mi = m % 60;
+  const ha = ((h % 12) + mi / 60) * 30, ma = mi * 6;
+  let ticks = '';
+  for (let i = 0; i < 12; i++) {
+    const a = i * 30 * Math.PI / 180, r1 = i % 3 ? 19.5 : 17.5, r2 = 22;
+    ticks += `<line x1="${(28 + Math.sin(a) * r1).toFixed(1)}" y1="${(28 - Math.cos(a) * r1).toFixed(1)}" x2="${(28 + Math.sin(a) * r2).toFixed(1)}" y2="${(28 - Math.cos(a) * r2).toFixed(1)}" class="${i % 3 ? 'tk2' : 'tk1'}"/>`;
+  }
+  const night = m >= 17 * 60;
+  const sky = night
+    ? '<path class="moon" d="M52 7.5a6 6 0 1 0 5.5 8.2A4.8 4.8 0 0 1 52 7.5z"/>'
+    : '<g class="sun"><circle cx="53" cy="10" r="3.2"/><path d="M53 3.5v1.8M53 14.7v1.8M46.5 10h1.8M57.7 10h1.8M48.4 5.4l1.3 1.3M56.3 13.3l1.3 1.3M57.6 5.4l-1.3 1.3M49.7 13.3l-1.3 1.3"/></g>';
+  return `<svg class="clock${ringDrawn ? ' still' : ''}" viewBox="0 0 62 58" role="img" aria-label="Starts at ${e.time}">
+    <path class="face" d="M28 4.6c13.2-.4 23.6 10 23.3 23.6C51 41.2 40.6 51.6 27.6 51.4 14.4 51.2 4.4 40.8 4.7 27.6 5 15 15.2 5 28 4.6z"/>
+    ${ticks}
+    <line class="hh" x1="28" y1="28" x2="28" y2="16.5" style="--a:${ha}deg"/>
+    <line class="mh" x1="28" y1="28" x2="28" y2="10.5" style="--a:${ma}deg"/>
+    <circle class="pin" cx="28" cy="28" r="2.4"/>
+    ${sky}
+  </svg>`;
+}
+
+/* today's stub: how long until it starts, in words; once check-in opens, the door itself */
+function relWords(e) {
+  const m = clockMin(e.time);
+  if (m == null) return { lead: '', big: 'Today' };
+  const left = m - nowMin();
+  if (left <= 0) return { lead: '', big: 'Now' };
+  if (left <= 10) return { lead: '', big: 'Soon' };
+  if (left < 60) return { lead: 'in', big: `${Math.round(left / 5) * 5} min` };
+  const h = Math.round(left / 60);
+  return { lead: 'in', big: `${h} hr${h === 1 ? '' : 's'}` };
+}
+function doorStub(e) {
+  const r = relWords(e);
+  return `<span class="cd door"><span class="dl">${r.lead || '&nbsp;'}</span><b class="rel" data-rel="${e.id}">${r.big}</b><span class="dl">${e.time && clockMin(e.time) >= 1020 ? 'TONIGHT' : 'TODAY'}</span></span>`;
+}
+/* check-in: one full-width tear-off strip under the ticket. An empty dashed circle you fill with a tap. */
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2 8.8-9.4"/></svg>';
+function checkinStrip(e) {
+  if (S.here) {
+    const burst = S.justHere ? `<span class="ck-burst" aria-hidden="true">${[0, 60, 120, 180, 240, 300].map(r => `<i style="--r:${r}deg"></i>`).join('')}</span>` : '';
+    return `<span class="ckwrap is-here"><span class="ckin here${S.justHere ? ' fresh' : ''}" role="status"><span class="ck-badge">${TICK}${burst}</span>
+      <span class="ck-tx"><b>Checked in</b><span>Present · ${S.hereAt}</span></span></span></span>`;
+  }
+  if (!S.checkin) return '';
+  return `<span class="ckwrap"><span class="ckin open" role="button" tabindex="0" data-checkin="${e.id}" aria-label="I'm here: check in to ${e.t}">
+    <span class="ck-badge">${TICK}</span>
+    <span class="ck-tx"><b>I'm here</b><span><i></i>Check-in is open</span></span></span></span>`;
+}
+
+function rowHtml(e, prev, mode) {
+  const g = prev ? dayDiff(prev.d, e.d) : 0;
+  const gap = g >= 3 ? `<div class="gap"><span>${g} days</span></div>` : '';
+  const sp = prev && g === 2 ? 'sp2' : '';
+  const past = mode === 'past';
+  const cls = ['row', sp, tone(e), past ? (overdue(e) ? 'overdue' : 'quiet') : '', isDone(e) ? 'done' : '', S.landed === e.id ? 'landed' : ''].join(' ');
+  const stub = `<span class="stub"><span class="w">${dowOf(e.d)}</span><span class="d">${+e.d.slice(8, 10)}</span></span>`;
+  if (e.d === TODAY && !past) {
+    return gap + `<button class="${cls}" type="button" data-open="${e.id}" data-row="${e.id}">${stub}
+      <span class="node"><span class="dot" style="background:var(--ci);transform:scale(1.2)"></span></span>
+      <span class="ticket${S.checkin || S.here ? ' has-ck' : ''}"><span class="m"><span class="wh">${e.time ? (clockMin(e.time) >= 1020 ? 'TONIGHT' : 'TODAY') + ' · ' + e.time : 'TODAY'}</span>
+        <span class="tt">${e.t}</span><span class="sub">${[e.req ? '<b>Required</b>' : '', e.place || ''].filter(Boolean).join('<i>·</i>')}</span></span>
+        <span class="pf" aria-hidden="true"></span>
+        ${doorStub(e)}${checkinStrip(e)}</span></button>`;
+  }
+  return gap + `<button class="${cls}" type="button" data-open="${e.id}" data-row="${e.id}">${stub}
+    <span class="node"><span class="dot"></span></span>
+    <span class="card"><span style="flex:1;min-width:0"><span class="trow"><span class="ttl">${e.t}</span>${e.req ? '<span class="req">REQ</span>' : ''}</span>
+      <span class="sub">${[
+        overdue(e) ? '<b class="odt">Overdue</b>' : '',
+        isDone(e) ? '<b class="dnt">✓ Done</b>' : '',
+        e.cat === 'deadline' ? 'Deadline' : '',
+        e.place || '', e.owner || '',
+      ].filter(Boolean).join('<i>·</i>')}</span></span>
+      <span class="when">${e.time
+        ? `<span class="hm">${e.time.replace(/ (AM|PM)$/, '')}</span><span class="ap">${e.time.slice(-2)}</span>`
+        : `<span class="ap">${e.cat === 'deadline' ? 'DUE' : 'ALL DAY'}</span>`}</span></span></button>`;
+}
+
+function timeline(shown, all) {
+  if (!shown.length) return `<div class="empty">No events on this filter.<button class="b ghost" type="button" data-layer="all" style="font-style:normal">Show all events</button></div>`;
+  const past = shown.filter(isOver), up = shown.filter(e => !isOver(e));
+  const pOd = past.filter(overdue).length;
+  let h = '<div class="line">';
+  if (past.length) {
+    h += `<button class="fold" type="button" data-act="earlier" aria-expanded="${S.earlier}"><span class="t">Earlier</span><span class="c">${past.length} event${past.length === 1 ? '' : 's'}</span>${pOd ? `<span class="od">${pOd} overdue</span>` : ''}<span class="s">${S.earlier ? 'Hide ▴' : 'Show ▾'}</span></button>`;
+    if (S.earlier) {
+      for (const [ym, list] of groups(past)) {
+        h += `<div class="month"><span class="mn past">${MONTHS[+ym.slice(5) - 1]}</span><span class="yr">${ym.slice(0, 4)}</span><span class="ru"></span><span class="ct">${list.length} event${list.length === 1 ? '' : 's'}</span></div>`;
+        h += `<div class="spine">${list.map(e => rowHtml(e, null, 'past')).join('')}</div>`;
+      }
+    }
+  }
+  h += `<div class="todaym" id="todaym"><span class="p">TODAY · ${dowOf(TODAY)} ${short(TODAY).toUpperCase()}</span><span class="l"></span></div>`;
+  const horizon = addDays(TODAY, 42);
+  for (const [ym, list] of groups(up)) {
+    const req = list.filter(e => e.req).length;
+    const current = ym === TODAY.slice(0, 7);
+    const defFold = ym + '-01' > horizon;
+    const folded = defFold !== S.toggled.has(ym);
+    const cnt = `${list.length} ${current ? 'left' : 'event' + (list.length === 1 ? '' : 's')}${req ? ' · ' + req + ' required' : ''}`;
+    if (folded) {
+      h += `<button class="fold" type="button" data-month="${ym}" style="margin-top:16px"><span class="t">${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}</span><span class="c">${list.length} upcoming${req ? ' · ' + req + ' required' : ''}</span><span class="s">Show ▾</span></button>`;
+      continue;
+    }
+    h += `<button class="month" type="button" data-month="${ym}" aria-expanded="true"><span class="mn">${current ? '<span class="mk"></span>' : ''}${MONTHS[+ym.slice(5) - 1]}</span><span class="yr">${ym.slice(0, 4)}</span><span class="ru"></span><span class="ct">${cnt}</span><span class="ct">▴</span></button>`;
+    h += `<div class="spine">${list.map((e, i) => rowHtml(e, list[i - 1], 'up')).join('')}</div>`;
+  }
+  const last = all[all.length - 1];
+  h += `<div class="endl"><i></i>Nothing scheduled past ${short(last.d)}.${S.officer ? '<button type="button" data-act="addEvent">Add event →</button>' : ''}</div></div>`;
+  return h;
+}
+
+function groups(list) {
+  const m = new Map();
+  for (const e of list) { const k = e.d.slice(0, 7); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }
+  return m;
+}
+
+function calendar(shown) {
+  const [y, mo] = S.calYm.split('-').map(Number);
+  const first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay();
+  const n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  let cells = '';
+  for (let i = 0; i < first; i++) cells += '<span class="cell blank"></span>';
+  for (let d = 1; d <= n; d++) {
+    const ds = `${S.calYm}-${String(d).padStart(2, '0')}`;
+    const on = shown.filter(e => e.d === ds);
+    cells += `<button class="cell ${ds < TODAY ? 'gone' : ''} ${ds === TODAY ? 'today' : ''}" type="button" data-day="${ds}" aria-label="${long(ds)}${on.length ? ', ' + on.length + ' on the books' : ''}"><span class="num">${d}</span><span class="dd">${on.slice(0, 3).map(e => `<i class="${tone(e)}"></i>`).join('')}</span></button>`;
+  }
+  return `<div class="cal"><span class="tape" aria-hidden="true"></span><div class="cal-h"><span class="t">${MONTHS[mo - 1]} <span>${y}</span></span>
+    ${S.calYm !== TODAY.slice(0, 7) ? '<button class="pill-ink" type="button" data-cal="today">Today</button>' : ''}
+    <button class="nav" type="button" data-cal="-1" aria-label="Previous month">${I.chevL}</button>
+    <button class="nav" type="button" data-cal="1" aria-label="Next month">${I.chev}</button></div>
+    <div class="grid7">${DOW.map(w => `<span class="dowl">${w}</span>`).join('')}</div>
+    <div class="grid7">${cells}</div></div>`;
+}
+
+/* ── countdown (the event sheet's: by the second inside a day) ── */
+function countdown(e) {
+  const n = dayDiff(TODAY, e.d);
+  if (n === 0 && e.time) {
+    const left = clockMin(e.time) - nowMin();
+    if (left <= 0) return { face: 'Now', unit: 'UNDER WAY', small: true };
+    const s = Math.floor(left * 60);
+    return { face: `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`, unit: 'TO GO', small: true };
+  }
+  if (n === 0) return { face: 'Today', unit: e.cat === 'deadline' ? 'DUE' : 'ALL DAY', small: true };
+  if (n > 0) return n < 14 ? { face: String(n), unit: n === 1 ? 'DAY' : 'DAYS' } : { face: String(Math.round(n / 7)), unit: 'WEEKS' };
+  return -n < 14 ? { face: String(-n), unit: -n === 1 ? 'DAY AGO' : 'DAYS AGO' } : { face: String(Math.round(-n / 7)), unit: 'WEEKS AGO' };
+}
+setInterval(() => {
+  document.querySelectorAll('[data-rel]').forEach(el => { const e = EV.find(x => x.id === +el.dataset.rel); if (e) el.textContent = relWords(e).big; });
+  document.querySelectorAll('[data-cd]').forEach(el => { const e = EV.find(x => x.id === +el.dataset.cd); if (e) el.textContent = countdown(e).face; });
+}, 1000);
+
+/* ── jump to today ── */
+const $jump = document.getElementById('jump');
+function watchToday() {
+  const t = document.getElementById('todaym');
+  const bar = document.getElementById('bar');
+  const check = () => {
+    bar && bar.classList.toggle('stuck', bar.getBoundingClientRect().top <= $scroll.getBoundingClientRect().top + 1 && $scroll.scrollTop > 0);
+    if (!t) { $jump.classList.remove('show'); return; }
+    const r = t.getBoundingClientRect(), s = $scroll.getBoundingClientRect();
+    const dir = r.bottom < s.top + 60 ? 'up' : r.top > s.bottom - 100 ? 'down' : null;
+    $jump.classList.toggle('show', !!dir);
+    if (dir) $jump.innerHTML = (dir === 'up' ? I.up : I.down) + 'Today';
+  };
+  $scroll.onscroll = check; check();
+}
+$jump.onclick = () => document.getElementById('todaym')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+/* ── sheets ── */
+const $phone = document.getElementById('phone'), $sheet = document.getElementById('sheet');
+let sheetStack = [];
+function openSheet(html, toneCls = 't-lilac') {
+  $sheet.className = 'sheet ' + toneCls; $sheet.dataset.k = '';
+  $sheet.innerHTML = '<div class="grab"><span></span></div>' + html;
+  $phone.classList.add('sheeted');
+  requestAnimationFrame(() => requestAnimationFrame(() => $sheet.classList.add('open')));
+}
+function closeSheet() { $sheet.classList.remove('open'); $phone.classList.remove('sheeted'); }
+document.getElementById('scrim').onclick = closeSheet;
+const sheetHead = (kicker, extra = '') => `<div class="sh-h"><span class="k"><i></i>${kicker}</span>${extra}<button class="x" type="button" data-act="close" aria-label="Close">${I.x}</button></div>`;
+
+function datePage(e) {
+  return `<div class="pg"><span class="tape"></span><div class="bx"><span class="mo">${MONTHS[+e.d.slice(5, 7) - 1].slice(0, 3).toUpperCase()}</span><span class="dy">${+e.d.slice(8, 10)}</span><span class="wd">${dowOf(e.d).charAt(0) + dowOf(e.d).slice(1).toLowerCase()}</span></div></div>`;
+}
+
+function eventSheet(e) {
+  const c = countdown(e);
+  const past = isOver(e);
+  if (e.cat === 'deadline') return deadlineSheet(e);
+  const acts = S.officer ? `<button class="x" type="button" data-act="edit" aria-label="Edit event">${I.pencil}</button><button class="x danger" type="button" data-del="${e.id}" aria-label="Delete event">${I.trash}</button>` : '';
+  let att = '';
+  if (e.req) {
+    let mine;
+    const ex = S.excuse[e.id];
+    if (e.att === 'here') mine = `<div class="box" style="border-color:var(--mint-b);background:var(--mint-s)"><span style="color:var(--mint-i);display:flex">${I.check}</span><span style="flex:1;font-weight:600">You were here.</span></div>`;
+    else if (e.att === 'excused' || ex === 'pending') mine = `<div class="box" style="border-color:var(--butter-b);background:var(--butter-s)"><span style="flex:1;font-weight:600;color:var(--butter-i)">${e.att === 'excused' ? 'Excused' : 'Waiting for review'}</span></div>`;
+    else mine = `<div class="dash"><div style="flex:1;min-width:0"><div style="font-weight:600">${past ? 'Missed it?' : "Can't make it?"}</div><div class="muted" style="margin-top:2px">${past ? 'You can still file a late excuse.' : "It's required. File an excuse and an officer will look at it."}</div></div><button class="b butter" type="button" data-excuse="${e.id}">Excuse</button></div>`;
+    att = `<div><span class="lbl">Attendance</span>${mine}<div class="muted" style="margin-top:9px">${past ? 'Attendance was taken.' : 'No attendance yet.'}</div></div>`;
+  }
+  const src = e.cat === 'party' ? 'Open in Parties' : e.cat === 'fundraising' ? 'Open in Fundraisers' : null;
+  openSheet(sheetHead(CAT[e.cat].label, acts) + `<div class="sh-b">
+    <div class="tk"><div class="m">${datePage(e)}<div style="min-width:0"><div class="kk">${CAT[e.cat].label}</div><h3>${e.t}</h3><div class="mt">${long(e.d).replace(/day,/, ',').replace(/^(\w{3})\w*,/, '$1,')}${e.time ? ' · ' + e.time : ''}${e.place ? '<br>' + e.place : ''}</div></div></div>
+      <span class="pf" aria-hidden="true"></span>
+      <div class="st">${e.req ? '<span class="stampr" style="color:var(--rose-i)">REQUIRED</span>' : `<span class="cpill"><i></i>${CAT[e.cat].label.split(' ')[0]}</span>`}<span class="big ${c.small ? 'sm' : ''}" data-cd="${e.id}">${c.face}</span><span class="un">${c.unit}</span></div></div>
+    ${e.cat === 'chapter' && !past ? `<div><span class="lbl">Agenda</span><ol class="legal">${AGENDA.map(a => `<li>${a}</li>`).join('')}</ol></div>` : ''}
+    ${e.place ? `<div><span class="lbl">Where</span><div class="box"><span style="color:var(--sky-i);display:flex">${I.pin}</span><span style="flex:1;font-weight:500">${e.place}</span><button class="b sky" type="button" data-toast="Opens Maps">Directions</button></div></div>` : ''}
+    ${att}
+    ${S.officer && e.req ? `<button class="b sky" type="button" data-toast="Opens ${past ? 'Log' : 'Take'} attendance" style="width:100%">${I.check}${past ? 'Log attendance' : 'Take attendance'}</button>` : ''}
+    ${src ? `<button class="srclink" type="button" data-toast="Opens ${src.slice(8)}">${src}<span>→</span></button>` : ''}
+  </div>`, tone(e));
+}
+
+function deadlineSheet(e) {
+  const c = countdown(e);
+  const done = isDone(e);
+  const mine = e.owner === ME;
+  const foot = mine
+    ? (done ? `<button class="b block butter" type="button" data-tick="${e.id}">Reopen</button>` : `<button class="b block mint" type="button" data-tick="${e.id}">${I.check}Done</button>`)
+    : '<span class="muted" style="flex:1;padding:8px 0">Only the people on it can tick this off.</span>';
+  openSheet(sheetHead('Deadline') + `<div class="sh-b">
+    <div class="tk dl"><div class="m">${datePage(e)}<div style="min-width:0"><div class="kk">Deadline</div><h3>${e.t}</h3><div class="mt">Due ${short(e.d)}</div></div></div>
+      <span class="pf" aria-hidden="true"></span>
+      <div class="st">${done ? '<span class="stampr" style="color:var(--mint-i)">DONE</span>' : '<span class="cpill"><i></i>Deadline</span>'}<span class="big ${c.small ? 'sm' : ''}">${c.face}</span><span class="un">${c.unit}</span></div></div>
+    <div><span class="lbl">Who it's on</span><div style="display:flex;align-items:center;gap:10px"><span class="av">${e.owner.split(' ').map(w => w[0]).join('')}</span><span style="font-weight:500">${e.owner}${mine ? ' <span style="color:var(--ink3)">· you</span>' : ''}</span></div></div>
+    <div class="muted" style="font-style:italic">Managed from its source list — edit there to update.</div>
+  </div><div class="sh-f">${foot}</div>`, 't-peach');
+}
+
+function daySheet(d) {
+  const on = live().filter(LAYERS.find(l => l.id === S.layer).f).filter(e => e.d === d);
+  const req = on.some(e => e.req);
+  openSheet(sheetHead(d === TODAY ? 'Today' : dowOf(d)) + `<div class="sh-b">
+    <div><div class="disp" style="font-size:24px;font-weight:700;letter-spacing:-.6px">${long(d)}</div>
+    <div class="muted" style="margin-top:3px">${on.length ? `${on.length} on the books${req ? ' · attendance taken' : ''}` : 'An open day.'}</div></div>
+    ${on.length ? `<div style="display:flex;flex-direction:column;gap:8px">${on.map(e => `<button class="dayrow ${tone(e)}" type="button" data-open="${e.id}"><i></i><span style="flex:1;min-width:0"><span style="display:block;font-weight:600">${e.t}</span><span class="muted"><b style="color:var(--ci);font-weight:600">${CAT[e.cat].label}</b>${e.time ? ' · ' + e.time : ''}${e.place ? ' · ' + e.place : ''}${e.owner ? ' · ' + e.owner : ''}</span></span><span style="color:var(--ink3);display:flex">${I.chev}</span></button>`).join('')}</div>` : ''}
+    ${S.officer ? `<button class="b ghost" type="button" data-act="addEvent" style="align-self:flex-start">${I.plus}Add event</button>` : ''}
+  </div>`, 't-sky');
+}
+
+
+/* ── Calendar feed (AddToCalendarDialog, on a phone) ── */
+const ORG = 'Rho Chi', FEED_URL = 'https://chaptos.com/api/calendar/feed/rho-chi/c8f2a1e9d4b7.ics', HANDOFF = 'https://chaptos.com/org/rho-chi/timeline?subscribe=google';
+const GLYPH = {
+  apple: '<svg class="g" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="3" width="24" height="23" rx="5" fill="#fff" stroke="#26211B" stroke-width="1.4"/><text x="14" y="11" text-anchor="middle" font-size="5.5" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="#E5484D" letter-spacing=".4">WED</text><text x="14" y="22.5" text-anchor="middle" font-size="11" font-weight="600" font-family="Inter,system-ui,sans-serif" fill="#26211B">25</text></svg>',
+  google: '<svg class="g" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="3" width="24" height="23" rx="5" fill="#fff" stroke="#26211B" stroke-width="1.4"/><path d="M2.7 8a4.3 4.3 0 0 1 4.3-4.3h14A4.3 4.3 0 0 1 25.3 8v2H2.7z" fill="#4285F4"/><text x="14" y="22.5" text-anchor="middle" font-size="11" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="#4285F4">31</text></svg>',
+};
+const COPY_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+const copyField = (label, value, key) => `<div><span class="cf-fl">${label}</span><div class="cf-copy"><code>${value.replace(/^https:\/\//, '')}</code><button type="button" class="${S.feed.copied === key ? 'done' : ''}" data-feed="copy:${key}">${S.feed.copied === key ? I.check + 'Copied' : COPY_IC + 'Copy'}</button></div></div>`;
+function feedSheet() {
+  const F = S.feed, p = F.provider, apple = p === 'apple';
+  const googlePhone = !apple && !F.onComputer;
+  const done = F.added && F.added.provider === p;
+  const up = EV.filter(e => e.d >= TODAY).slice(0, 3);
+  const prev = `<div><span class="lbl">What shows up</span><div class="cf-prev">${up.map(e => `<div class="row2 ${tone(e)}"><span class="d"><small>${dowOf(e.d)}</small><b>${+e.d.slice(8, 10)}</b></span><span class="bar"></span><span class="w"><b>${e.t}</b><span>${e.cat === 'deadline' ? 'All day · due' : e.time}${e.place ? ' · ' + e.place : ''}</span></span></div>`).join('')}
+    <div class="more">+ everything after, as it's added</div></div></div>`;
+  const tile = k => `<button type="button" class="cf-tile${p === k ? ' on' : ''}" role="radio" aria-checked="${p === k}" data-feed="pick:${k}">${GLYPH[k]}<b>${k === 'apple' ? 'Apple' : 'Google'}<br>Calendar</b><span class="s">${k === 'apple' ? 'iPhone, iPad, Mac' : 'Gmail, Android'}</span><span class="rd">${I.check}</span></button>`;
+  const hand = googlePhone ? `<div class="cf-hand"><p><b>Google only adds calendars from a computer.</b> Open this link there. It then syncs to the Google Calendar app on your phone.</p>
+    <div><span class="cf-fl">Link to open on your computer</span><div class="cf-copy plain"><code>${HANDOFF.replace(/^https:\/\//, '')}</code></div></div><button type="button" class="cf-link" data-feed="computer">I'm on a computer</button></div>` : '';
+  const steps = apple
+    ? '<ol><li>iPhone: in Calendar, <b>Calendars → Add Calendar → Add Subscription Calendar</b>.</li><li>Mac: <b>File → New Calendar Subscription</b>.</li><li>Paste the link, then <b>Subscribe</b>.</li></ol>'
+    : '<ol><li>In Google Calendar on a computer: <b>Other calendars → + → From URL</b>.</li><li>Paste the link, then <b>Add calendar</b>.</li></ol>';
+  const trouble = `<div class="cf-tr${F.trouble ? ' open' : ''}"><button type="button" data-feed="trouble" aria-expanded="${F.trouble}"><span>Having trouble?</span>${I.down}</button>
+    <div class="in">${copyField('Or add it by link', FEED_URL, 'feed')}${steps}
+      <p class="p">Keep this link private: anyone with it can see the schedule.</p>
+      <p class="p"><b>Events not showing?</b> ${apple ? 'Apple Calendar refreshes on its own schedule.' : 'Google can take up to a day to refresh.'} If they landed in your main calendar, you imported a one-time copy; delete them and use the button instead.</p>
+      <div class="cf-pub"><i></i>Calendar updated by ChaptOS · 3 min ago</div></div></div>`;
+  let foot;
+  if (googlePhone) foot = `<button type="button" class="cf-cta" data-feed="copy:hand">${COPY_IC}${F.copied === 'hand' ? 'Link copied' : 'Copy link for your computer'}</button><p class="cf-hint">Send it to yourself, or open chaptos.com on your laptop.</p>`;
+  else foot = (done ? `<div class="cf-added" role="status"><span class="tk">${I.check}</span><span><b>Added to ${apple ? 'Apple' : 'Google'} Calendar</b><span>${F.added.at} · New events show up ${apple ? 'on the next refresh' : 'within a day'}.</span></span></div>` 
+      : `<button type="button" class="cf-cta" data-feed="go">${I.cal}${apple ? 'Open in Apple Calendar' : 'Add to Google Calendar'}</button>
+         <p class="cf-hint">${apple ? 'Choose <b>Subscribe</b>, and pick iCloud to see it on all your devices.' : 'Google Calendar opens in a new tab. Just choose <b>Add</b>.'}</p>`);
+  const scrollTop = $sheet.querySelector('.sh-b')?.scrollTop || 0;
+  const reopen = $sheet.classList.contains('open') && $sheet.dataset.k === 'feed';
+  const html = sheetHead('Calendar feed') + `<div class="sh-b">
+    <div class="cf-hero"><span class="pad" aria-hidden="true"><b>${dowOf(TODAY)}</b><span>${+TODAY.slice(8, 10)}</span></span><div><h2>Add to your calendar</h2><p><b>${ORG}</b>'s events and deadlines in your own calendar, updated automatically.</p></div></div>
+    <div><span class="lbl">Your calendar</span><div class="cf-pick" role="radiogroup" aria-label="Your calendar">${tile('apple')}${tile('google')}</div></div>
+    ${hand}${prev}${trouble}</div><div class="sh-f cf-f">${foot}</div>`;
+  if (reopen) { $sheet.innerHTML = '<div class="grab"><span></span></div>' + html; $sheet.querySelectorAll('.sh-b > *').forEach(n => n.style.animation = 'none'); $sheet.querySelector('.sh-b').scrollTop = scrollTop; }
+  else { openSheet(html, 't-sky'); $sheet.dataset.k = 'feed'; }
+}
+
+const sheets = {
+  legend: () => openSheet(sheetHead('Timeline') + `<div class="sh-b"><div class="disp" style="font-size:24px;font-weight:700">Legend</div>
+    <div class="lgrid">${Object.values(CAT).map(c => `<div class="t-${c.tone}"><i></i>${c.label}</div>`).join('')}<div><span class="reqkey">REQ</span>Attendance taken</div></div></div>`, 't-lilac'),
+  feed: () => feedSheet(),
+  add: () => openSheet(sheetHead('Timeline') + `<div class="sh-b"><div class="disp" style="font-size:24px;font-weight:700">Add to the timeline</div>
+    <div class="choice"><button type="button" class="t-lilac" data-act="addEvent"><span class="ic">${I.cal}</span><b>Event</b><span>A meeting, party or service day. Meetings can repeat.</span></button>
+    <button type="button" class="t-peach" data-act="addDeadline"><span class="ic">${I.check}</span><b>Deadline</b><span>Something due by a date, on someone.</span></button></div></div>`, 't-lilac'),
+  review: () => openSheet(sheetHead('Attendance') + `<div class="sh-b"><div class="disp" style="font-size:24px;font-weight:700">2 excuses awaiting review</div>
+    ${[['Maya Lin', 'Chapter meeting · Dec 1', 'Lab section moved to Tuesday nights this week.'], ['Theo Brooks', 'Chapter meeting · Dec 8', 'Away for a family wedding.']].map(([n, ev, why]) => `<div class="box" style="flex-direction:column;align-items:stretch;gap:10px"><div style="display:flex;gap:10px;align-items:center"><span class="av">${n.split(' ').map(w => w[0]).join('')}</span><span style="flex:1"><b style="display:block;font-size:15px">${n}</b><span class="muted">${ev}</span></span></div><div style="font-size:14.5px;line-height:1.45">${why}</div><div style="display:flex;gap:8px"><button class="b mint" type="button" data-toast="Excused">Approve</button><button class="b ghost" type="button" data-toast="Not accepted">Reject</button></div></div>`).join('')}</div>`, 't-butter'),
+};
+
+function excuseSheet(e) {
+  openSheet(sheetHead(`${e.t} · ${short(e.d)}`) + `<div class="sh-b"><div class="disp" style="font-size:24px;font-weight:700">File an excuse</div>
+    <label><span class="lbl">Reason</span><textarea id="why" placeholder="Why you can't be there"></textarea></label>
+    <div id="whyErr" class="muted">Only officers who take attendance see your reason. Everyone else just sees "excused".</div></div>
+    <div class="sh-f"><button class="b block butter" type="button" data-file="${e.id}">File it</button></div>`, 't-butter');
+  setTimeout(() => document.getElementById('why')?.focus({ preventScroll: true }), 450);
+}
+
+function deleteSlip(e) {
+  openSheet(sheetHead('Delete event') + `<div class="sh-b"><div class="disp" style="font-size:24px;font-weight:700">Delete ${e.t}?</div>
+    <p class="muted" style="margin:0">It comes off everyone's timeline${e.req ? ', and its attendance records go with it' : ''}.</p></div>
+    <div class="sh-f"><button class="b block ghost" type="button" data-act="close">Keep it</button><button class="b block rose" type="button" data-delgo="${e.id}">Delete</button></div>`, 't-rose');
+}
+
+/* ── toast ── */
+const $toast = document.getElementById('toast');
+let toastT;
+function toast(title, detail = '', undo) {
+  clearTimeout(toastT);
+  $toast.innerHTML = `<div class="tx"><b>${title}</b>${detail ? `<span>${detail}</span>` : ''}</div>${undo ? '<button type="button" id="undo">Undo</button>' : ''}`;
+  $toast.classList.add('show');
+  if (undo) document.getElementById('undo').onclick = () => { $toast.classList.remove('show'); undo.fn(); undo.cancel = true; };
+  toastT = setTimeout(() => { $toast.classList.remove('show'); undo && !undo.cancel && undo.expire && undo.expire(); }, undo ? 6000 : 2600);
+}
+
+/* ── taps ── */
+$phone.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-checkin]') || ev.target.closest('button,[data-day]');
+  if (!b) return;
+  const d = b.dataset;
+  const byId = id => EV.find(e => e.id === +id);
+  if (d.checkin) {
+    ev.stopPropagation();
+    if (b.classList.contains('going')) return;
+    b.classList.add('going');
+    const t = byId(d.checkin);
+    setTimeout(() => {
+      const m = Math.floor(nowMin()) % 1440, h = Math.floor(m / 60);
+      S.here = true; S.justHere = true;
+      S.hereAt = `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+      render(); S.justHere = false;
+      toast("You're checked in.", t ? t.t : '');
+    }, 460);
+    return;
+  }
+  if (d.feed) {
+    const [k, v] = d.feed.split(':'), F = S.feed;
+    if (k === 'pick') { F.provider = v; F.copied = ''; }
+    else if (k === 'computer') F.onComputer = true;
+    else if (k === 'trouble') F.trouble = !F.trouble;
+    else if (k === 'copy') { F.copied = v; try { navigator.clipboard?.writeText(v === 'hand' ? HANDOFF : FEED_URL).catch(() => {}); } catch {} }
+    else if (k === 'go') { F.added = { provider: F.provider, at: 'Nov 25' }; }
+    feedSheet(); return;
+  }
+  if (d.layer) { S.layer = d.layer; render(); }
+  else if (d.view) { S.view = d.view; render(); }
+  else if (d.month) { S.toggled.has(d.month) ? S.toggled.delete(d.month) : S.toggled.add(d.month); render(); }
+  else if (d.open) { const e = byId(d.open); e.cat === 'deadline' ? deadlineSheet(e) : eventSheet(e); }
+  else if (d.day) daySheet(d.day);
+  else if (d.cal) {
+    if (d.cal === 'today') S.calYm = TODAY.slice(0, 7);
+    else { const [y, m] = S.calYm.split('-').map(Number); const x = new Date(Date.UTC(y, m - 1 + +d.cal, 1)); S.calYm = iso(x).slice(0, 7); }
+    render();
+  }
+  else if (d.excuse) excuseSheet(byId(d.excuse));
+  else if (d.file) {
+    const why = document.getElementById('why').value.trim();
+    if (!why) { const er = document.getElementById('whyErr'); er.className = 'err'; er.textContent = 'Say why, in a line or two.'; return; }
+    S.excuse[d.file] = 'pending'; eventSheet(byId(d.file)); toast('Excuse filed', 'An officer will look at it.');
+  }
+  else if (d.tick) {
+    const e = byId(d.tick); S.done[e.id] = !S.done[e.id]; render(); deadlineSheet(e);
+    toast(S.done[e.id] ? 'Done' : 'Reopened', e.t);
+  }
+  else if (d.del) deleteSlip(byId(d.del));
+  else if (d.delgo) {
+    const e = byId(d.delgo); closeSheet();
+    const row = document.querySelector(`[data-row="${e.id}"]`);
+    if (row) row.classList.add('tear');
+    setTimeout(() => { S.hidden.add(e.id); render(); }, 360);
+    toast(`${e.t} deleted`, e.req ? 'Its records went with it.' : 'Off the timeline.', { fn: () => { S.hidden.delete(e.id); S.landed = e.id; render(); } });
+  }
+  else if (d.toast) toast(d.toast);
+  else if (d.act) {
+    const a = d.act;
+    if (a === 'close') closeSheet();
+    else if (a === 'earlier') { S.earlier = !S.earlier; render(); }
+    else if (a === 'overdue') { S.view = 'timeline'; S.earlier = true; render(); document.querySelector('.overdue')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else if (a === 'addEvent') { closeSheet(); toast('Opens the event form'); }
+    else if (a === 'addDeadline') { closeSheet(); toast('Opens the task form'); }
+    else if (a === 'edit') { closeSheet(); toast('Opens the event form'); }
+    else if (sheets[a]) sheets[a]();
+  }
+});
+
+/* ── mock controls ── */
+function setViewer(v) { S.officer = v === 'officer'; document.querySelectorAll('#pViewer button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); closeSheet(); render(); }
+function setTheme(v) { $phone.dataset.theme = v; document.querySelectorAll('#pTheme button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+document.getElementById('pViewer').onclick = e => e.target.dataset.v && setViewer(e.target.dataset.v);
+function setCheck(v) { S.checkin = v === 'open'; S.here = false; document.querySelectorAll('#pCheck button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); render(); }
+document.getElementById('pCheck').onclick = e => e.target.dataset.v && setCheck(e.target.dataset.v);
+document.getElementById('pTheme').onclick = e => e.target.dataset.v && setTheme(e.target.dataset.v);
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'o' || e.key === 'O') setViewer(S.officer ? 'member' : 'officer');
+  if (e.key === 'n' || e.key === 'N') setTheme($phone.dataset.theme === 'night' ? 'day' : 'night');
+  if (e.key === 'c' || e.key === 'C') setCheck(S.checkin ? 'closed' : 'open');
+  if (e.key === 'Escape') closeSheet();
+});
+render();
+</script>
+</body>
+</html>
