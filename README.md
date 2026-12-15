@@ -19,6 +19,7 @@ Every organization is a fully isolated tenant, enforced from the route handler d
 - [Roles and permissions](#roles-and-permissions)
 - [Ask Chapt and other AI features](#ask-chapt-and-other-ai-features)
 - [Billing](#billing)
+- [Mobile app](#mobile-app)
 - [Project structure](#project-structure)
 - [Data model](#data-model)
 - [Environment variables](#environment-variables)
@@ -30,31 +31,34 @@ Every organization is a fully isolated tenant, enforced from the route handler d
 
 ## What it does
 
-### Signed-in app (`/[slug]/…`)
+### Signed-in app (`/org/[slug]/…`)
 
 | Page | What it covers |
 |------|----------------|
-| **Dashboard** | KPIs, roster health, a pinned announcement, a "Needs you" queue (join requests, excuses, reimbursements, events to wrap up), and the **Open check-in** band for live attendance. |
+| **Dashboard** | KPIs, roster health, a pinned announcement, a "Needs you" queue (join requests, excuses, reimbursements, events to wrap up), the **Open check-in** band for live attendance, and a dismissible card inviting members to subscribe to the org calendar in Google or Apple Calendar. Admins can rearrange the cards, as one layout for the whole org. |
 | **Timeline** | Every dated thing in one place: meetings, parties, service events, programming, and task deadlines. Event categories are per-org, so each org can rename, recolor, hide, or add its own. |
 | **Chapter** | Chapter meetings and their minutes. Minutes are a **collaborative editor** (CodeMirror + Yjs) with live carets, @mentions, action items you can tick off, and AI summaries. **Agenda templates** pre-fill new meetings. |
 | **Brotherhood** (roster) | Members, officer roles, GPA, dues owed, attendance, service hours, custom fields and metrics, archiving, and the join-request review band. Clicking a member opens their **Member Spotlight** card. |
-| **Treasury** | The income/expense ledger with per-org categories, term-aware charts, budgets and allocations, dues payments and reimbursements that wait for approval, and CSV export. |
+| **Treasury** | The income/expense ledger with per-org categories, term-aware charts, budgets and allocations, a **Dues** tab (charges billed per member, waivers, payments allocated oldest-due-first), dues payments and reimbursements that wait for approval, and CSV export. |
 | **Tasks** | Tasks and polls assigned to members, roles, or **everyone**. "Everyone" can mean one shared task or one task per member. A task with a due date also shows up on the Timeline as a deadline. |
 | **Programming** (events) | An event planner that moves ideas through a staged pipeline, with prep checklists, attached docs, custom event fields, and a post-event wrap-up. |
 | **Parties** | Party events, revenue, and attendance. Party spending is tracked in the Treasury ledger. |
 | **Service** | Community-service events, sign-ups, and participation. Service hours are recalculated automatically. |
-| **Instagram** | A monthly content calendar and post planner. |
+| **Fundraisers** | Fundraising events on the Timeline, with a suggested shopping list, supplies, and a wrap-up that counts up what was raised. They keep their own numbers and don't post to the Treasury ledger. |
+| **Media** (`/media`) | Instagram: a monthly content calendar and post planner. |
 | **Docs** | Pinned links with fetched previews, one-level folders, drag-and-drop filing, and manual ordering. |
 | **Settings** | Org profile, pages on/off, vocabulary, roles, invites, accounts, event types, money categories, thresholds, custom fields and metrics, calendar subscription. |
 | **Billing** | Plan, headcount band, checkout, and the Stripe customer portal. |
 
-Each org chooses which **workflows** (pages) it uses: `members` and `operations` are always on; `meetings`, `attendance`, `parties`, `service`, `events`, `finance`, `tasks`, `communications`, and `docs` can each be turned on or off ([lib/org-types.ts](lib/org-types.ts)). Vocabulary comes from the org type, so a sports team sees "Team" and "Players" where a fraternity sees "Chapter" and "Brothers".
+Each org chooses which **workflows** (pages) it uses: `members` and `operations` are always on; `meetings`, `attendance`, `parties`, `service`, `fundraisers`, `events`, `finance`, `tasks`, `communications`, and `docs` can each be turned on or off ([lib/org-types.ts](lib/org-types.ts)). Vocabulary comes from the org type, so a sports team sees "Team" and "Players" where a fraternity sees "Chapter" and "Brothers".
 
 The app has one look, **paper** (cream paper, brown ink, hard offset shadows), in light and dark modes ([lib/theme.ts](lib/theme.ts)); the theme is stamped on `<html>` by a boot script before first paint, so the page never flashes the wrong one. The paper styles live in per-page `app/paper-*.css`, layered over each page's original stylesheet and keyed off `html[data-aesthetic="paper"]`.
 
+Orgs live under `/org/<slug>`. Old root-level links (`/<slug>/…`) redirect there with a 308 ([app/[legacy]/](app/[legacy]/)); build links with `orgHref()` / `useOrgPath()` from [lib/org-paths.ts](lib/org-paths.ts), never by hand.
+
 ### Public site
 
-The marketing landing page (`/`), `/pricing`, `/trust`, `/help`, `/contact`, and a Markdown **blog** at `/blog`, with posts in [content/blog/](content/blog/) and an RSS feed at `/blog/rss.xml`.
+The marketing landing page (`/`), `/pricing`, `/trust`, `/terms`, `/help`, `/contact`, and a Markdown **blog** at `/blog`, with posts in [content/blog/](content/blog/) and an RSS feed at `/blog/rss.xml`.
 
 ---
 
@@ -72,10 +76,11 @@ The marketing landing page (`/`), `/pricing`, `/trust`, `/help`, `/contact`, and
 | Realtime | Supabase Realtime (private Broadcast) + Yjs CRDTs for meeting notes |
 | Storage | Supabase Storage (`avatars`, `org-logos`) |
 | Billing | Stripe (one volume-tiered Price) |
-| AI | OpenAI `gpt-5.2` (chat completions + tool calling) |
+| AI | OpenAI `gpt-5.2` (chat completions + tool calling); `gpt-5.4-mini` for short single-turn calls |
 | Calendar | `ical-generator` for subscribable `.ics` feeds |
 | Validation | Zod 4 |
-| Observability | Structured JSON logs + optional Sentry |
+| Observability | Structured JSON logs, optional Sentry, Vercel Web Analytics (anonymous page views) |
+| Mobile | Expo + React Native app in [mobile/](mobile/), Expo push notifications |
 | Tests | Vitest 4 against real Postgres; Playwright for browser checks |
 
 > **Fast-moving majors.** Next 16, React 19, Prisma 7, Tailwind 4, and Zod 4 all differ from older versions. Read `node_modules/next/dist/docs/` before writing Next code. In Prisma 7, datasource URLs live in [prisma.config.ts](prisma.config.ts), not `schema.prisma`.
@@ -88,9 +93,9 @@ The marketing landing page (`/`), `/pricing`, `/trust`, `/help`, `/contact`, and
 Browser
   │
   ├── proxy.ts — session refresh + public-path gate on every request
-  ├── app/[slug]/layout.tsx — resolves the org, gates membership
+  ├── app/org/[slug]/layout.tsx — resolves the org, gates membership
   │     (NeedsInvite / AwaitingApproval / SemesterGate / the app shell)
-  ├── app/api/** — thin JSON controllers
+  ├── app/api/** — thin JSON controllers (two clients: the web app and mobile/)
   │
   ├── lib/context      buildContext(): auth tiers, permission gate, rate limit, ctx.db
   ├── lib/validation   Zod schemas
@@ -119,7 +124,7 @@ Browser
 
 Every org is a fully isolated tenant. Isolation is enforced in several layers:
 
-1. **Org resolution.** The org comes from the `/[slug]` segment (or a `<slug>.<root-domain>` subdomain). The `active_org_id` cookie only picks a default for `/`.
+1. **Org resolution.** The org comes from the `/org/[slug]` segment (or a `<slug>.<root-domain>` subdomain). The `active_org_id` cookie only picks a default for `/`.
 2. **`buildContext()`** builds the `RequestContext`: the caller, their auth tier, effective permission bits, `ctx.orgId`, and an org-scoped `ctx.db`.
 3. **`ctx.db`** ([lib/db/tenant.ts](lib/db/tenant.ts)) adds `organizationId` to every read and write. `findUnique` becomes `findFirst` with an org filter. Updates and deletes check that the row belongs to the org before changing it.
 4. **Postgres RLS.** Every org-scoped table has only the `org_isolation` policy (`organizationId = current_setting('app.org_id')`). `db()` runs `SET LOCAL app.org_id` on each scoped query, which requires `RLS_SET_ORG_ID=1`. Bootstrap paths (join approval, `provisionOrg`, operator scripts) use `prismaPrivileged`, a BYPASSRLS role connected through `DIRECT_URL`. Production refuses to boot if that connection isn't configured.
@@ -150,7 +155,7 @@ So the same person can be *Rob*, the Treasurer who owes $120, in one chapter, an
 4. **Approval** is one transaction. It reuses the person's existing `Brother` if that Google account is already in another org, or creates one if not. It then creates the `Membership`, an optional starting `BrotherRole`, and the `InviteRedemption`. The **seat check happens here**, so an org on a capped plan can still collect requests and choose whom to make room for.
 5. `JoinRequest` is unique per `(organizationId, authUserId)`. A rejected request stays, so reopening the same link is refused. A *different* link from an officer resets it to pending.
 
-A signed-in person who isn't a member sees `NeedsInvite` on `/[slug]`. Someone with a pending request sees `AwaitingApproval`.
+A signed-in person who isn't a member sees `NeedsInvite` on `/org/[slug]`. Someone with a pending request sees `AwaitingApproval`.
 
 Officers can't type someone onto the roster by hand, and the old name-matching "claim your row" flow has been removed.
 
@@ -172,7 +177,7 @@ Founders start at **`/create`**, a pre-auth flow styled as a paper "charter" ([a
 - **The draft survives OAuth.** Answers are saved in `localStorage` ([lib/onboarding/draft.ts](lib/onboarding/draft.ts)), and the callback returns to `/create?resume=1`. When the draft comes back it is treated as untrusted: `parseDraft()` validates it with Zod and discards it after 7 days. [lib/onboarding/answers.ts](lib/onboarding/answers.ts) rebuilds the page list from all the answers.
 - **Works without OpenAI.** Tapping a chip is deterministic. Free text goes to the IP-rate-limited `/api/ai/interview`, and if that fails the flow falls back to keyword matching.
 - **Provisioning is atomic.** `provisionOrg` ([lib/services/org-service.ts](lib/services/org-service.ts)) creates the org, config, roles, founder membership, the first **active** `Semester`, `CalendarEventType`s, `TransactionCategory`s, and metric definitions in a single transaction. Org-type presets fill any gaps. The founder role always gets full permissions, so a founder can't lock themselves out. Each account can create at most 3 orgs per day by default (`ORG_CREATE_LIMIT_PER_DAY`).
-- The founder lands on **`/[slug]/onboarding`**, a welcome page inside the real app. It shows what's already set up and the next step: inviting members with a join link.
+- The founder lands on the **dashboard**, where a one-time **welcome tour** walks the real sidebar, menu, and Settings ([app/components/welcome-tour/](app/components/welcome-tour/)). Approved members get their own tour, tracked per `Membership`, and **Help** can replay it. `/org/[slug]/onboarding` only redirects now.
 
 ---
 
@@ -215,7 +220,9 @@ A spotlight that answers questions like *"who hasn't paid dues?"* or *"what did 
 - **Fast path.** Common questions with one obvious query ([lib/ai-fastpath.ts](lib/ai-fastpath.ts)) skip the model and run the same read handler directly, answering in under 100ms. If anything is uncertain, it falls back to the full tool-calling loop.
 - **Live reasoning ledger.** Steps stream over SSE as pending → active → done ([lib/ai-ledger.ts](lib/ai-ledger.ts)) and collapse into a trace you can audit. Tool calls in the same turn run in parallel.
 - **Structured answers.** The answer has a verdict, tappable rows, sources, follow-up suggestions, and optional follow-up questions. Rows open a record **peek** sheet. The server matches rows to records from the tool results that actually ran ([lib/ai-refs.ts](lib/ai-refs.ts)); the model never supplies them.
-- **Advisory answers.** For how-to and recommendation questions, the answer links to a screen from a fixed list, never a raw URL.
+- **Advisory answers.** For how-to and recommendation questions, the steps come from the `/help` articles (the one source for how-to), and the answer links to a screen from a fixed list, never a raw URL.
+- **Daily allowance.** Model turns are counted per member per org per day in `AiUsage`, and `ASK_CHAPT_DAILY_TURNS` caps them (default 60; `0` counts without a cap). Fast-path answers don't count and keep working past the cap.
+- **Files and dictation.** With `ASK_CHAPT_FILES=1`, members can attach PDF, Word, Excel, CSV, and text files to a question; they expire after 7 idle days (30 at most). The composer can also take a question by voice through the browser's speech recognition.
 - **Writes need approval.** `propose_*` tools validate their input but never write. Each proposal is checked against the caller's permissions and HMAC-signed ([lib/ai-approval-sig.ts](lib/ai-approval-sig.ts)). The user sees an Approve/Discard card. If they lack the permission, the card is blocked and names who has it. Approving sends the request to the normal API route and records a `ChatApproval` in an Approvals inbox.
 - Scoped to the active org. The prompt includes today's date, week boundaries, the active term, and the last meeting date.
 
@@ -233,6 +240,8 @@ A spotlight that answers questions like *"who hasn't paid dues?"* or *"what did 
 [evals/ask-the-chapter/](evals/ask-the-chapter/) · `npm run eval:chat`
 
 Hand-written cases run through the same tool loop as production, in-process against the seeded database. Each case is graded on which tools were called, their arguments, and text the answer must or must not contain. The harness measures prompt and model changes instead of relying on spot checks. If a case fails, re-check its expected values against the live seed before calling it a regression.
+
+`EVAL_FILTER` / `EVAL_EXCLUDE` (comma-separated id or category substrings) pick cases, `EVAL_BRIEF=1` sends today's brief as the route does, and `EVAL_MODEL` / `EVAL_EFFORT` override the production model and reasoning effort for A/B runs.
 
 ---
 
@@ -254,28 +263,40 @@ What an org pays ChaptOS. This is separate from in-app dues, which is the chapte
 
 ---
 
+## Mobile app
+
+[mobile/](mobile/) is the member app: Expo, React Native, and expo-router, at parity with the web app's phone layout (tab bar, Create sheet, and More are the web's). It has no org creation or billing. Plans: [docs/mobile-app-plan.md](docs/mobile-app-plan.md) and [docs/mobile-web-parity-plan.md](docs/mobile-web-parity-plan.md); the app's own notes are in [mobile/README.md](mobile/README.md). It needs Node 22.
+
+- **The API's JSON is a contract.** The app compiles against the wire types in [lib/api-types/](lib/api-types/), and `tests/contracts/` makes `tsc` fail when a service's response drifts from them. Change responses additively. When a change can't be additive, raise `MOBILE_MIN_VERSION`: `proxy.ts` then answers older builds (by their `x-app-version` header) with 426 `APP_UPDATE_REQUIRED`, and `GET /api/mobile/config` tells them what to update to.
+- **Auth** is `Authorization: Bearer <supabase jwt>`, verified locally by `getVerifiedAuthUser()` in [lib/auth/session-user.ts](lib/auth/session-user.ts).
+- **Push notifications** go through Expo ([lib/push/](lib/push/)). Devices are keyed by the signed-in account (`PushDevice`), messages are queued in `PushMessage` and sent right after the request that queued them, and a daily Vercel cron (`/api/cron/push`) retries leftovers, drops expired ones, and prunes dead tokens. `PUSH_ENABLED=1` turns the subsystem on.
+
+---
+
 ## Project structure
 
 ```
 ├── app/
-│   ├── [slug]/                  # the signed-in app, one folder per page
+│   ├── org/[slug]/              # the signed-in app, one folder per page
 │   │   ├── layout.tsx           # org resolution + membership gate
 │   │   ├── NeedsInvite.tsx · AwaitingApproval.tsx · ActiveOrgSync.tsx
 │   │   ├── page.tsx             # Dashboard
-│   │   ├── onboarding/          # founder welcome frame
-│   │   ├── brothers/ chapter/ chapter/templates/ docs/ events/ instagram/
+│   │   ├── onboarding/          # redirect only (the welcome tour replaced it)
+│   │   ├── brothers/ chapter/ chapter/templates/ docs/ events/ fundraisers/ media/
 │   │   └── parties/ service/ settings/ tasks/ timeline/ treasury/ billing/
+│   ├── [legacy]/                # 308s old /<slug>/… links to /org/<slug>/…
 │   ├── create/                  # pre-auth charter flow
 │   ├── join/[token]/            # invite → join request
 │   ├── admin/orgs/              # platform-admin console
 │   ├── api/                     # thin controllers (see below)
-│   ├── blog/ for/ help/ pricing/ trust/ contact/   # public site
+│   ├── blog/ help/ pricing/ trust/ terms/ contact/   # public site
 │   ├── login/ welcome/ auth/callback/
 │   ├── components/
 │   │   ├── ChatWidget.tsx · chat/        # Ask Chapt
 │   │   ├── meeting-notes/                # collaborative minutes editor
 │   │   ├── agenda-templates/ timeline/ treasury/ programming/ members/
 │   │   ├── dashboard/                    # widgets, forms, primitives, join-request panel
+│   │   ├── welcome-tour/                 # first-day tour
 │   │   ├── Sidebar.tsx · OrgSwitcher.tsx · SemesterGate.tsx · LiveCheckInBar.tsx
 │   │   ├── paper/                        # paper-aesthetic primitives
 │   │   └── landing/
@@ -296,15 +317,19 @@ What an org pays ChaptOS. This is separate from in-app dues, which is the chapte
 │   ├── calendar-feed/           # .ics projection, credentials, worker
 │   ├── collaboration/           # Yjs notes protocol + persistence
 │   ├── onboarding/              # /create draft model
+│   ├── api-types/               # wire shapes shared with mobile/ (type-only)
+│   ├── push/                    # Expo push: devices, outbox, sender
+│   ├── files/                   # Ask Chapt attachments: limits, parsing, expiry
 │   ├── ai*.ts                   # client, prompt, tools, ledger, refs, fast path, approval signing
 │   ├── org-types.ts             # org-type presets, workflows, role templates
 │   ├── permissions.ts           # 14 permission bits
 │   └── prisma.ts · prisma-privileged.ts · observability.ts · rate-limit.ts
+├── mobile/                      # the Expo member app
 ├── prisma/                      # schema.prisma, migrations/, seed.ts
 ├── supabase/                    # storage bucket + Realtime policy SQL
 ├── content/blog/                # Markdown blog posts
 ├── evals/ask-the-chapter/       # AI eval cases
-├── tests/                       # Vitest suites (tenancy, services, permissions, …)
+├── tests/                       # Vitest suites (tenancy, services, permissions, contracts, …)
 ├── scripts/                     # lints, eval, stripe setup, calendar feeds, screenshots, diagnostics
 ├── docs/                        # design plans and rollout notes
 ├── proxy.ts                     # Next.js middleware
@@ -312,9 +337,9 @@ What an org pays ChaptOS. This is separate from in-app dues, which is the chapte
 └── prisma.config.ts
 ```
 
-**API areas** under `app/api/`: `activity`, `admin`, `ai`, `announcement`, `attendance` (incl. live check-in windows), `auth`, `billing`, `brothers`, `budget`, `calendar` (events, event types, agenda templates, notes, action items, `.ics` export, subscription feeds), `docs`, `dues`, `events` (custom fields), `excuses`, `exemptions`, `instagram`, `invites`, `join-requests`, `metrics`, `orgs`, `parties`, `polls`, `programming`, `reimbursements`, `roles`, `semesters`, `service-events`, `service-participation`, `tasks`, `transactions`, `treasury` (balance, settings, categories).
+**API areas** under `app/api/`: `activity`, `admin`, `ai`, `announcement`, `attendance` (incl. live check-in windows), `auth`, `billing`, `brothers`, `budget`, `calendar` (events, event types, agenda templates, notes, action items, `.ics` export, subscription feeds), `cron`, `dashboard`, `docs`, `dues`, `events` (custom fields), `excuses`, `exemptions`, `fundraisers`, `home` (the app's Today tab), `instagram`, `invites`, `join-requests`, `metrics`, `mobile`, `orgs`, `parties`, `polls`, `programming`, `push`, `reimbursements`, `roles`, `semesters`, `service-events`, `service-participation`, `tasks`, `transactions`, `treasury` (balance, settings, categories).
 
-`_design/` holds standalone HTML design mocks and `assets/` holds marketing captures. Neither is part of the app build.
+`_design/` holds standalone HTML design mocks and the sources of the promo films and carousels (their rendered `out/`, `.mp4`, and `.wav` files are gitignored), and `assets/` holds marketing captures. Neither is part of the app build.
 
 ---
 
@@ -324,17 +349,18 @@ Full schema: [prisma/schema.prisma](prisma/schema.prisma) (~50 models). Every or
 
 | Area | Models |
 |------|--------|
-| Tenancy & identity | `Organization`, `OrganizationConfig` (workflows, vocab, thresholds, custom fields, nav order), `Brother` (identity), `Membership` (roster row), `PlatformAdmin` |
+| Tenancy & identity | `Organization`, `OrganizationConfig` (workflows, vocab, thresholds, custom fields, nav order), `Brother` (identity), `Membership` (roster row), `PlatformAdmin`, `TermsAcceptance` |
 | Joining | `OrgInvite`, `JoinRequest`, `InviteRedemption` |
 | Roles | `Role`, `BrotherRole` |
 | Terms & attendance | `Semester`, `AttendanceRecord`, `AttendanceExcuse`, `AttendanceExemption` |
 | Calendar & meetings | `CalendarEvent` (incl. check-in window, collaborative notes state, summary data), `CalendarEventType`, `AgendaTemplate`, `EventFieldDefinition` |
 | Tasks & polls | `Task`, `TaskAssignment`, `TaskCompletion`, `Poll`, `PollOption`, `PollAssignment`, `PollVote` |
-| Money | `Transaction` (soft delete), `TransactionCategory`, `TransactionCalendarEvent`, `DuesPayment`, `Reimbursement`, `Budget`, `BudgetAllocation` |
-| Programming, parties, service | `ProgrammingEvent`, `ProgrammingEventDoc`, `PartyEvent`, `ServiceEvent`, `ServiceParticipation` |
+| Money | `Transaction` (soft delete), `TransactionCategory`, `TransactionCalendarEvent`, `DuesCharge`, `DuesChargeLine`, `DuesWaiver`, `DuesPayment`, `Reimbursement`, `Budget`, `BudgetAllocation` |
+| Programming, parties, service, fundraisers | `ProgrammingEvent`, `ProgrammingEventDoc`, `PartyEvent`, `ServiceEvent`, `ServiceParticipation`, `Fundraiser`, `FundraiserSupply` |
 | Content | `Doc`, `DocFolder`, `InstagramTask`, `ChapterAnnouncement` |
 | Metrics | `OrgMetricDefinition`, `BrotherMetricValue` |
-| Audit & AI | `OperationalEvent`, `ActivityLog`, `ChatApproval` |
+| Audit & AI | `OperationalEvent`, `ActivityLog`, `ChatApproval`, `ChatAttachment`, `AiUsage` |
+| Push | `PushDevice`, `PushMessage`, `NotificationPreference` |
 | Billing | `Subscription`, `StripeEvent`, `OrphanedSubscription`, `SalesLead` |
 | Calendar feeds | `CalendarSubscription`, `CalendarFeedItem`, `CalendarFeedWork` |
 
@@ -347,7 +373,7 @@ Some rules that hold across the schema:
 
 ### Migrations
 
-107 migrations live in [prisma/migrations/](prisma/migrations/). New tables need:
+118 migrations live in [prisma/migrations/](prisma/migrations/). New tables need:
 
 - an `org_isolation` RLS policy (and nothing permissive);
 - `GRANT USAGE` on their `_id_seq` to the app role, or inserts fail with "permission denied for sequence".
@@ -387,6 +413,13 @@ cp .env.example .env.local
 | `COLLABORATIVE_NOTES_ORG_IDS` | `*` or a comma-separated list of org IDs that can use collaborative minutes. Unset turns the feature off. |
 | `COLLABORATIVE_NOTES_REALTIME` | `1` turns on live Broadcast. Without it, notes merge over HTTP every 30 seconds. See [docs/collaborative-meeting-notes-rollout.md](docs/collaborative-meeting-notes-rollout.md). |
 | `CALENDAR_FEED_KEY`, `CALENDAR_FEED_ORIGIN`, `CALENDAR_FEED_ORGS`, `CALENDAR_FEED_WORKER_ENABLED`, `CALENDAR_FEED_PATH_REDACTION_VERIFIED` | Subscribable `.ics` feeds. Off by default. See [docs/calendar-subscriptions-rollout.md](docs/calendar-subscriptions-rollout.md) before turning them on. |
+| `ASK_CHAPT_DAILY_TURNS` | Per-member daily cap on Ask Chapt model turns. Default 60; `0` counts without capping. |
+| `ASK_CHAPT_FILES` | `1` turns on file attachments in Ask Chapt. |
+| `ASK_CHAPT_FORMS` / `ASK_CHAPT_ANSWER_KIT` | `1` offers the model the list forms / the answer-system blocks. Off by default. |
+| `PUSH_ENABLED` | `1` turns on push notifications. |
+| `EXPO_ACCESS_TOKEN` | Expo push access token (optional). `EXPO_PUSH_API_URL` points a dev server at a local fake. |
+| `CRON_SECRET` | Bearer secret Vercel Cron sends to `/api/cron/push`. |
+| `MOBILE_MIN_VERSION` / `MOBILE_LATEST_VERSION` | Oldest app build the API still serves (older ones get 426), and the newest one to offer. |
 | `PERF_INSTRUMENT` | Per-query timing logs. Set it in `.env.local`, not on the command line. |
 | `DEV_AUTH_BYPASS` / `DEV_AUTH_BYPASS_SECRET` | **Local only.** Lets `npm run screenshot` act as a member. Ignored when `NODE_ENV=production`. |
 
@@ -426,14 +459,14 @@ npm run lint:modules           # module-boundary rules
 npm run lint:home-org          # nothing scopes the roster by Brother.organizationId
 
 npm run test:db:up             # Postgres for tests on :54330 (Docker)
-npm test                       # Vitest, ~110 suites
+npm test                       # Vitest, ~165 suites
 npm run test:db:down
 
 npm run eval:chat              # Ask Chapt evals (needs OPENAI_API_KEY + seeded DB)
 ```
 
 - Tests run against a real Postgres database, not mocks. `resetDb()` truncates the tables between tests. See [tests/README.md](tests/README.md).
-- `npm run screenshot` renders signed-in `/[slug]/*` pages headlessly using the dev bypass cookie. There are also browser checks for invites, billing, collaborative notes, and calendar subscriptions (`npm run test:*:browser`).
+- `npm run screenshot` renders signed-in `/org/[slug]/*` pages headlessly using the dev bypass cookie. There are also browser checks for invites, billing, collaborative notes, and calendar subscriptions (`npm run test:*:browser`).
 - `npx tsc` doesn't catch Prisma `select` keys that no longer exist. An "Unknown field" error means the generated client is ahead of the code; "column does not exist" means the database is behind the migrations.
 
 ---
@@ -457,4 +490,5 @@ The app is built for **Vercel** with a Supabase backend.
 - [ ] Storage buckets and Realtime policies installed (if used)
 - [ ] Stripe webhook + `STRIPE_PRICE_ID` (if billing)
 - [ ] `SENTRY_DSN` set
+- [ ] `CRON_SECRET` set (the push cron in [vercel.json](vercel.json)), if push is on
 - [ ] Calendar feed log redaction verified before setting `CALENDAR_FEED_PATH_REDACTION_VERIFIED`
