@@ -1469,14 +1469,17 @@ export default function ChapterPage() {
                   <p className="mt1-sub">Add the meeting. While it happens, someone types the notes. Afterwards everyone can read what was decided, who came, and who owes what.</p>
                 </> : <>
                   <h1 className="greeting">The <em>minutes</em>.</h1>
-                  <div className="digest">
-                    {!loading && (
-                      <span className="ai-chip">
-                        <span><PaperIcon name="spark" />Digest</span>
-                      </span>
-                    )}
-                    <p>{loading ? "" : digest}</p>
-                  </div>
+                  {/* A failed load counts zero meetings; don't report that as fact. */}
+                  {!loadError && (
+                    <div className="digest">
+                      {!loading && (
+                        <span className="ai-chip">
+                          <span><PaperIcon name="spark" />Digest</span>
+                        </span>
+                      )}
+                      <p>{loading ? "" : digest}</p>
+                    </div>
+                  )}
                 </>}
               </div>
               <div className="ch-acts">

@@ -458,8 +458,11 @@ export function landNew({ main, row, shot, before, date, restore, remove, toast 
     row.style.visibility = "";
     return {
       fail(why) {
-        if (!late()) { const p = restore(why); if (p) p.style.visibility = ""; remove(); }
-        else { remove(); toast(why); }
+        // No panel means late, or another dialog is open: the toast keeps the draft.
+        const p = late() ? null : restore(why);
+        remove();
+        if (p) p.style.visibility = "";
+        else toast(why);
       },
     };
   }

@@ -1063,6 +1063,8 @@ html[data-aesthetic="paper"] .dash .tl-todo-empty {
   font-family: var(--font-geist-sans); font-style: normal; font-size: .86rem; color: var(--muted);
 }
 html[data-aesthetic="paper"] .dash .tl-todo-empty::before { content: "✓"; font-weight: 700; color: var(--pp-mint-ink); }
+/* Not loaded yet, or failed: no tick, since nothing has been checked. */
+html[data-aesthetic="paper"] .dash .tl-todo-empty.unsure::before { content: "!"; color: var(--muted); }
 html[data-aesthetic="paper"] .dash .jump { justify-self: start; align-self: flex-start; border-color: var(--line-med); box-shadow: none; color: var(--ink-soft); background: transparent; }
 html[data-aesthetic="paper"] .dash .jump:hover { border-color: var(--muted); color: var(--ink); transform: translateY(-1px); }
 

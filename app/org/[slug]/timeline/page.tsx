@@ -1099,7 +1099,7 @@ function EventDetail({
  * dues / reimbursements / member-risk. Every action routes to an existing handler.
  */
 function TimelineTodo({
-  overdue, dueThisWeek, pendingExcuseCount, canReviewExcuses, rejected,
+  overdue, dueThisWeek, pendingExcuseCount, canReviewExcuses, rejected, calendar,
   onMarkDone, onOpenEvent, onReviewExcuses, onOpenRejected, onDismissRejected,
 }: {
   overdue: CalendarEvent[];
@@ -1108,6 +1108,8 @@ function TimelineTodo({
   canReviewExcuses: boolean;
   /** The viewer's own rejected excuses they haven't dismissed yet. */
   rejected: MyExcuse[];
+  /** "All clear" is only true once the calendar has actually arrived. */
+  calendar: "loading" | "failed" | "ready";
   onMarkDone: (deadlineId: number) => void;
   onOpenEvent: (event: CalendarEvent) => void;
   onReviewExcuses: () => void;
@@ -1122,7 +1124,11 @@ function TimelineTodo({
       <p className="lbl">Needs attention{count > 0 ? ` · ${count}` : ""}</p>
       <div className="tl-todo">
         {count === 0 ? (
-          <p className="tl-todo-empty">Nothing needs you right now — all clear.</p>
+          <p className={`tl-todo-empty${calendar === "ready" ? "" : " unsure"}`}>
+            {calendar === "ready" ? "Nothing needs you right now — all clear."
+              : calendar === "loading" ? "Checking what needs you…"
+              : "Couldn’t check everything — the calendar didn’t load."}
+          </p>
         ) : (
           <>
             {rejected.map(x => (
@@ -1205,6 +1211,9 @@ export default function TimelinePage() {
   const [activeModal,     setActiveModal]     = useState<"create" | "edit" | null>(null);
   const [calendarLoading,      setCalendarLoading]      = useState(true);
   const [calendarError,        setCalendarError]        = useState<string | null>(null);
+  // Kept apart from calendarError (which saves and task updates share and which
+  // can be dismissed): until a load succeeds, the page mustn't claim to be empty.
+  const [loadFailed,           setLoadFailed]           = useState(false);
 
   // Pending-excuse review queue (admin-only)
   const [pendingExcuses, setPendingExcuses] = useState<PendingExcuse[]>([]);
@@ -1255,9 +1264,9 @@ export default function TimelinePage() {
     if (y !== calMonth.year || m - 1 !== calMonth.month) setCalMonth({ year: y, month: m - 1 });
   }
 
-  useEffect(() => {
+  const loadCalendar = React.useCallback(() => {
     requestJson<CalendarEvent[]>("/api/calendar")
-      .then(data => { setApiEvents(data); setCalendarError(null); })
+      .then(data => { setApiEvents(data); setLoadFailed(false); })
       .catch(error => {
         // A 401 here means the fetch raced the session cookie on a hard
         // navigation (see the same case in [slug]/page.tsx's loadCalendar).
@@ -1266,10 +1275,16 @@ export default function TimelinePage() {
         // "database" failure.
         if (error instanceof ApiError && error.status === 401) return;
         console.error(error);
-        setCalendarError("Could not load calendar events from the database.");
+        setLoadFailed(true);
       })
       .finally(() => setCalendarLoading(false));
   }, []);
+  useEffect(() => { loadCalendar(); }, [loadCalendar]);
+  function retryCalendar() {
+    setCalendarLoading(true);
+    setLoadFailed(false);
+    loadCalendar();
+  }
 
   // Per-org event types drive the timeline's labels/colors/legend + the picker.
   const loadEventTypes = React.useCallback(() => {
@@ -1496,7 +1511,7 @@ export default function TimelinePage() {
   // that fold into it have landed too, so it can't flash before they arrive. The
   // briefing explains the page and the three pictures replace the measures, the
   // filter and the spine (see DayOne.tsx).
-  const dayOne = !calendarLoading && !calendarError && allEvents.length === 0
+  const dayOne = !calendarLoading && !loadFailed && allEvents.length === 0
     && loadedSections.has("deadlines") && loadedSections.has("parties") && loadedSections.has("instagram");
   const isMonthCollapsed = (id: string) => timeline.defaultCollapsed.has(id) !== toggledMonths.has(id);
 
@@ -1646,7 +1661,7 @@ export default function TimelinePage() {
     if (!deepLinkedId || didDeepLink.current === deepLinkedId) return;
     // Wait for the calendar fetch to settle; a failed fetch shows its own banner,
     // so it isn't reported as a removed event.
-    if (calendarLoading || calendarError) return;
+    if (calendarLoading || calendarError || loadFailed) return;
     const match = allEvents.find(e => String(e.id) === deepLinkedId);
     didDeepLink.current = deepLinkedId;
     if (!match) { setDeepLinkMissing(true); return; }
@@ -1666,7 +1681,7 @@ export default function TimelinePage() {
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deepLinkedId, calendarLoading, calendarError, allEvents]);
+  }, [deepLinkedId, calendarLoading, calendarError, loadFailed, allEvents]);
 
   function toggleMonth(id: string) {
     setToggledMonths(prev => {
@@ -2051,6 +2066,17 @@ export default function TimelinePage() {
                 )}
               </div>
             )}
+            {/* Deadlines, parties or posts still drew: say the events are missing. */}
+            {loadFailed && allEvents.length > 0 && (
+              <div role="alert" style={{
+                marginBottom: 14, border: "1px solid var(--line)", borderRadius: 10,
+                background: "var(--card)", padding: "10px 14px", fontSize: 12, color: "var(--rose)",
+                display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+              }}>
+                <span>Calendar events couldn&apos;t be loaded, so some are missing here.</span>
+                <button onClick={retryCalendar} className="card-act">Try again</button>
+              </div>
+            )}
             {deepLinkMissing && (
               <div role="status" style={{
                 marginBottom: 14, border: "1px solid var(--line)", borderRadius: 10,
@@ -2073,7 +2099,7 @@ export default function TimelinePage() {
                   <h1 className="greeting">Everything you have on, <em>on one line</em>.</h1>
                   <p className="tl1-sub">Add an event or a deadline once. It takes its place on the line by date, everyone can see it, and on the day they tap in.</p>
                 </> : <h1 className="greeting">The weeks <em>ahead</em>.</h1>}
-                {dayOne ? null : digest ? (
+                {dayOne || loadFailed ? null : digest ? (
                   <div className="digest">
                     <span className="ai-chip">Digest</span>
                     <p>{digest}</p>
@@ -2244,6 +2270,13 @@ export default function TimelinePage() {
                     {[...Array(5)].map((_, i) => (
                       <div key={i} style={{ height: 56, borderRadius: 10, border: "1px solid var(--line-soft)", background: "var(--card)", opacity: 0.5 }} />
                     ))}
+                  </div>
+                ) : loadFailed && allEvents.length === 0 ? (
+                  <div className="tl-empty" role="alert">
+                    <span className="art" aria-hidden><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4m0 4h.01M10.3 4.3 2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 4.3a2 2 0 00-3.4 0z" /></svg></span>
+                    <h3>The calendar didn&apos;t load.</h3>
+                    <p>Your events couldn&apos;t be fetched. Check your connection and try again.</p>
+                    <button type="button" className="tl-empty-add" onClick={retryCalendar}>Try again</button>
                   </div>
                 ) : allEvents.length === 0 ? (
                   /* Day one: nothing on the calendar at all, not just under this filter. */
@@ -2425,6 +2458,7 @@ export default function TimelinePage() {
                 ) : (
                   <>
                     <TimelineTodo
+                      calendar={loadFailed ? "failed" : calendarLoading ? "loading" : "ready"}
                       overdue={overdueEvents}
                       dueThisWeek={deadlinesDueThisWeek}
                       pendingExcuseCount={pendingExcuses.length}
