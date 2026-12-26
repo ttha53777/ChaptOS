@@ -1,10 +1,12 @@
-import { PaperIcon, type PaperIconName } from "../../../components/paper/PaperIcon";
+import { PaperArt } from "../../../components/paper/PaperArt";
+import { PaperIcon } from "../../../components/paper/PaperIcon";
+import { KIND_ART } from "./lib";
 import "./docs-dayone.css";
 
 /** A taped mini index card for the third picture; only the front one is named. */
 function Mini({ kind, label, name }: { kind: "doc" | "sheet" | "form"; label: string; name?: string }) {
   return <div className={`dx1-mini k-${kind}`}>
-    <div className="tp"><span className="fav"><PaperIcon name={kind as PaperIconName} /></span><span className="kind">{label}</span></div>
+    <div className="tp"><PaperArt name={KIND_ART[kind][0]} tone={KIND_ART[kind][1]} className="sm" /><span className="kind">{label}</span></div>
     {name
       ? <><p className="nm">{name}</p><p className="op">Open<PaperIcon name="out" /></p></>
       : <><i className="ln" /><i className="ln" /></>}
@@ -26,7 +28,7 @@ export function DocsDayOne({ canManage, known, onAdd }: { canManage: boolean; kn
       <figure>
         <div className="pic">
           <div className="dx1-name k-doc">
-            <div className="tp"><span className="fav"><PaperIcon name="doc" /></span><span className="kind">Doc</span></div>
+            <div className="tp"><PaperArt name="doc" tone="sky" className="sm" /><span className="kind">Doc</span></div>
             <p className="nm"><span>Chapter bylaws</span></p><i className="ln" /><i className="ln" />
           </div>
         </div>

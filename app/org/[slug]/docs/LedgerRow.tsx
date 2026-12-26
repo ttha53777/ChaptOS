@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DocMenu, docMenuItems } from "./DocMenu";
 import { KIND_ICON, KIND_LABEL, fmtDate, hostOf, kindOf, type Doc } from "./lib";
 
-/** One reference in a folder's ledger: icon tile, title + description, host,
+/** One reference in a folder's ledger: kind icon, title + description, host,
  *  kind, added date, and hover-revealed open arrow + actions menu.
  *
  *  When `reorderable` (admin + Manual sort) the row is also a reorder drop

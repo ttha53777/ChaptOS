@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { DocMenu, docMenuItems } from "./DocMenu";
-import { KIND_ICON, KIND_LABEL, hostOf, kindOf, type Doc } from "./lib";
+import { KIND_ART, KIND_LABEL, hostOf, kindOf, type Doc } from "./lib";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import { PaperIcon } from "../../../components/paper/PaperIcon";
 
 /**
@@ -33,7 +34,10 @@ export function PinnedCard({
 }) {
   const [favFailed, setFavFailed] = useState(false);
   const kind = kindOf(doc.url);
-  const showFavicon = doc.faviconUrl && !favFailed;
+  const [art, tone] = KIND_ART[kind];
+  // Google's own favicons only repeat the kind, so those cards wear the drawing;
+  // any other site's icon says more than a link does.
+  const showFavicon = kind === "link" && doc.faviconUrl && !favFailed;
 
   // The card root is an <a>, which the browser drags as a URL by default — so we
   // overwrite the payload with our doc id, matching LedgerRow's drag contract.
@@ -61,14 +65,12 @@ export function PinnedCard({
         </svg>
       </span>
       <div className="top">
-        <div className="fav">
-          {showFavicon ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={doc.faviconUrl!} alt="" onError={() => setFavFailed(true)} />
-          ) : (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>{KIND_ICON[kind]}</svg>
-          )}
-        </div>
+        {showFavicon ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <span className="fav"><img src={doc.faviconUrl!} alt="" onError={() => setFavFailed(true)} /></span>
+        ) : (
+          <PaperArt name={art} tone={tone} />
+        )}
         <span className="dx-kind">{KIND_LABEL[kind]}</span>
       </div>
       <div className="pt">{doc.title}</div>

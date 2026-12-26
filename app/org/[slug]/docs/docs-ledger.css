@@ -6,7 +6,7 @@
    v1 was a uniform card grid with drill-in folder tiles. v2 renders the whole
    library inline: a violet pinned shelf on top, then one collapsible ledger
    section per folder (plus Unfiled), each row a compact reference line —
-   favicon tile · title + note · host · kind · added · open/menu on hover.
+   kind icon · title + note · host · kind · added · open/menu on hover.
 
    ISOLATION: every rule is scoped under `.dash` (set on the content wrapper, the
    same convention dashboard-ledger.css uses) and all class names are net-new
@@ -129,14 +129,8 @@
 .dash .dx-pinned-card:hover { background: var(--card-2); border-color: rgba(var(--vio-rgb),.55); transform: translateY(-1px); }
 .dash .dx-pinned-card:focus-visible { outline: none; border-color: var(--vio); box-shadow: inset 3px 0 0 var(--vio), 0 0 0 3px var(--vio-bg); }
 .dash .dx-pinned-card .top { display: flex; align-items: center; gap: 10px; }
-.dash .dx-pinned-card .fav { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; display: grid; place-items: center;
-  overflow: hidden; background: var(--card-2); color: var(--kc, var(--vio)); }
-.dash .dx-pinned-card .fav svg { width: 16px; height: 16px; }
-.dash .dx-pinned-card .fav img { width: 18px; height: 18px; object-fit: contain; }
-.dash .dx-pinned-card.k-doc   .fav { background: color-mix(in srgb, var(--k-doc) 12%, transparent); }
-.dash .dx-pinned-card.k-sheet .fav { background: color-mix(in srgb, var(--k-sheet) 12%, transparent); }
-.dash .dx-pinned-card.k-form  .fav { background: var(--vio-bg); }
-.dash .dx-pinned-card.k-drive .fav { background: var(--gold-bg); }
+.dash .dx-pinned-card .fav { flex-shrink: 0; display: grid; place-items: center; }
+.dash .dx-pinned-card .fav img { width: 28px; height: 28px; object-fit: contain; }
 .dash .dx-pinned-card .meta { min-width: 0; flex: 1; }
 .dash .dx-pinned-card .t { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash .dx-pinned-card .h { font-family: var(--mono); font-size: 9px; letter-spacing: .04em; color: var(--faint);
@@ -210,14 +204,9 @@
 /* End-of-section drop zone — the last slot in a folder's ledger. */
 .dash .dx-drop-end { height: 14px; }
 .dash .dx-drop-end.over { height: 22px; box-shadow: inset 0 3px 0 -1px var(--vio); }
-.dash .dx-row .fav { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center;
-  overflow: hidden; background: var(--card-2); color: var(--kc, var(--muted)); }
-.dash .dx-row .fav svg { width: 15px; height: 15px; }
-.dash .dx-row .fav img { width: 16px; height: 16px; object-fit: contain; }
-.dash .dx-row.k-doc   .fav { background: color-mix(in srgb, var(--k-doc) 12%, transparent); }
-.dash .dx-row.k-sheet .fav { background: color-mix(in srgb, var(--k-sheet) 12%, transparent); }
-.dash .dx-row.k-form  .fav { background: var(--vio-bg); }
-.dash .dx-row.k-drive .fav { background: var(--gold-bg); }
+.dash .dx-row .fav { flex-shrink: 0; display: grid; place-items: center; }
+.dash .dx-row .fav svg { width: 21px; height: 21px; }
+.dash .dx-row .fav img { width: 20px; height: 20px; object-fit: contain; }
 .dash .dx-row .what { min-width: 0; flex: 1; display: flex; align-items: baseline; gap: 9px; }
 .dash .dx-row .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .dash .dx-row .d { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -252,10 +241,10 @@
 
 /* Add-to-folder ghost row (manage affordance without a modal trip). */
 .dash .dx-row.ghost-add { color: var(--faint); cursor: pointer; }
-.dash .dx-row.ghost-add .fav { background: none; border: 1px dashed var(--line); color: var(--faint); }
+.dash .dx-row.ghost-add .fav { color: var(--faint); }
 .dash .dx-row.ghost-add .t { color: var(--muted); font-weight: 500; font-style: italic; font-family: var(--serif); }
 .dash .dx-row.ghost-add:hover .t, .dash .dx-row.ghost-add:focus-visible .t { color: var(--vio); }
-.dash .dx-row.ghost-add:hover .fav, .dash .dx-row.ghost-add:focus-visible .fav { border-color: var(--vio); color: var(--vio); }
+.dash .dx-row.ghost-add:hover .fav, .dash .dx-row.ghost-add:focus-visible .fav { color: var(--vio); }
 
 /* ── Actions menu popup (shared by shelf cards, rows, section headers) ───────── */
 .dash .dx-menu { position: absolute; top: 40px; right: 12px; z-index: 20; min-width: 130px; overflow: hidden;
@@ -272,15 +261,11 @@
 
 .dash .dx-empty { margin-top: 26px; border: 1px dashed var(--line); border-radius: 14px; background: var(--paper-2);
   padding: 48px 24px; text-align: center; }
-.dash .dx-empty .ic { width: 52px; height: 52px; border-radius: 14px; margin: 0 auto 14px; display: grid; place-items: center;
-  background: var(--vio-bg); color: var(--vio); }
-.dash .dx-empty .ic svg { width: 24px; height: 24px; }
 .dash .dx-empty .t { font-family: var(--serif); font-weight: 500; font-size: 18px; color: var(--ink); }
 .dash .dx-empty .h { font-size: 12.5px; color: var(--faint); margin-top: 6px; }
 .dash .dx-empty .clear { margin-top: 12px; font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
   color: var(--vio); background: none; border: none; cursor: pointer; }
 .dash .dx-empty .clear:hover { text-decoration: underline; }
-.dash .dx-empty.err .ic { background: var(--rose-bg); color: var(--rose); }
 
 /* ── Toast / page error banner ───────────────────────────────────────────────── */
 .dash .dx-toast { margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;

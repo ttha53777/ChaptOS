@@ -109,10 +109,8 @@ html[data-aesthetic="paper"] .dash .dx-pinned-card .pin { display: none; }
 html[data-aesthetic="paper"] .dash .dx-pinned-card .top {
   padding-bottom: 10px; border-bottom: 1.5px solid color-mix(in srgb, var(--pp-rose) 80%, transparent);
 }
-html[data-aesthetic="paper"] .dash :is(.dx-pinned-card, .dx-row) .fav {
-  width: 32px; height: 32px; border-radius: 10px; background: var(--pk-s) !important; border: 1.5px solid var(--pk-bd); color: var(--pk-c);
-  transition: transform .25s var(--pp-ease-spring);
-}
+html[data-aesthetic="paper"] .dash .dx-pinned-card :is(.pp-art, .fav) { width: 38px; height: 38px; margin: -4px 0; }
+html[data-aesthetic="paper"] .dash .dx-row .fav { width: 32px; height: 26px; color: var(--pk-c); transition: transform .25s var(--pp-ease-spring); }
 html[data-aesthetic="paper"] .dash .dx-kind {
   margin-right: auto; font-family: var(--font-geist-mono); font-size: 10px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
   padding: 3px 7px; border-radius: 6px; background: var(--pk-s); color: var(--pk-c); border: 1px solid var(--pk-bd);
@@ -227,10 +225,10 @@ html[data-aesthetic="paper"] .dash .dx-row.drop-before::before {
 }
 html[data-aesthetic="paper"] .dash .dx-drop-end.over { box-shadow: none; background: linear-gradient(var(--ink), var(--ink)) center / calc(100% - 24px) 3px no-repeat; }
 html[data-aesthetic="paper"] .dash .dx-row.ghost-add { margin-top: 4px; }
-html[data-aesthetic="paper"] .dash .dx-row.ghost-add .fav { background: transparent !important; border: 1.5px dashed var(--line-med); color: var(--muted); }
+html[data-aesthetic="paper"] .dash .dx-row.ghost-add .fav { color: var(--muted); }
 html[data-aesthetic="paper"] .dash .dx-row.ghost-add .t { font-family: var(--font-geist-sans); font-style: normal; font-weight: 500; color: var(--muted); }
 html[data-aesthetic="paper"] .dash .dx-row.ghost-add:is(:hover, :focus-visible) .t { color: var(--ink); }
-html[data-aesthetic="paper"] .dash .dx-row.ghost-add:is(:hover, :focus-visible) .fav { color: var(--ink); border-color: var(--muted); }
+html[data-aesthetic="paper"] .dash .dx-row.ghost-add:is(:hover, :focus-visible) .fav { color: var(--ink); }
 html[data-aesthetic="paper"] .dash .dx-none-match { padding: 12px 18px 10px 58px; font-family: var(--font-geist-sans); font-style: normal; font-size: 13.5px; color: var(--muted); }
 
 /* menus: ink popover with a hard butter shadow */
@@ -244,8 +242,7 @@ html[data-aesthetic="paper"] .dash .dx-menu button.del:hover { background: var(-
 
 /* empty + errors */
 html[data-aesthetic="paper"] .dash .dx-empty { border: 1.5px dashed var(--line-med); border-radius: 30px; background: transparent; padding: 34px 30px 30px; }
-html[data-aesthetic="paper"] .dash .dx-empty .ic { border-radius: 14px; background: var(--pp-butter); color: var(--pp-note-ink); border: 1.5px solid var(--pp-note-ink); transform: rotate(-4deg); }
-html[data-aesthetic="paper"] .dash .dx-empty.err .ic { background: var(--pp-rose); }
+html[data-aesthetic="paper"] .dash .dx-empty .pp-art { margin: 0 auto 12px; }
 html[data-aesthetic="paper"] .dash .dx-empty .t { font-family: var(--font-fraunces); font-weight: 600; font-size: 24px; letter-spacing: -.03em; }
 html[data-aesthetic="paper"] .dash .dx-empty .h { font-size: 14.5px; color: var(--ink-soft); }
 html[data-aesthetic="paper"] .dash .dx-empty .clear {

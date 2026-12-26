@@ -19,6 +19,7 @@ import { LedgerRow } from "./LedgerRow";
 import { MoveDocDialog } from "./MoveDocDialog";
 import { PinnedCard } from "./PinnedCard";
 import { DocsDayOne } from "./DayOne";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import { PaperIcon } from "../../../components/paper/PaperIcon";
 import { requestJson } from "../../../lib/api";
 import "../../../components/dashboard/dashboard-ledger.css";
@@ -684,9 +685,7 @@ export default function DocsPage() {
 
             {!loading && loadError && (
               <div className="dx-empty err">
-                <div className="ic">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4a2 2 0 00-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" /></svg>
-                </div>
+                <PaperArt name="warn" tone="rose" className="lg" />
                 <p className="t">Couldn&apos;t load the library</p>
                 <p className="h">{loadError}</p>
               </div>
@@ -697,9 +696,7 @@ export default function DocsPage() {
             {/* Search / filter matched nothing anywhere. */}
             {!loading && !loadError && nothingMatches && (
               <div className="dx-empty">
-                <div className="ic">
-                  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
-                </div>
+                <PaperArt name="search" tone="butter" className="lg" />
                 <p className="t">Nothing matches</p>
                 <p className="h">Try a different search or filter.</p>
                 <button className="clear" onClick={() => { setQuery(""); setFilter("all"); }}>Clear filters</button>
