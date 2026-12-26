@@ -1,10 +1,17 @@
 "use client";
 
 /**
- * The Paper aesthetic's Tasks page — _design/Tasks Simple Paper Mock.html, on
- * real data. Two piles (Overdue, then Upcoming soonest first) with a tear-off
- * date stub on every row, and a side column holding the collapsed Done line and
- * the open votes. Every mutation goes through the page's own handlers.
+ * The Tasks page: _design/Tasks Page Redesign Mock.html, on real data.
+ *
+ *   Yours            your tasks as notes taped to the page, late ones peach, plus
+ *                    a ballot for every vote you haven't answered
+ *   Everyone else's  rows: calendar page, title, who has it
+ *   Votes            the ones you've answered or can only watch, with results
+ *   Finished         the latest few, Reopen on each
+ *
+ * A section with nothing in it isn't drawn; the digest says it in words, and it
+ * never says you're clear while a vote is waiting. Motion is task-motion.ts, and
+ * every mutation goes through the page's own handlers.
  *
  * Also here: the ballot sheet, which the page mounts inside its <Modal>. The
  * task and poll sheets (create/edit) are TaskSheets.tsx; the task spotlight is
@@ -13,11 +20,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PaperIcon, type PaperIconName } from "../../../components/paper/PaperIcon";
-import { takeTaskFlight } from "./task-fly";
+import { flyingTask, takeTaskFlight } from "./task-fly";
+import { burst, goodbye, holdNext, lift, listenForSwipes, settle, snap, type Snap } from "./task-motion";
 import type { Brother, Poll, Task } from "../../../data";
 import {
-  avTone, ballotSub, ballotWho, briefOf, closesTxt, first, fmtDay, initials, leaderOf, pendingLine, pollShelf, progPct, rowWhenAt, stubOf,
-  taskPiles, voteCardOf, DONE_SHOWN, type Me,
+  avTone, ballotSub, ballotWho, closesTxt, first, initials, isLate, lateCount, leaderOf, localDayOf, longD, names, pendingLine, plural,
+  stubOf, voteCardOf, votesOf, whenLine, yoursAndRest, type Me,
 } from "@/lib/tasks/list";
 import { avatarDisplayUrl } from "@/lib/avatar";
 import "./tasks-paper.css";
@@ -40,175 +48,164 @@ export function PAvatar({ id, name, url, size = "md" }: { id: number; name: stri
 
 export function Ic({ name }: { name: PaperIconName }) { return <PaperIcon name={name} className="ptk-ic" />; }
 
-/** Confetti from the mock (`burst`): pastel bits flung from a point, gone in .9s. */
-export function burst(x: number, y: number) {
-  if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const cols = ["#FFD5C4", "#CFE2FF", "#C7EFDA", "#FFE5A0", "#E1D8FF", "#FFD6E6"];
-  for (let i = 0; i < 18; i++) {
-    const b = document.createElement("i");
-    b.className = "ptk-bit";
-    const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 90;
-    b.style.cssText = `left:${x}px;top:${y}px;background:${cols[i % 6]};--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r - 40}px;--r:${Math.random() * 540 - 270}deg`;
-    document.body.appendChild(b);
-    window.setTimeout(() => b.remove(), 950);
-  }
-}
-
-type RowTask = Pick<Task, "id" | "title" | "status" | "dueDate" | "dueTime" | "notes" | "assignments" | "everyone" | "doneCount" | "memberCount">;
-
-// ── the list: _design/Tasks Simple Paper Mock.html ───────────────────────────
-// Two piles and nothing else: Overdue (past its date) on top, Upcoming (soonest
-// first, undated last) below. The date is a tear-off stub on the right of every
-// row, so "when" reads without a colour key. Classes are tks-, styled by
-// tasks-paper.css inside .tks-scope.
+/** The calendar page Service and Meetings use: peach once it's late, butter today. */
 function Stub({ dueDate, today }: { dueDate: string | null; today: Date }) {
   const st = stubOf(dueDate, today);
   if (!st) return <span className="tks-stub none" aria-hidden><small>ANY</small><b>—</b></span>;
-  return <span className={`tks-stub${st.today ? " today" : ""}`} aria-hidden><small>{st.mon}</small><b>{st.day}</b></span>;
+  return <span className={`tks-stub${isLate({ dueDate }, today) ? " late" : st.today ? " today" : ""}`} aria-hidden><small>{st.mon}</small><b>{st.day}</b></span>;
+}
+const SwipeStrip = () => <span className="tks-swipe" aria-hidden><Ic name="check" />Done</span>;
+const NoteMark = () => <span className="tks-has-note" title="Has a note"><Ic name="doc" /></span>;
+
+type Face = { id: number; name: string; avatarUrl?: string | null };
+const Faces = ({ of, size }: { of: Face[]; size: "xs" | "md" }) => <>{of.slice(0, 3).map(b => <PAvatar key={b.id} id={b.id} name={b.name} url={b.avatarUrl} size={size} />)}</>;
+
+/** The people behind some assignments: the named ones, and whoever holds a named role. */
+function facesOf(assignments: Task["assignments"], brothers: Brother[]): Face[] {
+  const m = new Map<number, Face>();
+  for (const a of assignments) {
+    if (a.brother) m.set(a.brother.id, a.brother);
+    else if (a.role) for (const b of brothers) if (b.roles?.some(r => r.id === a.role!.id)) m.set(b.id, b);
+  }
+  return [...m.values()];
 }
 
-function WhoChips({ task, me }: { task: Pick<Task, "assignments" | "everyone" | "doneCount" | "memberCount">; me: Me }) {
-  if (task.everyone) {
-    const { doneCount: c, memberCount: n } = task;
-    return (
-      <>
-        <span className="tks-who all"><Ic name="people" />{task.everyone === "each" ? "Everyone" : "Anyone"}</span>
-        {task.everyone === "each" && c != null && n != null && (
-          <span className="tks-prog" title={`${c} of ${n} members have done their part`}>
-            <i style={{ ["--w" as string]: progPct(c, n) }} />{c} of {n}
-          </span>
-        )}
-      </>
-    );
-  }
+/** How a card is opened by a tap anywhere on it. The title is the real button. */
+const cardTap = (open: () => void) => (e: React.MouseEvent) => { if (!(e.target as Element).closest("button")) open(); };
+
+// ── yours: a note taped to the page ──────────────────────────────────────────
+/** An Everyone task's progress as a row of boxes: one a member in a small org, a share of the row in a big one. */
+const PIPS = 14;
+function EachPart({ task }: { task: Task }) {
+  const n = task.memberCount ?? 0, c = task.doneCount ?? 0;
+  const boxes = Math.min(n, PIPS);
+  const on = n <= PIPS ? c : c >= n ? boxes : Math.min(boxes - 1, Math.ceil((c / n) * boxes));
   return (
     <>
-      {task.assignments.map(a => a.role ? (
-        <span key={`r${a.id}`} className={`tks-who role${me.myRoleIds.has(a.role.id) ? " you" : ""}`}
-          style={{ ["--rc" as string]: a.role.color ?? "var(--paper-3)" }}>{a.role.name}</span>
-      ) : a.brother ? (
-        <span key={`b${a.id}`} className={`tks-who${a.brother.id === me.selfId ? " you" : ""}`}>
-          <PAvatar id={a.brother.id} name={a.brother.name} url={a.brother.avatarUrl} size="xs" />
-          {a.brother.id === me.selfId ? "You" : first(a.brother.name)}
-        </span>
-      ) : null)}
+      {boxes > 0 && <span className="pips" aria-hidden>{Array.from({ length: boxes }, (_, i) => <i key={i} className={i < on ? "on" : ""} />)}</span>}
+      Everyone does this.{n > 0 && ` ${c} of ${n} have.`}
     </>
   );
 }
-
-/** How far a phone swipe must travel left before letting go finishes the task. */
-const SWIPE_ARM = 96;
-
-/** One row: tick circle · title + who · words + tear-off stub. On a phone, a
- *  swipe left past the line finishes it too (same rule as the circle). */
-function TaskRow({ task, today, me, ticked, fresh, canToggle, onOpen, onTick }: {
-  task: RowTask;
-  today: Date;
-  me: Me;
-  ticked?: boolean;
-  fresh?: boolean;
-  canToggle?: boolean;
-  onOpen?: () => void;
-  onTick?: (el: HTMLElement) => void;
-}) {
-  // A due time rides on the day words: "Tomorrow · by 5 PM".
-  const when = rowWhenAt(task, today);
-  const title = task.title;
-  const liRef = useRef<HTMLLIElement>(null);
-  const ckRef = useRef<HTMLButtonElement>(null);
-  const drag = useRef<{ x0: number; y0: number; dx: number; dir: "x" | "y" | null } | null>(null);
-  const swallowUntil = useRef(0);
-  const [armed, setArmed] = useState(false);
-
-  function onPointerDown(e: React.PointerEvent<HTMLLIElement>) {
-    if (!canToggle || ticked || !window.matchMedia("(max-width: 600px)").matches) return;
-    drag.current = { x0: e.clientX, y0: e.clientY, dx: 0, dir: null };
+function NoteWho({ task, me, brothers }: { task: Task; me: Me; brothers: Brother[] }) {
+  if (task.everyone === "each") return <EachPart task={task} />;
+  if (task.everyone) return <><Ic name="people" />Anyone can do it</>;
+  const others = task.assignments.filter(a => a.brother ? a.brother.id !== me.selfId : a.role ? !me.myRoleIds.has(a.role.id) : false);
+  if (others.length) {
+    return <><Faces of={facesOf(others, brothers).filter(b => b.id !== me.selfId)} size="xs" />You and {names(others.map(a => a.role?.name ?? first(a.brother!.name)))}</>;
   }
-  function onPointerMove(e: React.PointerEvent<HTMLLIElement>) {
-    const d = drag.current, li = liRef.current;
-    if (!d || !li) return;
-    const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
-    if (d.dir == null) {
-      if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { d.dir = "x"; li.setPointerCapture(e.pointerId); li.classList.add("swiping"); }
-      else if (Math.abs(dy) > 8) { drag.current = null; return; }
-      else return;
-    }
-    d.dx = Math.max(-170, Math.min(0, dx));
-    li.style.transform = `translateX(${d.dx}px)`;
-    setArmed(d.dx < -SWIPE_ARM);
-  }
-  function onPointerUp() {
-    const d = drag.current, li = liRef.current;
-    drag.current = null;
-    if (!d || d.dir !== "x" || !li) return;
-    swallowUntil.current = performance.now() + 350;
-    li.classList.remove("swiping");
-    li.style.transform = "";
-    setArmed(false);
-    if (d.dx < -SWIPE_ARM && ckRef.current) onTick?.(ckRef.current);
-  }
+  const role = task.assignments.some(a => a.brother?.id === me.selfId) ? null : task.assignments.find(a => a.role)?.role;
+  return <>{role ? `Yours as ${role.name}` : "Just you"}</>;
+}
 
+type CardProps = { task: Task; today: Date; i: number; fresh: boolean; brothers: Brother[]; onOpen: () => void; onTick: () => void };
+/** A double-click must not finish whatever slides under the pointer next. */
+const once = (fn: () => void) => (e: React.MouseEvent) => { if (e.detail < 2) fn(); };
+
+function NoteCard({ task, today, i, fresh, me, brothers, onOpen, onTick }: CardProps & { me: Me }) {
+  const w = whenLine(task, today);
   return (
-    <li ref={liRef} className={`tks-tk${ticked ? " ticked" : ""}${fresh ? " fresh" : ""}${armed ? " armed" : ""}`} id={`ptk-row-${task.id}`}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-      onClickCapture={e => { if (performance.now() < swallowUntil.current) { swallowUntil.current = 0; e.stopPropagation(); e.preventDefault(); } }}>
-      {canToggle && <span className="tks-swipe" aria-hidden><Ic name="check" />Done</span>}
-      <button ref={ckRef} type="button" className="tks-ck" disabled={!canToggle}
-        aria-label={canToggle ? `Mark “${title}” done` : "Only the people on it can tick this"}
-        title={canToggle ? undefined : "Only the people on it can tick this"}
-        onClick={e => { if (canToggle) onTick?.(e.currentTarget); }}>
-        <Ic name="check" />
-      </button>
-      <div className="tks-m">
-        <button type="button" className="tks-t" onClick={onOpen}>{title}</button>
-        <div className="tks-meta">
-          <WhoChips task={task} me={me} />
-          {task.notes && <span className="tks-has-note" title="Has a note"><Ic name="doc" /></span>}
-          <span className="tks-when-m">· {when}</span>
-        </div>
+    <li className={`tks-tk nt t${task.id % 4}${isLate(task, today) ? " late" : ""}${fresh ? " fresh" : ""}`} style={{ ["--i" as string]: Math.min(i, 8) }}
+      id={`ptk-row-${task.id}`} data-fk={`t${task.id}`} data-task={task.id} onClick={cardTap(onOpen)}>
+      <SwipeStrip />
+      <div className="nt-top">
+        <Stub dueDate={task.dueDate} today={today} />
+        <div className="nt-when"><b>{w.lead}</b><span>{w.tail}</span></div>
       </div>
-      <div className="tks-when"><span className="tks-when-d">{when}</span><Stub dueDate={task.dueDate} today={today} /></div>
+      <button type="button" className="tks-t" onClick={onOpen}>{task.title}</button>
+      <div className="nt-with"><NoteWho task={task} me={me} brothers={brothers} />{task.notes && <NoteMark />}</div>
+      <button type="button" className="nt-go" data-tick aria-label={`Mark “${task.title}” done`} onClick={once(onTick)}>
+        <span className="o"><Ic name="check" /></span><span className="lb">{task.everyone === "each" ? "Mark my part done" : "Mark done"}</span>
+      </button>
+      <span className="tks-stamp" aria-hidden>DONE</span>
     </li>
   );
 }
 
-/** A finished task in the Done list: a filled tick that reopens it. */
-function DoneRow({ task, canToggle, onOpen, onTick }: { task: Task; canToggle: boolean; onOpen: () => void; onTick: () => void }) {
+/** A vote you haven't answered is one of your to-dos: a ballot, answered in one tap. */
+function BallotCard({ poll, today, i, onVote, onOpen }: { poll: Poll; today: Date; i: number; onVote: (optionId: number, el: HTMLElement) => void; onOpen: () => void }) {
   return (
-    <li className="tks-tk" id={`ptk-row-${task.id}`}>
-      <button type="button" className="tks-ck" disabled={!canToggle} onClick={onTick}
-        aria-label={`Reopen “${task.title}”`} title={canToggle ? "Reopen" : undefined}><Ic name="check" /></button>
-      <div className="tks-m"><button type="button" className="tks-t" onClick={onOpen}>{task.title}</button></div>
-      <div className="tks-when"><span className="tks-when-d">{task.dueDate ? `Was due ${fmtDay(task.dueDate)}` : "Done"}</span></div>
+    <div className="tks-ballot" style={{ ["--i" as string]: i }} data-fk={`ask${poll.id}`}>
+      <div className="tb-q">
+        <span className="tb-tag"><Ic name="bars" />Needs your vote</span>
+        <button type="button" className="q" onClick={onOpen}>{poll.question}</button>
+        <span className="tb-s">{closesTxt(poll, today)} · {poll.totalVotes} of {poll.assigneeCount} voted · anonymous</span>
+      </div>
+      <div className="tb-o" role="group" aria-label={poll.question}>
+        {poll.options.map(o => (
+          <button key={o.id} type="button" onClick={e => { if (e.detail < 2) onVote(o.id, e.currentTarget); }}>
+            <span className="bx"><Ic name="check" /></span>{o.label}
+          </button>
+        ))}
+      </div>
+      <span className="tks-stamp" aria-hidden>VOTED</span>
+    </div>
+  );
+}
+
+// ── everyone else's: the row card Service and Meetings use ───────────────────
+function RowWho({ task, brothers }: { task: Task; brothers: Brother[] }) {
+  const faces = facesOf(task.assignments, brothers);
+  const a = task.assignments;
+  const role = a.length === 1 ? a[0].role : null;
+  const words = !a.length ? "Nobody yet"
+    : role ? (faces.length === 1 ? first(faces[0].name) : role.name)
+    : names(a.map(x => x.role?.name ?? (x.brother ? first(x.brother.name) : "")).filter(Boolean));
+  const small = role ? (faces.length === 1 ? role.name : faces.length ? plural(faces.length, "person", "people") : null) : null;
+  return <div className={`rw-who${faces.length ? "" : " bare"}`}><Faces of={faces} size="md" /><span className="nm">{words}{small && <small>{small}</small>}</span></div>;
+}
+
+function RowCard({ task, today, i, fresh, brothers, canTick, onOpen, onTick }: CardProps & { canTick: boolean }) {
+  const w = whenLine(task, today), late = isLate(task, today);
+  return (
+    <li className={`tks-tk rw${late ? " late" : ""}${fresh ? " fresh" : ""}`} style={{ ["--i" as string]: Math.min(i, 8) }}
+      id={`ptk-row-${task.id}`} data-fk={`t${task.id}`} data-task={task.id} onClick={cardTap(onOpen)}>
+      {canTick && <SwipeStrip />}
+      <Stub dueDate={task.dueDate} today={today} />
+      <div className="tks-m">
+        <button type="button" className="tks-t" onClick={onOpen}>{task.title}</button>
+        <p className="rw-when">{w.lead}{task.dueDate && <span className="dt">{late ? ", " : " · "}{w.tail}</span>}{task.notes && <NoteMark />}</p>
+      </div>
+      <RowWho task={task} brothers={brothers} />
+      {canTick
+        ? <button type="button" className="tks-ck" data-tick title="Mark done" aria-label={`Mark “${task.title}” done`} onClick={once(onTick)}><Ic name="check" /></button>
+        : <span />}
     </li>
   );
 }
 
-/** A vote, kept small: tap a choice to cast (or change) it; bars once you have. */
+/** A finished task: who and when, and the way back. */
+function DoneRow({ task, i, me, brothers, canToggle, onOpen, onReopen }: { task: Task; i: number; me: Me; brothers: Brother[]; canToggle: boolean; onOpen: () => void; onReopen: () => void }) {
+  const by = task.completedById == null ? null : task.completedById === me.selfId ? "You" : brothers.find(b => b.id === task.completedById)?.name;
+  const who = task.everyone === "each" ? "You did your part" : by ? first(by) : null;
+  return (
+    <li className="fin" style={{ ["--i" as string]: Math.min(i, 8) }} data-fk={`f${task.id}`}>
+      <span className="d"><Ic name="check" /></span>
+      <button type="button" className="tks-t" onClick={onOpen}>{task.title}</button>
+      <span className="by">{[who, task.completedAt && localDayOf(task.completedAt)].filter(Boolean).join(" · ")}</span>
+      {canToggle && <button type="button" className="tks-lk" onClick={onReopen} aria-label={`Reopen “${task.title}”`}>Reopen</button>}
+    </li>
+  );
+}
+
+/** A vote you've answered (or can only watch): tap another choice to change it; bars once you have. */
 function VoteCard({ poll, today, canVote, onVote, onOpen }: {
-  poll: Poll; today: Date; canVote: boolean; onVote: (optionId: number) => Promise<void>; onOpen: () => void;
+  poll: Poll; today: Date; canVote: boolean; onVote: (optionId: number) => void; onOpen: () => void;
 }) {
-  const [casting, setCasting] = useState(false);
   const { closed, mine, reveal, live, lead, pct: pctOf, foot } = voteCardOf(poll, canVote);
-  const total = poll.totalVotes;
-  async function cast(id: number) {
-    if (!live || casting || id === mine) return;
-    setCasting(true);
-    try { await onVote(id); } catch { /* the page surfaces the error */ } finally { setCasting(false); }
-  }
   return (
-    <div className={`tks-vote${closed ? " closed" : ""}`}>
+    <div className={`tks-vote${closed ? " closed" : ""}`} id={`ptk-poll-${poll.id}`} data-fk={`v${poll.id}`}>
       <div className="tks-vote-h">
         <button type="button" className="q" onClick={onOpen}>{poll.question}</button>
-        <span>{closesTxt(poll, today)} · {total} of {poll.assigneeCount} voted</span>
+        <span>{closesTxt(poll, today)} · {poll.totalVotes} of {poll.assigneeCount} voted</span>
       </div>
-      <div className="tks-vote-o" aria-busy={casting || undefined}>
+      <div className="tks-vote-o">
         {poll.options.map(o => {
           const pct = pctOf(o.voteCount);
           return (
-            <button key={o.id} type="button" disabled={!live || casting} onClick={() => cast(o.id)}
+            <button key={o.id} type="button" disabled={!live} onClick={() => { if (o.id !== mine) onVote(o.id); }}
               className={`${o.id === mine ? "mine" : ""}${closed && o.id === lead ? " win" : ""}`} aria-pressed={o.id === mine}>
-              <i className="fill" style={{ width: `${reveal ? pct : 0}%` }} />
+              <i className="fill" style={{ ["--p" as string]: reveal ? pct / 100 : 0 }} />
               <span className="bx"><Ic name="check" /></span>
               <span className="lb">{o.label}</span>
               {reveal && <span className="pct">{pct}%</span>}
@@ -221,25 +218,31 @@ function VoteCard({ poll, today, canVote, onVote, onOpen }: {
   );
 }
 
+// ── motion between two draws of the page ─────────────────────────────────────
+/** Measures the page just before React changes it, and slides things into place just after. */
+class Settle extends React.Component<{ sig: string; after: () => void; children: React.ReactNode }> {
+  getSnapshotBeforeUpdate(prev: { sig: string }): Snap | null { return prev.sig !== this.props.sig ? snap() : null; }
+  componentDidUpdate(prev: { sig: string }, _: unknown, was: Snap | null) {
+    if (prev.sig === this.props.sig) return;
+    this.props.after();
+    settle(was, flyingTask());
+  }
+  render() { return this.props.children; }
+}
+
 // ── the page body ────────────────────────────────────────────────────────────
-export function PaperTasks({
-  taskList, pollList, today, me, semesterLabel, canManage, canManagePolls,
-  assigneeFilter, setAssigneeFilter, showDone, setShowDone, freshId,
-  isMine, canVote, canComplete, onNewTask, onNewPoll, onOpenTask, onToggleTask, onOpenPoll, onVote, loading,
-}: {
+type PageProps = {
   taskList: Task[];
   pollList: Poll[];
+  /** False while polls are on their way (or failed): then nothing is claimed about votes. */
+  pollsLoaded: boolean;
+  brothers: Brother[];
   today: Date;
   me: Me;
   semesterLabel: string | null;
   canManage: boolean;
   canManagePolls: boolean;
-  assigneeFilter: "all" | "mine";
-  setAssigneeFilter: (f: "all" | "mine") => void;
-  showDone: boolean;
-  setShowDone: (v: boolean) => void;
   freshId: number | null;
-  isMine: (t: Task) => boolean;
   canVote: (p: Poll) => boolean;
   canComplete: (t: Task) => boolean;
   onNewTask: () => void;
@@ -247,189 +250,223 @@ export function PaperTasks({
   onOpenTask: (t: Task) => void;
   onToggleTask: (t: Task) => void;
   onOpenPoll: (p: Poll) => void;
-  onVote: (p: Poll, optionId: number) => Promise<void>;
+  onVote: (p: Poll, optionId: number) => void;
+};
+
+export function PaperTasks({ loading, ...props }: PageProps & {
   /** Tasks, polls or the viewer still on their way: say nothing rather than "nothing yet". */
   loading: boolean;
 }) {
-  const [ticking, setTicking] = useState<number | null>(null);
-  const [allDone, setAllDone] = useState(false);
-  const mineOnly = assigneeFilter === "mine";
-
-  const { over, up, done } = taskPiles(taskList, today, mineOnly, me);
-  const hasAny = taskList.length > 0 || pollList.length > 0;
-
-  // Open votes this viewer is asked into (all of them for a poll manager), then
-  // the few most recently decided.
-  const polls = useMemo(() => pollShelf(pollList, mineOnly, canManagePolls, me), [pollList, mineOnly, canManagePolls, me]);
-  const openPolls = polls.filter(p => p.status === "open").length;
-
-  // A task just added from the sheet flies into its slot (task-fly.ts); any
-  // other freshly saved task scrolls into view and glows once.
-  useEffect(() => {
-    if (freshId == null) return;
-    const raf = window.requestAnimationFrame(() => {
-      const li = document.getElementById(`ptk-row-${freshId}`);
-      if (!takeTaskFlight(freshId, li)) window.setTimeout(() => li?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [freshId]);
-
-  function tick(t: Task, el: HTMLElement) {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) { onToggleTask(t); return; }
-    const r = el.getBoundingClientRect();
-    burst(r.left + r.width / 2, r.top + r.height / 2);
-    setTicking(t.id);
-    window.setTimeout(() => { onToggleTask(t); setTicking(null); }, 700);
-  }
-
-  const row = (t: Task) => (
-    <TaskRow key={t.id} task={t} today={today} me={me} ticked={ticking === t.id} fresh={freshId === t.id}
-      canToggle={canComplete(t)} onOpen={() => onOpenTask(t)} onTick={el => tick(t, el)} />
-  );
-
-  const kick = <span className="tks-kick">Tasks{semesterLabel && <span className="chip">{semesterLabel}</span>}</span>;
-
   if (loading) {
     return (
       <div className="tks-scope" aria-busy="true">
-        <header className="tks-brief"><div>{kick}<div className="tks-wait greet" /><div className="tks-wait sub" /></div></header>
-        <div className="tks-wait pile" /><div className="tks-wait pile short" />
+        <div className="tks-wait kick" /><div className="tks-wait greet" /><div className="tks-wait sub" />
+        <div className="tks-wait-row"><div className="tks-wait" /><div className="tks-wait" /><div className="tks-wait" /></div>
       </div>
     );
   }
+  return props.taskList.length || props.pollList.length ? <TaskList {...props} /> : <DayOne {...props} />;
+}
 
-  if (!hasAny) {
-    return (
-      <div className="tks-scope">
-        <header className="tks-brief">
-          <div>
-            {kick}
-            <h1 className="tks-greet">Nothing to do <span className="tks-hi" style={{ ["--mark" as string]: "var(--butter)" }}>yet</span></h1>
-            <p className="tks-sub">{canManage ? "Hand out a task and it lands here, sorted by date." : "When an officer hands you a task, it shows up here."}</p>
-          </div>
-        </header>
-        <section className="tks-d1">
-          <div className="piles">
-            <div className="mini over" style={{ ["--pc" as string]: "var(--peach)" }}><p>Overdue</p><div><i />Past its date<em>2 days late</em></div></div>
-            <div className="mini" style={{ ["--pc" as string]: "var(--sky)" }}><p>Upcoming</p><div><i />Still ahead<em>Fri</em></div></div>
-          </div>
-          <h2>Two piles. That’s the whole page.</h2>
-          <p>Anything past its date goes on top. Everything else waits below, soonest first. Tick it and it’s done.</p>
-          {canManage
-            ? <button type="button" className="tks-btn" onClick={onNewTask}><Ic name="plus" />Hand out the first task</button>
-            : canManagePolls && <button type="button" className="tks-btn" onClick={onNewPoll}><Ic name="bars" />Ask the chapter something</button>}
-        </section>
-      </div>
-    );
-  }
+const Greet = () => <h1 className="tks-greet">The <span className="tks-hi" style={{ ["--mark" as string]: "var(--butter)" }}>to-do list.</span></h1>;
+const Kick = ({ today, semesterLabel }: Pick<PageProps, "today" | "semesterLabel">) => (
+  <span className="tks-kick"><span className="chip">{longD(today).replace(",", " ·")}</span>Tasks{semesterLabel ? ` · ${semesterLabel}` : ""}</span>
+);
 
-  const { forYou, sub } = briefOf(over.length, up.length, mineOnly);
+/** Day one: the page in three pictures and one button, like Fundraising's. */
+function DayOne({ today, semesterLabel, canManage, canManagePolls, onNewTask, onNewPoll }: PageProps) {
+  const face = (t: string, c: string) => <span className="ptk-av" style={{ ["--av" as string]: `var(--pp-${c})` }}>{t}</span>;
   return (
     <div className="tks-scope">
       <header className="tks-brief">
         <div>
-          {kick}
-          <h1 className="tks-greet">{over.length
-            ? <><span className="tks-hi" style={{ ["--mark" as string]: "var(--peach)" }}>{over.length} overdue</span>{forYou}, {up.length} coming up</>
-            : <>Nothing overdue{forYou}. <span className="tks-hi">{up.length} coming up</span></>}</h1>
-          <p className="tks-sub">{sub}</p>
+          <Kick today={today} semesterLabel={semesterLabel} />
+          <Greet />
+          <p className="tks-digest">{canManage
+            ? "Write down what needs doing and who’s doing it. It stays here until somebody ticks it off."
+            : "Nothing here yet. When an officer gives you something to do, it’s pinned right here."}</p>
         </div>
-        {(canManage || canManagePolls) && (
-          <div className="tks-head-btns">
-            {canManagePolls && <button type="button" className="tks-btn soft" onClick={onNewPoll}><Ic name="bars" />New poll</button>}
-            {canManage && <button type="button" className="tks-btn" onClick={onNewTask}><Ic name="plus" />New task</button>}
-          </div>
-        )}
       </header>
-
-      <div className="tks-ctl">
-        <div className="tks-seg" role="group" aria-label="Whose tasks">
-          <button type="button" aria-pressed={!mineOnly} onClick={() => setAssigneeFilter("all")}>Everyone’s</button>
-          <button type="button" aria-pressed={mineOnly} onClick={() => setAssigneeFilter("mine")}>Just mine</button>
-        </div>
-      </div>
-
-      <div className="tks-cols">
-        <div className="tks-col-main">
-          {over.length > 0 ? (
-            <section className="tks-pile over" aria-labelledby="tks-h-over">
-              <div className="tks-pile-h">
-                <span className="tile"><Ic name="alert" /></span>
-                <div><h2 id="tks-h-over">Overdue</h2><p>Past its date. Start here.</p></div>
-                <span className="n">{over.length}</span>
-              </div>
-              <ul>{over.map(row)}</ul>
-            </section>
-          ) : (
-            <div className="tks-clear">
-              <span className="tile"><Ic name="check" /></span>
-              <span><b>Nothing overdue.</b> Every open task is still ahead of its date.</span>
-            </div>
-          )}
-
-          <section className="tks-pile up" aria-labelledby="tks-h-up">
-            <div className="tks-pile-h">
-              <span className="tile"><Ic name="cal" /></span>
-              <div><h2 id="tks-h-up">Upcoming</h2><p>Soonest first. No-date tasks wait at the bottom.</p></div>
-              <span className="n">{up.length}</span>
-            </div>
-            <ul>
-              {up.length ? up.map(row) : <li className="tks-tk empty"><p>Nothing coming up{forYou}.</p></li>}
-            </ul>
-          </section>
-        </div>
-
-        <aside className="tks-col-side">
-          {done.length > 0 && (
-            <>
-              <button type="button" className="tks-done-bar" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
-                <span className="tile"><Ic name="check" /></span>{done.length} done this term
-                <PaperIcon name="chev-d" className="ptk-ic chev" />
-              </button>
-              {showDone && (
-                <>
-                  <ul className="tks-done-list">
-                    {(allDone ? done : done.slice(0, DONE_SHOWN)).map(t => <DoneRow key={t.id} task={t} canToggle={canComplete(t)} onOpen={() => onOpenTask(t)} onTick={() => onToggleTask(t)} />)}
-                  </ul>
-                  {done.length > DONE_SHOWN && (
-                    <button type="button" className="tks-done-more" onClick={() => setAllDone(!allDone)}>
-                      {allDone ? "Show fewer" : `Show ${done.length - DONE_SHOWN} more`}
-                    </button>
-                  )}
-                </>
-              )}
-            </>
-          )}
-
-          <div className="tks-sec">
-            <h2>Votes</h2><span className="rule" />
-            {canManagePolls
-              ? <button type="button" className="tks-sec-btn" onClick={onNewPoll}><Ic name="plus" />New poll</button>
-              : <span className="cnt">{openPolls} open</span>}
-          </div>
-          {polls.length === 0 && (
-            <div className="tks-vote empty">
-              <p>No votes open right now.</p>
-              {canManagePolls && <button type="button" className="tks-btn sm soft" onClick={onNewPoll}><Ic name="bars" />Ask the chapter something</button>}
-            </div>
-          )}
-          {polls.map(p => (
-            <VoteCard key={p.id} poll={p} today={today} canVote={canVote(p)} onVote={id => onVote(p, id)} onOpen={() => onOpenPoll(p)} />
-          ))}
-        </aside>
-      </div>
+      <section className="tks-d1" aria-label="How tasks work">
+        <div><div className="pic" aria-hidden><div className="pn">Book the room</div></div><h2>1 · Write it down</h2><p>What needs doing, and by when.</p></div>
+        <div><div className="pic" aria-hidden><div className="hand">{face("AR", "peach")}{face("JP", "sky")}{face("SO", "mint")}</div></div><h2>2 · Hand it to someone</h2><p>One person, a role, or everyone.</p></div>
+        <div><div className="pic" aria-hidden><div className="pn b"><span>Book the room</span><i className="tks-stamp">DONE</i></div></div><h2>3 · They tick it off</h2><p>And it leaves the list.</p></div>
+      </section>
+      {canManage
+        ? <div className="tks-d1-go"><button type="button" className="tks-btn" onClick={onNewTask}><Ic name="plus" />Add your first task</button></div>
+        : canManagePolls && <div className="tks-d1-go"><button type="button" className="tks-btn" onClick={onNewPoll}><Ic name="bars" />Ask everyone something</button></div>}
     </div>
   );
 }
 
-// ── the New task / New poll sheets ───────────────────────────────────────────
-// The mock's composer: a tilted tile and a title, plain labelled fields, every
-// choice a chip, and a footer that says where the thing lands before you add
-// it. Mounted inside the page's <Modal hideHeader> (its ✕ floats top-right);
-// styled by tasks-paper.css under .tks-sheet.
+const Sec = ({ k, title, children }: { k: string; title: string; children: React.ReactNode }) => (
+  <div className="tks-sec" data-fk={`s-${k}`}><h2 id={`tks-h-${k}`}>{title}</h2><span className="rule" />{children}</div>
+);
+const Tally = ({ n, late }: { n: number; late: number }) => <>{n} to do{late > 0 && <> · <span className="late">{late} late</span></>}</>;
 
-/** The quick date chips: today, tomorrow, the coming Friday, a week out. */
+/** Notes shown before "Show all", and finished tasks likewise. */
+const NOTES_SHOWN = 4, FIN_SHOWN = 3;
+
+function TaskList({
+  taskList, pollList, pollsLoaded, brothers, today, me, semesterLabel, canManage, canManagePolls, freshId,
+  canVote, canComplete, onNewTask, onNewPoll, onOpenTask, onToggleTask, onOpenPoll, onVote,
+}: PageProps) {
+  const [allMine, setAllMine] = useState(false);
+  const [allDone, setAllDone] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const { mine, rest, done } = useMemo(() => yoursAndRest(taskList, me), [taskList, me]);
+  const { asks, rest: votes } = useMemo(() => votesOf(pollList, canManagePolls, me), [pollList, canManagePolls, me]);
+  const lateMine = lateCount(mine, today), lateRest = lateCount(rest, today);
+
+  // The notes' width only ever settles narrower, so finishing one never resizes the others.
+  const want = Math.min(4, Math.max(3, mine.length));
+  const [cols, setCols] = useState(want);
+  if (want > cols) setCols(want);
+
+  // A task just saved must be on show, even past the fold of "Show all".
+  if (freshId != null && !allMine && mine.findIndex(t => t.id === freshId) >= NOTES_SHOWN) setAllMine(true);
+  const shown = allMine ? mine : mine.slice(0, NOTES_SHOWN);
+  const fins = allDone ? done : done.slice(0, FIN_SHOWN);
+
+  // Ticking by keyboard takes the button away; put focus on the next one along.
+  const focusNext = useRef<string[]>([]);
+  function refocus() {
+    const ids = focusNext.current;
+    focusNext.current = [];
+    if (!ids.length || (document.activeElement && document.activeElement !== document.body)) return;
+    for (const id of ids) {
+      const b = document.getElementById(id)?.querySelector<HTMLElement>("[data-tick]");
+      if (b) { b.focus({ preventScroll: true }); return; }
+    }
+  }
+
+  function tick(t: Task, swiped = false) {
+    const li = document.getElementById(`ptk-row-${t.id}`);
+    const copy = li && lift(li);
+    if (li?.contains(document.activeElement)) focusNext.current = [li.nextElementSibling?.id, li.previousElementSibling?.id].filter((x): x is string => !!x);
+    holdNext(!copy ? 0 : swiped ? 60 : li.classList.contains("nt") ? 480 : 240);
+    onToggleTask(t);
+    goodbye(copy, swiped);
+  }
+  function cast(p: Poll, optionId: number, el: HTMLElement) {
+    const card = el.closest<HTMLElement>(".tks-ballot");
+    el.classList.add("picked");
+    const copy = card && lift(card);
+    holdNext(copy ? 480 : 0);
+    onVote(p, optionId);
+    goodbye(copy);
+  }
+
+  const swipeTick = useRef<(id: number) => void>(() => {});
+  useEffect(() => { swipeTick.current = id => { const t = taskList.find(x => x.id === id); if (t && t.status !== "done") tick(t, true); }; });
+  useEffect(() => rootRef.current ? listenForSwipes(rootRef.current, id => swipeTick.current(id)) : undefined, []);
+
+  // A task just added from the sheet flies to its place (task-fly.ts); any other
+  // freshly saved one is brought into view and ringed once.
+  useEffect(() => {
+    if (freshId == null) return;
+    const raf = window.requestAnimationFrame(() => {
+      const li = document.getElementById(`ptk-row-${freshId}`);
+      if (takeTaskFlight(freshId, li)) return;
+      li?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [freshId]);
+
+  // Anything that moves things on the page: which cards there are, in what order.
+  const sig = [cols, shown.map(t => t.id), asks.map(p => `a${p.id}`), rest.map(t => t.id), votes.map(p => p.id), fins.map(t => t.id), mine.length, done.length > 0].join("|");
+
+  const openVotes = votes.filter(p => p.status === "open").length;
+  const card = (t: Task, i: number) => ({
+    task: t, today, i, brothers, fresh: freshId === t.id, onOpen: () => onOpenTask(t), onTick: () => tick(t),
+  });
+
+  return (
+    <Settle sig={sig} after={refocus}>
+      <div className="tks-scope" id="tks-list" ref={rootRef}
+        // A double-click on a tick lands its second press on whatever slid in; don't select its words.
+        onMouseDown={e => { if (e.detail > 1) e.preventDefault(); }}>
+        <header className="tks-brief">
+          <div>
+            <Kick today={today} semesterLabel={semesterLabel} />
+            <Greet />
+            <div className="tks-digest">
+              <span className="aichip"><Ic name="spark" />Digest</span>
+              <p data-fk="digest" aria-live="polite">
+                {mine.length ? (
+                  <><b>{plural(mine.length, "task")} {mine.length === 1 ? "is" : "are"} yours</b>{lateMine > 0 && <>, <b className="late">{lateMine} late</b></>}
+                    {asks.length > 0 && <>, and <b className="ask">{asks.length === 1 ? "one vote needs" : `${asks.length} votes need`} you</b></>}.</>
+                ) : asks.length ? (
+                  <><b className="ask">{asks.length === 1 ? "One vote is" : `${asks.length} votes are`} waiting on you</b>. No tasks besides that.</>
+                ) : <b>{pollsLoaded ? "Nothing needs you right now." : "No tasks are waiting on you."}</b>}
+                {rest.length > 0
+                  ? <>{" "}Everyone else has <b>{rest.length}</b>{lateRest > 0 ? <>, <b className="late">{lateRest} late</b></> : ", all on time"}.</>
+                  : done.some(t => t.completedById !== me.selfId && t.everyone !== "each") ? " Everyone else’s tasks are done." : null}
+              </p>
+            </div>
+          </div>
+          {(canManage || canManagePolls) && (
+            <div className="tks-head-btns">
+              {canManage && <button type="button" className="tks-btn" onClick={onNewTask}><Ic name="plus" />New task</button>}
+              {canManagePolls && <button type="button" className="tks-btn ghost" onClick={onNewPoll}><Ic name="bars" />New poll</button>}
+            </div>
+          )}
+        </header>
+
+        {(mine.length > 0 || asks.length > 0) && (
+          <>
+            <Sec k="yours" title="Yours">
+              {mine.length > NOTES_SHOWN
+                ? <button type="button" className="tks-lk" aria-expanded={allMine} onClick={() => setAllMine(!allMine)}>{allMine ? "Show fewer" : `Show all ${mine.length}`}</button>
+                : <span className="cnt">{mine.length > 0 && <Tally n={mine.length} late={lateMine} />}{asks.length > 0 && <>{mine.length > 0 && " · "}<span className="ask">{plural(asks.length, "vote")}</span></>}</span>}
+            </Sec>
+            <div className="tks-yours">
+              {mine.length > 0 && (
+                <ul className="tks-notes" aria-labelledby="tks-h-yours" style={{ ["--cols" as string]: cols }}>
+                  {shown.map((t, i) => <NoteCard key={t.id} {...card(t, i)} me={me} />)}
+                </ul>
+              )}
+              {asks.map((p, i) => <BallotCard key={p.id} poll={p} today={today} i={shown.length + i} onVote={(id, el) => cast(p, id, el)} onOpen={() => onOpenPoll(p)} />)}
+            </div>
+          </>
+        )}
+
+        {rest.length > 0 && (
+          <>
+            <Sec k="rest" title="Everyone else’s"><span className="cnt"><Tally n={rest.length} late={lateRest} /></span></Sec>
+            <ul className="tks-rows" aria-labelledby="tks-h-rest">
+              {rest.map((t, i) => <RowCard key={t.id} {...card(t, i)} canTick={canComplete(t)} />)}
+            </ul>
+          </>
+        )}
+
+        {votes.length > 0 && (
+          <>
+            <Sec k="votes" title="Votes"><span className="cnt">{openVotes ? `${openVotes} open` : "Decided"}</span></Sec>
+            <div className="tks-votes">
+              {votes.map(p => <VoteCard key={p.id} poll={p} today={today} canVote={canVote(p)} onVote={id => onVote(p, id)} onOpen={() => onOpenPoll(p)} />)}
+            </div>
+          </>
+        )}
+
+        {done.length > 0 && (
+          <>
+            <Sec k="done" title="Finished">
+              {done.length > FIN_SHOWN
+                ? <button type="button" className="tks-lk" aria-expanded={allDone} onClick={() => setAllDone(!allDone)}>{allDone ? "Show fewer" : `Show all ${done.length}`}</button>
+                : <span className="cnt">{done.length} done</span>}
+            </Sec>
+            <ul className="tks-fins" aria-labelledby="tks-h-done" data-fk="fins">
+              {fins.map((t, i) => <DoneRow key={t.id} task={t} i={i} me={me} brothers={brothers} canToggle={canComplete(t)} onOpen={() => onOpenTask(t)} onReopen={() => onToggleTask(t)} />)}
+            </ul>
+          </>
+        )}
+      </div>
+    </Settle>
+  );
+}
+
 // ── ballot sheet ─────────────────────────────────────────────────────────────
 export function PaperBallot({ poll, today, brothers, canManage, canVote, onVote, onClosePoll, onReopen, onEdit, onDelete, onDone }: {
   poll: Poll;
@@ -524,7 +561,7 @@ export function PaperBallot({ poll, today, brothers, canManage, canVote, onVote,
             )}
           </>
         ) : (
-          <div className="ptk-seal"><Ic name="lock" /><span>You’re not on this ballot — results open up when it closes.</span></div>
+          <div className="ptk-seal"><Ic name="lock" /><span>{canVote ? "Your vote is in. Counting it now." : "You’re not on this ballot — results open up when it closes."}</span></div>
         )}
 
         {!closed && canManage && pending.length > 0 && (

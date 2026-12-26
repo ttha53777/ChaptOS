@@ -138,6 +138,44 @@ export function pollShelf<P extends Poll>(list: P[], mineOnly: boolean, canManag
   return [...openP, ...decided];
 }
 
+// The web list: whose a task is comes first, then its date.
+export const isLate = (t: Pick<Task, "dueDate">, today: Date) => pileOf(t, today) === "over";
+export const lateCount = (list: Pick<Task, "dueDate">[], today: Date) => list.filter(t => isLate(t, today)).length;
+/** Open tasks split into the viewer's and everyone else's (soonest first), then the finished ones (latest first). */
+export function yoursAndRest<T extends Task>(list: T[], me: Me) {
+  const open = list.filter(t => t.status !== "done").sort(byDue);
+  return {
+    mine: open.filter(t => isMine(t, me)),
+    rest: open.filter(t => !isMine(t, me)),
+    done: list.filter(t => t.status === "done")
+      .sort((a, b) => (b.completedAt ?? b.createdAt).localeCompare(a.completedAt ?? a.createdAt)),
+  };
+}
+/** What a task says about its date: "Tomorrow, by 5 PM" over "Fri, Nov 6", or "2 days late" over "was due Mon, Nov 2". */
+export function whenLine(t: Pick<Task, "dueDate" | "dueTime">, today: Date): { lead: string; tail: string } {
+  if (!t.dueDate) return { lead: "Any time", tail: "no date set" };
+  const n = dFrom(t.dueDate, today), day = longD(dateOf(t.dueDate));
+  if (n < 0) return { lead: `${plural(-n, "day")} late`, tail: `was due ${day}` };
+  const at = t.dueTime ? `, by ${fmtDueTime(t.dueTime)}` : "";
+  return { lead: (n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`) + at, tail: day };
+}
+/** Votes still waiting on the viewer (they sit with their tasks), and the rest of the shelf. */
+export function votesOf<P extends Poll>(list: P[], canManagePolls: boolean, me: Me) {
+  const shelf = pollShelf(list, false, canManagePolls, me);
+  const waiting = (p: P) => p.status === "open" && p.myVoteOptionId == null && canVote(p, me);
+  return { asks: shelf.filter(waiting), rest: shelf.filter(p => !waiting(p)) };
+}
+/** The poll as it will read once this vote lands. Counts the viewer can't see yet stay unknown. */
+export function withMyVote<P extends Poll>(p: P, optionId: number): P {
+  const was = p.myVoteOptionId;
+  if (was === optionId) return p;
+  return {
+    ...p, myVoteOptionId: optionId, totalVotes: p.totalVotes + (was == null ? 1 : 0),
+    options: p.options.map(o => o.voteCount == null ? o
+      : { ...o, voteCount: o.voteCount + (o.id === optionId ? 1 : 0) - (o.id === was ? 1 : 0) }),
+  };
+}
+
 /** The briefing: the headline's two counts and the line under it. */
 export function briefOf(over: number, up: number, mineOnly: boolean) {
   return {

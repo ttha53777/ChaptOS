@@ -73,7 +73,7 @@ async function stub(p: Page, posted: unknown[]) {
   await stub(p, posted);
   await p.goto(`${BASE}/org/${SLUG}/tasks`, { waitUntil: "domcontentloaded" });
   await p.addStyleTag({ content: "nextjs-portal{display:none!important} .ui-modal:has(.tg){display:none!important}" }).catch(() => {});
-  await p.waitForSelector(".tks-pile", { timeout: 120000 });
+  await p.waitForSelector("#tks-list", { timeout: 120000 });
   await p.waitForTimeout(2500);
   const shot = async (n: string) => { await p.waitForTimeout(450); await p.screenshot({ path: `${OUT}/${n}.png` }); console.log("shot", n); };
   const sheet = (n: string) => p.screenshot({ path: `${OUT}/${n}.png` }).then(() => console.log("shot", n));

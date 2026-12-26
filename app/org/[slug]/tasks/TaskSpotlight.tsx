@@ -16,7 +16,8 @@ import React, { useEffect, useRef, useState } from "react";
 import type { Brother, Task } from "../../../data";
 import type { TaskDetail } from "@/lib/api-types";
 import { requestJson } from "../../../lib/api";
-import { Ic, PAvatar, burst } from "./PaperTasks";
+import { Ic, PAvatar } from "./PaperTasks";
+import { burst } from "./task-motion";
 import { DOW, MON, deskCal, first, forNames as forNamesOf, historyLines, historyStamp, longD, partsOf, plural, shortD, spotHead, andList, type Me } from "@/lib/tasks/list";
 
 const FOCUSABLE = 'button:not([disabled]), [href], input, textarea, select, summary, [tabindex]:not([tabindex="-1"])';
@@ -92,14 +93,16 @@ export function TaskSpotlight({ task, today, me, brothers, canComplete, canManag
   const byId = new Map(brothers.map(b => [b.id, b]));
   const nameOf = (id: number | null) => id == null ? "Someone" : id === me.selfId ? "You" : byId.has(id) ? first(byId.get(id)!.name) : "Someone";
 
-  const { each, done, due, late, tone, finAt, chip, when: w } = spotHead(task, today, nameOf);
+  const { each, done, due, late, tone, finAt, when: w } = spotHead(task, today, nameOf);
+
+  const chip = done ? (each ? "Your part’s done" : "Done") : late ? "Late" : due ? "To do" : "No date";
 
   // ── the sentence under the title ──
   let when: React.ReactNode;
   if (w.kind === "done") {
     when = <><b>{w.who}</b>{w.on ? <> on {w.on}</> : null}{w.rel}.</>;
   } else if (w.kind === "none") {
-    when = <>No date. It waits at the bottom of <b>Upcoming</b> until someone gets to it.</>;
+    when = <>No date. It waits at the end of the list until someone gets to it.</>;
   } else if (w.kind === "late") {
     when = <>Was due <b>{w.day}</b>. <em>{w.ago}.</em></>;
   } else {
@@ -115,10 +118,12 @@ export function TaskSpotlight({ task, today, me, brothers, canComplete, canManag
     if (done) { onToggle(); requestClose(); return; }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) { onToggle(); requestClose(); return; }
+    // Saved right away; the wait below only lets the stamp be seen.
     setStamping(true);
+    onToggle();
     const r = calRef.current?.getBoundingClientRect();
     if (r) burst(r.left + r.width / 2, r.top + r.height / 2);
-    window.setTimeout(() => { onToggle(); requestClose(); }, 820);
+    window.setTimeout(requestClose, 820);
   }
 
   return (
@@ -150,8 +155,8 @@ export function TaskSpotlight({ task, today, me, brothers, canComplete, canManag
                 {!canComplete
                   ? <span className="hint"><Ic name="lock" />Only {andList(forNames) || "the people on it"} can tick this.</span>
                   : done
-                    ? <button type="button" className="bigtick on" onClick={tick}><span className="o"><Ic name="check" /></span><span className="tx"><b>Reopen</b><small>Puts it back in its pile</small></span></button>
-                    : <button type="button" className="bigtick" onClick={tick} disabled={stamping}><span className="o"><Ic name="check" /></span><span className="tx"><b>{each ? "Mark my part done" : "Mark done"}</b><small>Same as ticking the circle in the list</small></span></button>}
+                    ? <button type="button" className="bigtick on" onClick={tick}><span className="o"><Ic name="check" /></span><span className="tx"><b>Reopen</b><small>Puts it back on the list</small></span></button>
+                    : <button type="button" className="bigtick" onClick={tick} disabled={stamping}><span className="o"><Ic name="check" /></span><span className="tx"><b>{each ? "Mark my part done" : "Mark done"}</b><small>Same as ticking it on the page</small></span></button>}
               </div>
             </div>
           </div>

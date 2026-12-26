@@ -41,6 +41,8 @@
   .chat-launcher > span, .chat-launcher > .hint { display: none; }
   .chat-launcher > .cmk { width: 30px; height: 30px; }
   .dash .lcb { bottom: calc(var(--mtb-space) + 10px); }
+  /* So do toasts: one with an Undo stays seven seconds, and must not cover the tabs. */
+  body:has(.mtb) .ui-toasts { padding-bottom: calc(var(--mtb-space) + 10px) !important; }
   html[data-sheet] .chat-launcher,
   html[data-sheet] .dash .lcb { visibility: hidden; }
 }

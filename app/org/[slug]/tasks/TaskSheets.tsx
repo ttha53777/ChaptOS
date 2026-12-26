@@ -10,7 +10,7 @@
  * (everyone = "each") or one person does it for the chapter ("any"); the crowd
  * strip under it acts the rule out. "When" is a day row plus Any time / a time
  * picker. The footer previews the row as it will land on the list; the Tasks
- * page flies that preview into the pile on save (task-fly.ts).
+ * page flies that preview to its place on save (task-fly.ts).
  *
  * Poll: no audience to pick — every poll goes to the whole chapter and everyone
  * has to vote. An older targeted poll keeps its audience when edited.

@@ -3,7 +3,7 @@
    namespaced.
    The page body, the task spotlight and the task / poll sheets are all
    tasks-paper.css now; what is left here is the ballot sheet, the modal
-   plumbing the sheets share, and the confetti.
+   plumbing the sheets share.
    ───────────────────────────────────────────────────────────────────────────── */
 
 html[data-aesthetic="paper"] .ptk-ic { width: 15px; height: 15px; flex: none; }
@@ -63,10 +63,6 @@ html[data-aesthetic="paper"] .ptk-notice {
 }
 html[data-aesthetic="paper"] .ptk-notice.bad { border-color: var(--pp-peach-bd); background: var(--pp-peach-soft); color: var(--pp-peach-ink); }
 html[data-aesthetic="paper"] .ptk-notice .ptk-link { margin-left: auto; }
-
-/* confetti (the mock's .bit) — mounted on <body>, so not scoped to the page */
-.ptk-bit { position: fixed; z-index: 90; width: 9px; height: 12px; border-radius: 2px; pointer-events: none; animation: ptk-bit .9s cubic-bezier(.22,.72,.24,1) forwards; }
-@keyframes ptk-bit { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
 
 /* ── sheets (inside the shared <Modal>) ────────────────────────────────────── */
 html[data-aesthetic="paper"] .ui-modal-body:has(> .ptk-sheet),

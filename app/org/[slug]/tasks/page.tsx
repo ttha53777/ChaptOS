@@ -12,14 +12,13 @@ import { useActiveSemester } from "../../../hooks/useActiveSemester";
 import { PaperTasks, PaperBallot } from "./PaperTasks";
 import { PaperTaskSheet, PaperPollSheet } from "./TaskSheets";
 import { armTaskFlight } from "./task-fly";
+import { clearFx } from "./task-motion";
+import { createWriteQueue } from "./write-queue";
 import { TaskSpotlight } from "./TaskSpotlight";
 import type { Task, Poll } from "../../../data";
 import { requestJson } from "../../../lib/api";
-import { canComplete as canCompleteFor, canVote as canVoteFor, isMine as isMineFor, startOfToday } from "@/lib/tasks/list";
+import { canComplete as canCompleteFor, canVote as canVoteFor, startOfToday, withMyVote } from "@/lib/tasks/list";
 import "../../../components/dashboard/dashboard-ledger.css";
-
-type AssigneeFilter = "all" | "mine";
-
 
 export default function TasksPage() {
   const { taskList, setTaskList, pollList, setPollList, brotherList, currentUser, can, loadedSections } = useChapter();
@@ -45,8 +44,6 @@ export default function TasksPage() {
     window.setTimeout(() => setFreshId(f => f === id ? null : f), 2800);
   }, []);
   const [roles, setRoles] = useState<RoleOption[]>([]);
-  const [assigneeFilter, setAssigneeFilter] = useState<AssigneeFilter>("all");
-  const [showDone, setShowDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // The modal carries the task being edited (for the form's initial values), or
@@ -73,7 +70,6 @@ export default function TasksPage() {
   }, []);
 
   const me = useMemo(() => ({ selfId, myRoleIds }), [selfId, myRoleIds]);
-  const isMine = useCallback((t: Task) => isMineFor(t, me), [me]);
 
   const openAdd = useCallback(() => { setFormError(null); setModal({ kind: "add" }); }, []);
   const openAddPoll = useCallback(() => { setPollFormError(null); setPollModal({ kind: "add" }); }, []);
@@ -189,19 +185,34 @@ export default function TasksPage() {
     }
   }
 
+  // The list changes at once; writes to one task go out one at a time (a tick
+  // and its undo can't cross), and a failed one puts back what the server has.
+  const [writeTask] = useState(() => createWriteQueue<Task>());
+  const [writeVote] = useState(() => createWriteQueue<Poll>());
+  const lastToast = useRef<string | null>(null);
+  /** One "done" toast at a time: ticking down a list shouldn't stack them. */
+  function say(message: string, label: string, onClick: () => void) {
+    if (lastToast.current) toast.dismiss(lastToast.current);
+    lastToast.current = toast.success(message, { action: { label, onClick } });
+  }
+
   async function setStatus(t: Task, status: "open" | "done") {
-    const previous = taskList;
-    setTaskList(prev => prev.map(x => x.id === t.id ? { ...x, status } : x));
-    try {
-      const saved = await requestJson<Task>(`/api/tasks/${t.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      setTaskList(prev => prev.map(x => x.id === saved.id ? saved : x));
-    } catch {
-      setTaskList(previous);
-      setError("Could not update the task.");
+    const done = status === "done", each = t.everyone === "each";
+    setTaskList(prev => prev.map(x => x.id === t.id ? {
+      ...x, status,
+      completedAt: done ? new Date().toISOString() : null,
+      completedById: done ? selfId : null,
+      doneCount: each && x.doneCount != null && x.status !== status ? Math.max(0, x.doneCount + (done ? 1 : -1)) : x.doneCount,
+    } : x));
+    if (done) say(each ? "Your part is done" : `Done: ${t.title}`, "Undo", () => { clearFx(); void setStatus(t, "open"); markFresh(t.id); });
+    const ok = await writeTask(t.id, t, () => requestJson<Task>(`/api/tasks/${t.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }), row => setTaskList(prev => prev.map(x => x.id === row.id ? row : x)));
+    if (!ok) {
+      if (done && lastToast.current) toast.dismiss(lastToast.current);
+      toast.error(`That didn’t save. “${t.title}” is back as it was.`);
     }
   }
 
@@ -255,21 +266,30 @@ export default function TasksPage() {
     }
   }
 
+  const sendVote = (poll: Poll, optionId: number) => () => requestJson<Poll>(`/api/polls/${poll.id}/vote`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ optionId }),
+  });
+  const paintPoll = (row: Poll) => setPollList(prev => prev.map(p => p.id === row.id ? row : p));
+
+  // A vote on the page counts as cast at once. A sealed voter doesn't know the
+  // tallies until the server answers, so the bars stay out until then rather
+  // than showing a made-up 0%.
+  async function voteHere(poll: Poll, optionId: number) {
+    const first = poll.myVoteOptionId == null;
+    paintPoll(withMyVote(poll, optionId));
+    if (first) say(`Voted: ${poll.options.find(o => o.id === optionId)?.label ?? "your choice"}`, "See results",
+      () => document.getElementById(`ptk-poll-${poll.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    if (!await writeVote(poll.id, poll, sendVote(poll, optionId), paintPoll)) {
+      if (first && lastToast.current) toast.dismiss(lastToast.current);
+      toast.error("Your vote didn’t save. Please try again.");
+    }
+  }
+
+  /** The ballot sheet's vote: it waits, since it opens its results in place. */
   async function vote(poll: Poll, optionId: number) {
-    // No optimistic tally: a sealed voter genuinely doesn't know the counts until
-    // the server unseals them on their vote. We don't flip to fake 0% bars — the
-    // card shows a "casting" state (see PollCard) and the real counts phase in from
-    // this response, so the reveal animation plays once, on true data.
-    const firstVote = poll.myVoteOptionId == null;
-    try {
-      const saved = await requestJson<Poll>(`/api/polls/${poll.id}/vote`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ optionId }),
-      });
-      setPollList(prev => prev.map(p => p.id === saved.id ? saved : p));
-      if (firstVote) toast.success("Your vote is in — here's how the room is leaning so far.");
-    } catch {
+    if (!await writeVote(poll.id, poll, sendVote(poll, optionId), paintPoll)) {
       setError("Could not record your vote.");
       throw new Error("vote failed");
     }
@@ -338,17 +358,14 @@ export default function TasksPage() {
               <PaperTasks
                 taskList={taskList}
                 pollList={pollList}
+                pollsLoaded={pollsLoaded}
+                brothers={brotherList}
                 today={today}
                 me={me}
                 semesterLabel={activeSemester?.label ?? null}
                 canManage={canManage}
                 canManagePolls={canManagePolls}
-                assigneeFilter={assigneeFilter}
-                setAssigneeFilter={setAssigneeFilter}
-                showDone={showDone}
-                setShowDone={setShowDone}
                 freshId={freshId}
-                isMine={isMine}
                 canVote={canVote}
                 canComplete={canCompleteTask}
                 onNewTask={openAdd}
@@ -356,7 +373,7 @@ export default function TasksPage() {
                 onOpenTask={t => setTaskViewId(t.id)}
                 onToggleTask={t => setStatus(t, t.status === "done" ? "open" : "done")}
                 onOpenPoll={openPollView}
-                onVote={vote}
+                onVote={voteHere}
                 // Polls only hold the page back when there are no tasks to show (it
                 // could be day one). A failed polls fetch stays unloaded, and it
                 // mustn't keep the tasks themselves behind a skeleton.

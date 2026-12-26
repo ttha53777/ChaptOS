@@ -171,7 +171,7 @@
 .tsh-prow .tks-stub{width:38px}
 .tsh-prow .tks-stub b{font-size:1rem}
 .tsh-prow.up .tks-stub:not(.today):not(.none){--sc:var(--sky)}
-.tsh-prow.over .tks-stub:not(.none){--sc:var(--rose)}
+.tsh-prow.over .tks-stub:not(.none){--sc:var(--peach)}
 .tsh .tks-stub.lilac{--sc:var(--lilac)}
 .tsh-who.each{background:var(--mint-soft); border-color:var(--mint-ink); color:var(--mint-ink)}
 .tsh-who.any{background:var(--sky-soft); border-color:var(--sky-ink); color:var(--sky-ink)}
@@ -182,28 +182,18 @@
 .tsh-nt{display:inline-flex; align-items:center; gap:4px; font-size:.68rem; color:var(--ink-3); font-weight:600}
 .tsh-nt .ptk-ic{width:12px; height:12px}
 
-/* the filing flight (task-fly.ts): X and Y on separate layers, the card on top */
-.tsh-fly-x{position:fixed; left:0; top:0; z-index:1000; pointer-events:none; will-change:transform}
-.tsh-fly-y{will-change:transform}
-.tsh-flyer{position:relative; overflow:hidden; border:1.5px solid var(--ink); border-radius:16px; background:var(--card); box-shadow:5px 6px 0 var(--butter); will-change:transform, width}
-.tsh-flyer ul{margin:0; padding:0; list-style:none}
-.tsh-flyer .tks-tk{position:static; border-top:0; background:var(--card); transform:none}
-.tsh-flyer .tks-swipe{display:none}
-/* the row inside keeps its final width; the stub stays pinned to the card's edge */
-.tsh-flyer .tks-when{position:absolute; right:20px; top:50%; transform:translateY(-50%); background:var(--card)}
-.tsh-flyer .tks-when-d{display:none}
+/* the filing flight's landing (task-fly.ts) */
 .tsh-puff{position:fixed; z-index:1001; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; border:1.2px solid #26211B; pointer-events:none}
-li.tks-tk.tsh-landed{position:relative; animation:tsh-land-bg 2.6s var(--ease-out)}
-@keyframes tsh-land-bg{0%,35%{background:var(--butter-soft)} 100%{background:var(--card)}}
+.tks-tk.tsh-landed::after{animation:none}
 .tks-tk.tsh-landed .tks-t{position:relative; z-index:0; width:fit-content; max-width:100%}
 .tks-tk.tsh-landed .tks-t::before{content:''; position:absolute; z-index:-1; left:-.15em; right:-.1em; bottom:.08em; height:.5em; background:var(--butter); border-radius:.4em .55em .38em .6em; transform-origin:left; transform:rotate(-.8deg) scaleX(0); animation:tsh-mark 2.6s var(--ease-out) forwards}
 @keyframes tsh-mark{12%{transform:rotate(-.8deg) scaleX(0)} 30%{transform:rotate(-.8deg) scaleX(1); opacity:.9} 80%{opacity:.9} 100%{transform:rotate(-.8deg) scaleX(1); opacity:0}}
 .tsh-tape{position:absolute; top:-6px; left:44px; z-index:2; padding:1px 10px; background:color-mix(in srgb, var(--butter) 82%, transparent); color:#26211B; font-family:var(--mono); font-size:.6rem; font-weight:700; letter-spacing:.14em; transform:rotate(-4deg); filter:var(--note-filter); clip-path:polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%); animation:tsh-tape 3s var(--ease-out) forwards; pointer-events:none}
-.tks-tk:first-child .tsh-tape{top:3px}
+.tks-tk.nt.tsh-landed .tks-t::before{display:none}   /* a note's title can run to two lines */
+.tks-tk.nt .tsh-tape{left:auto; right:12px; background:#FFFDF8}
 @keyframes tsh-tape{0%{opacity:0; transform:rotate(-14deg) scale(1.5)} 10%{opacity:1; transform:rotate(-4deg) scale(1)} 80%{opacity:1} 100%{opacity:0}}
 
 @media (max-width:600px){
-  .tsh-flyer .tks-when{right:14px}
   .tsh-h .say{display:none}
   .tsh-modes{gap:7px}
   .tsh .mode{padding:11px 4px 9px; border-radius:15px}
@@ -233,5 +223,5 @@ li.tks-tk.tsh-landed{position:relative; animation:tsh-land-bg 2.6s var(--ease-ou
 @media (prefers-reduced-motion: reduce){
   .tsh-panel, .tsh-tray .pk, .tsh-reach .stk > span, .tks-sheet textarea.inp.tsh-note{animation:none}
   .tsh-crowd *, .tsh .sw i{transition:none !important}
-  .tks-tk.tsh-landed, .tks-tk.tsh-landed .tks-t::before, .tsh-tape{animation-duration:1ms}
+  .tks-tk.tsh-landed .tks-t::before, .tsh-tape{animation-duration:1ms}
 }

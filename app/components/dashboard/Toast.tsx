@@ -37,12 +37,12 @@ interface Toast {
 type ToastOpts = { duration?: number; action?: ToastAction };
 
 interface ToastContextValue {
-  /** Show a success toast (3s default, 7s with an action). */
-  success: (message: string, opts?: ToastOpts) => void;
+  /** Show a success toast (3s default, 7s with an action). Each of these returns the toast's id, for dismiss(). */
+  success: (message: string, opts?: ToastOpts) => string;
   /** Show an error toast (6s default, 7s with an action). */
-  error:   (message: string, opts?: ToastOpts) => void;
+  error:   (message: string, opts?: ToastOpts) => string;
   /** Show a neutral info toast (3s default, 7s with an action). */
-  info:    (message: string, opts?: ToastOpts) => void;
+  info:    (message: string, opts?: ToastOpts) => string;
   /** Dismiss a toast by id (rare — usually they expire). */
   dismiss: (id: string) => void;
 }
@@ -76,6 +76,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const id = newId();
     setToasts(prev => [...prev, { id, message, variant, duration, action }]);
     timers.current[id] = setTimeout(() => dismiss(id), duration);
+    return id;
   }, [dismiss]);
 
   // Clear any pending timers on unmount (e.g. fast-refresh in dev).
@@ -116,7 +117,7 @@ function ToastContainer({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id
       role="region"
       aria-label="Notifications"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 px-4"
+      className="ui-toasts pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 px-4"
       style={{
         // Lift above iOS home indicator; below the chat widget if open.
         paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
