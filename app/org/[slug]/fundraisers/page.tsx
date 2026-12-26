@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { LoadingSpinner } from "../../../components/dashboard/primitives";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import { PaperIcon } from "../../../components/paper/PaperIcon";
 import { useChapter } from "../../../context/ChapterContext";
 import { useOrgPath } from "../../../hooks/useOrgPath";
@@ -79,7 +80,7 @@ export default function FundraisersPage() {
     onSaved={f => { setComposing(false); router.push(`${open(f)}?created=1`); }} />;
 
   if (!list) return <FundraiserShell>
-    <div className="fz-loading">{failed ? <><p role="alert">{LIST.loadFailed}</p><button className="fz-btn soft" onClick={() => setReload(n => n + 1)}>{LIST.retry}</button></> : <LoadingSpinner label="Loading fundraisers" tone="dusk" />}</div>
+    <div className="fz-loading">{failed ? <><PaperArt name="warn" tone="rose" className="lg" /><p role="alert">{LIST.loadFailed}</p><button className="fz-btn soft" onClick={() => setReload(n => n + 1)}>{LIST.retry}</button></> : <LoadingSpinner label="Loading fundraisers" tone="dusk" />}</div>
   </FundraiserShell>;
 
   const { ready, upcoming, wrapped, earlier, termMade } = lists(list, today, term);

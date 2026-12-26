@@ -75,16 +75,16 @@ export function NewFundraiserDialog({ defaultDate, editing, onClose, onSaved }: 
         </span>
       </header>
       <div className="fz-nf-rows">
-        <label className="fz-nf-row"><span className="fz-tile fz-t-sky"><PaperIcon name="cal" /></span><span className="fz-nf-l">{COMPOSE.day}</span>
+        <label className="fz-nf-row"><span className="fz-ico fz-t-sky"><PaperIcon name="cal" /></span><span className="fz-nf-l">{COMPOSE.day}</span>
           <span className="fz-nf-c"><input className="fz-nf-in" type="date" required value={date} onChange={e => { setDate(e.target.value); setFlip(n => n + 1); }} /></span></label>
-        <div className={`fz-nf-row${t0 ? " has-start" : ""}`}><span className="fz-tile fz-t-lilac"><PaperIcon name="clock" /></span><span className="fz-nf-l">{COMPOSE.time}<small>{COMPOSE.optional}</small></span>
+        <div className={`fz-nf-row${t0 ? " has-start" : ""}`}><span className="fz-ico fz-t-lilac"><PaperIcon name="clock" /></span><span className="fz-nf-l">{COMPOSE.time}<small>{COMPOSE.optional}</small></span>
           <span className="fz-nf-c">
             <input className="fz-nf-in fz-nf-tm" type="time" aria-label="Starts" value={t0} onChange={e => { setT0(e.target.value); if (!e.target.value) setT1(""); }} />
             <span className="fz-nf-end"><i>{COMPOSE.to}</i><input className="fz-nf-in fz-nf-tm" type="time" aria-label="Ends" disabled={!t0} value={t1} onChange={e => setT1(e.target.value)} /></span>
           </span></div>
-        <label className="fz-nf-row"><span className="fz-tile fz-t-mint"><PaperIcon name="pin" /></span><span className="fz-nf-l">{COMPOSE.where}<small>{COMPOSE.optional}</small></span>
+        <label className="fz-nf-row"><span className="fz-ico fz-t-mint"><PaperIcon name="pin" /></span><span className="fz-nf-l">{COMPOSE.where}<small>{COMPOSE.optional}</small></span>
           <span className="fz-nf-c"><input className="fz-nf-in" placeholder={COMPOSE.wherePh} maxLength={200} value={place} onChange={e => setPlace(e.target.value)} /></span></label>
-        <label className="fz-nf-row"><span className="fz-tile fz-t-butter"><PaperIcon name="flag" /></span><span className="fz-nf-l">{COMPOSE.goal}<small>{COMPOSE.optional}</small></span>
+        <label className="fz-nf-row"><span className="fz-ico fz-t-butter"><PaperIcon name="flag" /></span><span className="fz-nf-l">{COMPOSE.goal}<small>{COMPOSE.optional}</small></span>
           <span className="fz-nf-c fz-nf-amt"><input className="fz-nf-in" inputMode="decimal" placeholder={COMPOSE.goalPh} value={goal} onChange={e => setGoal(e.target.value)} /></span></label>
       </div>
       {error && <p className="fz-nf-err" role="alert">{error}</p>}

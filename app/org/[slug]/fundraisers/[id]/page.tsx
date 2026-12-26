@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { LoadingSpinner } from "../../../../components/dashboard/primitives";
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import { PaperIcon } from "../../../../components/paper/PaperIcon";
 import { useToast } from "../../../../components/dashboard/Toast";
 import { useChapter } from "../../../../context/ChapterContext";
@@ -79,8 +80,8 @@ export default function FundraiserDetailPage() {
   const spent = useMemo(() => spentOf(rows.map(r => r.cost)), [rows]);
 
   if (!f) return <FundraiserShell>
-    <div className="fz-loading">{failed === "missing" ? <><p>{DETAIL.missing}</p><Link className="fz-btn soft" href={orgPath("/fundraisers")}>{DETAIL.back}</Link></>
-      : failed ? <><p role="alert">{DETAIL.loadFailed}</p><button className="fz-btn soft" onClick={() => setReload(n => n + 1)}>{DETAIL.retry}</button></>
+    <div className="fz-loading">{failed === "missing" ? <><PaperArt name="search" tone="butter" className="lg" /><p>{DETAIL.missing}</p><Link className="fz-btn soft" href={orgPath("/fundraisers")}>{DETAIL.back}</Link></>
+      : failed ? <><PaperArt name="warn" tone="rose" className="lg" /><p role="alert">{DETAIL.loadFailed}</p><button className="fz-btn soft" onClick={() => setReload(n => n + 1)}>{DETAIL.retry}</button></>
       : <LoadingSpinner label="Loading fundraiser" tone="dusk" />}</div>
   </FundraiserShell>;
 
@@ -166,7 +167,7 @@ export default function FundraiserDetailPage() {
 
     <div className="fz-dgrid">
       <section className={`fz-pad${locked ? " locked" : ""}`}>
-        <div className="fz-pad-h"><span className="fz-tile fz-t-butter"><PaperIcon name="bag" /></span><div><h2>{DETAIL.padTitle}</h2>
+        <div className="fz-pad-h"><PaperArt name="bag" tone="butter" /><div><h2 className="pp-mark pp-a-butter">{DETAIL.padTitle}</h2>
           <p>{DETAIL.padSub(wrapped, canManage)}</p></div></div>
         <div className="fz-lines">
           {rows.map((r, i) => <div key={r.id} className={`fz-it${fresh === r.id ? " new" : ""}`}>

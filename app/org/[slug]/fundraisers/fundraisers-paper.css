@@ -69,7 +69,8 @@ html[data-theme="dusk"] .fz-scope{--note-filter:brightness(.93) saturate(.85); -
 .fz-t-butter{--p-bg:var(--butter-soft); --p-fg:var(--butter-ink); --p-bd:var(--butter-bd)}
 .fz-t-lilac{--p-bg:var(--lilac-soft); --p-fg:var(--lilac-ink); --p-bd:var(--lilac-bd)}
 .fz-t-rose{--p-bg:var(--rose-soft); --p-fg:var(--rose-ink); --p-bd:var(--rose-bd)}
-.fz-tile{width:32px; height:32px; flex:none; border-radius:10px; display:grid; place-items:center; background:var(--p-bg); border:1.5px solid var(--p-bd); color:var(--p-fg)}
+.fz-ico{width:28px; flex:none; display:grid; place-items:center; color:var(--p-fg)}
+.fz-ico .pp-ic{width:22px; height:22px}
 
 /* briefing */
 .fz-brief{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; align-items:end}
@@ -178,8 +179,7 @@ html[data-theme="dusk"] .fz-scope{--note-filter:brightness(.93) saturate(.85); -
 .fz-pad::before{content:''; position:absolute; left:50%; top:-10px; width:84px; height:20px; transform:translateX(-50%) rotate(-2.5deg); background:rgba(255,255,255,.62); border:1px solid rgba(38,33,27,.1); z-index:2}
 html[data-theme="dusk"] .fz-pad::before{background:rgba(255,255,255,.1)}
 .fz-pad-h{display:flex; align-items:center; gap:12px; padding:20px 20px 12px; border-bottom:2px solid var(--rose-bd)}
-.fz-pad-h .fz-tile{transform:rotate(-4deg)}
-.fz-pad-h h2{font-family:var(--display); font-weight:600; font-size:1.25rem; letter-spacing:-.025em}
+.fz-pad-h h2{position:relative; z-index:0; width:fit-content; margin-left:2px; font-family:var(--display); font-weight:600; font-size:1.25rem; letter-spacing:-.025em}
 .fz-pad-h p{font-size:.8rem; color:var(--ink-3)}
 .fz-lines{--lh:46px; background:repeating-linear-gradient(to bottom, transparent 0 calc(var(--lh) - 1px), var(--sky-bd) calc(var(--lh) - 1px) var(--lh)); position:relative}
 .fz-lines::before{content:''; position:absolute; top:0; bottom:0; left:44px; width:1.5px; background:var(--rose-bd)}
@@ -291,7 +291,7 @@ html[data-theme="dusk"] .fz-jar .glare{opacity:.12}
 @keyframes fz-bit{to{transform:translate(var(--x),var(--y)) rotate(var(--r)); opacity:0}}
 
 /* composer: a taped card in a <dialog> (top layer, so no transformed ancestor can trap it) */
-.fz-dialog{width:min(660px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); padding:0; overflow:visible; background:var(--card); color:var(--ink); border:1.5px solid var(--ink); border-radius:10px 22px 14px 20px; box-shadow:6px 6px 0 var(--butter)}
+.fz-dialog{margin:auto; width:min(660px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); padding:0; overflow:visible; background:var(--card); color:var(--ink); border:1.5px solid var(--ink); border-radius:10px 22px 14px 20px; box-shadow:6px 6px 0 var(--butter)}
 .fz-dialog::backdrop{background:rgba(38,33,27,.28)}
 html[data-theme="dusk"] .fz-dialog::backdrop{background:rgba(5,4,2,.6)}
 .fz-dialog[open]{animation:fz-pop .32s var(--ease-spring)}
@@ -316,8 +316,8 @@ html[data-theme="dusk"] .fz-dialog::before{background:rgba(255,255,255,.1)}
 .fz-nf-row{display:grid; grid-template-columns:34px 96px minmax(0,1fr); gap:14px; align-items:center; padding:9px 12px 9px 14px; cursor:text; transition:background .15s}
 .fz-nf-row + .fz-nf-row{border-top:1.5px dashed var(--line)}
 .fz-nf-row:focus-within{background:var(--card)}
-.fz-nf-row .fz-tile{transition:transform .25s var(--ease-spring)}
-.fz-nf-row:focus-within .fz-tile{transform:rotate(-8deg) scale(1.06)}
+.fz-nf-row .fz-ico{transition:transform .25s var(--ease-spring)}
+.fz-nf-row:focus-within .fz-ico{transform:rotate(-8deg) scale(1.06)}
 .fz-nf-l{font-size:.86rem; font-weight:600; color:var(--ink-2); line-height:1.2}
 .fz-nf-l small{display:block; font-size:.68rem; font-weight:500; color:var(--ink-3)}
 .fz-nf-c{display:flex; align-items:center; gap:8px; min-width:0}
@@ -360,7 +360,7 @@ html[data-theme="dusk"] .fz-dialog::before{background:rgba(255,255,255,.1)}
   .fz-nf-cal{width:54px; margin-right:24px}
   .fz-nf-rows{margin:16px 16px 0}
   .fz-nf-row{grid-template-columns:30px minmax(0,1fr); grid-template-areas:"ic lab" "ic ctl"; row-gap:2px; padding:10px 12px}
-  .fz-nf-row .fz-tile{grid-area:ic; align-self:start; margin-top:2px}
+  .fz-nf-row .fz-ico{grid-area:ic; align-self:start; margin-top:2px}
   .fz-nf-l{grid-area:lab; padding-left:10px} .fz-nf-l small{display:inline; margin-left:6px}
   .fz-nf-c{grid-area:ctl; gap:2px; flex-wrap:wrap}
   .fz-nf-tm{padding-left:6px; padding-right:4px; font-size:.9rem}
