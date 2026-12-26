@@ -26,12 +26,14 @@ import { haptics } from "~/motion/haptics";
 import { Button } from "~/paper/Button";
 import { Avatar } from "~/paper/bits";
 import { PAD_LINE } from "~/paper/stationery";
+import type { Via } from "~/shell/draft";
 import { Sheet } from "~/shell/sheets";
 import { ErrorState, SkeletonCard } from "~/shell/states";
 import { toast } from "~/shell/toast";
 import { alpha, type Tone } from "~/theme/palette";
 import { useMotion, useTheme } from "~/theme/PaperProvider";
 import { daysFrom, monthDay } from "~/today/time";
+import { hard } from "~/theme/shadow";
 import { T } from "~/ui/T";
 import { Box, Btn, Dash, Lbl } from "./bits";
 import { useLook } from "./look";
@@ -274,7 +276,10 @@ const short = (name: string) => {
 
 /* ── the excuse form ──────────────────────────────────────────────────────────── */
 
-export function ExcuseSheet({ open, event, draft, setDraft, onClose, onSubmit, forName, paper }: {
+const QUICK_REASONS = ["Class", "Work", "Sick", "Travelling"];
+
+export function ExcuseSheet({ open, event, draft, setDraft, onClose, onSubmit, forName, paper, via }: {
+  via?: Via;
   /** The Timeline mock's paper sheet (only the timeline's event sheet asks for it). */
   paper?: boolean;
   open: boolean; event: CalendarEvent; draft: string; setDraft: (s: string) => void; onClose: () => void; onSubmit: (reason: string) => void;
@@ -290,7 +295,7 @@ export function ExcuseSheet({ open, event, draft, setDraft, onClose, onSubmit, f
     onSubmit(r.data);
   };
   return (
-    <Sheet open={open} onClose={onClose} title={forName ? `Excuse ${forName.split(" ")[0]}` : "File an excuse"} kicker={`${event.title} · ${monthDay(event.date)}`} tone="butter" icon="clip" look={paper ? "paper" : undefined}
+    <Sheet open={open} onClose={onClose} title={forName ? `Excuse ${forName.split(" ")[0]}` : "File an excuse"} kicker={`${event.title} · ${monthDay(event.date)}`} tone="butter" icon="clip" art={via?.art} from={via?.from} look={paper ? "paper" : undefined}
       footer={paper ? <Btn label={forName ? "Excuse them" : "File it"} icon="check" kind="butter" block onPress={submit} />
         : <Button label={forName ? "Excuse them" : "File it"} icon={forName ? "check" : "send"} tone="butter" block onPress={submit} style={{ flex: 1 }} />}>
       <View style={[styles.pad, { backgroundColor: c.pastel.butter.soft, borderColor: c.pastel.butter.border }]}>
@@ -299,6 +304,17 @@ export function ExcuseSheet({ open, event, draft, setDraft, onClose, onSubmit, f
           placeholder={forName ? "Why they couldn't be there" : "Why you can't be there"} placeholderTextColor={c.ink3} accessibilityLabel="Reason"
           style={[styles.input, { color: c.note.ink }]} />
       </View>
+      {/* the usual reasons, one tap each; they step aside once you're writing your own */}
+      {!draft.trim() || QUICK_REASONS.includes(draft) ? (
+        <View style={styles.names}>
+          {QUICK_REASONS.map(r => (
+            <Pressable key={r} onPress={() => { haptics.select(); setDraft(draft === r ? "" : r); setErr(null); }} accessibilityRole="button" accessibilityState={{ selected: draft === r }}
+              style={[styles.quick, { borderColor: draft === r ? c.ink : c.line2, backgroundColor: c.card }, draft === r && hard(c.pastel.butter.fill, 2)]}>
+              <T v="pill" color={draft === r ? c.ink : c.ink2}>{r}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {err ? <T v="meta" color={c.pastel.rose.ink} accessibilityRole="alert">{err}</T>
         : <T v="meta" color={c.ink3}>{forName ? "You're filing it, so it's approved as it lands. They'll see it on their attendance." : "Only officers who take attendance see your reason. Everyone else just sees \"excused\"."}</T>}
     </Sheet>
@@ -316,6 +332,7 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   names: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   name: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 3, paddingLeft: 3, paddingRight: 10, borderRadius: 999, borderWidth: 1.5 },
+  quick: { justifyContent: "center", minHeight: 44, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1.5 },
   more: { paddingLeft: 10, borderStyle: "dashed" },
   pad: { minHeight: 140, borderWidth: 1.5, borderRadius: 12, paddingLeft: 40, paddingRight: 14, paddingVertical: 10 },
   padMargin: { position: "absolute", left: 28, top: 0, bottom: 0, width: 1.5 },

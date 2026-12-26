@@ -16,8 +16,8 @@
  * server's term for its date, and an edit leaves both as they were.
  */
 import type { Transaction, TransactionCategory } from "@/lib/api-types";
-import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Pressable, ScrollView, StyleSheet, View, type TextInput } from "react-native";
 import { errorMessage } from "~/api/errors";
 import { localDay } from "~/data/home";
 import { createTransaction, deleteTransaction, PAYMENT_METHODS, patchTransaction, type TxPatch } from "~/data/money";
@@ -25,11 +25,12 @@ import { Icon } from "~/icons/Icon";
 import { money } from "~/members/model";
 import { haptics } from "~/motion/haptics";
 import { Button } from "~/paper/Button";
+import { useKeptDraft, type Via } from "~/shell/draft";
 import { Sheet } from "~/shell/sheets";
 import { toast } from "~/shell/toast";
 import type { Tone } from "~/theme/palette";
 import { useTheme } from "~/theme/PaperProvider";
-import { monthDay, weekdayShort } from "~/today/time";
+import { money as cents, monthDay, weekdayShort } from "~/today/time";
 import { Field } from "~/ui/Field";
 import { Segmented } from "~/ui/Segmented";
 import { Switch } from "~/ui/Switch";
@@ -61,7 +62,7 @@ export const labelOf = (cats: TransactionCategory[], t: Pick<Transaction, "type"
 
 /* ── the form ─────────────────────────────────────────────────────────────────── */
 
-export function TxForm({ open, kind, tx, cats, onClose, onSaved }: {
+export function TxForm({ open, kind, tx, cats, onClose, onSaved, via }: {
   open: boolean;
   /** What a new line is (the Create tile / button pressed). Ignored when editing. */
   kind: TxKind;
@@ -69,6 +70,7 @@ export function TxForm({ open, kind, tx, cats, onClose, onSaved }: {
   cats: TransactionCategory[];
   onClose: () => void;
   onSaved?: (t: Transaction) => void;
+  via?: Via;
 }) {
   const { c } = useTheme();
   const today = localDay();
@@ -82,9 +84,13 @@ export function TxForm({ open, kind, tx, cats, onClose, onSaved }: {
   const picked = useRef<"posted" | "scheduled" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const draft = useKeptDraft({ open, typed: !!amount.trim() || !!what.trim(), onDraft: via?.onDraft });
+  const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const whatRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (!open) return;
+    if (draft.resume()) { setBusy(false); setErr(null); return; }
     const t = tx?.type ?? kind;
     setType(t);
     setAmount(tx ? String(tx.amount) : "");
@@ -123,7 +129,12 @@ export function TxForm({ open, kind, tx, cats, onClose, onSaved }: {
   const scheduled = type === "expense" && future && status === "scheduled";
   const k = KIND[type];
 
+  // the button says what's still missing, and takes you to it
+  const missing = !amountOk ? "Add the amount" : !what.trim() ? (type === "expense" ? "Say what it was for" : "Say where it came from") : null;
+
   const save = async () => {
+    if (busy) return;
+    if (missing) { haptics.select(); (amountOk ? whatRef : amountRef).current?.focus(); return; }
     if (!ready || !cat) return;
     setBusy(true); setErr(null);
     const st = scheduled ? "scheduled" : "posted";
@@ -144,10 +155,11 @@ export function TxForm({ open, kind, tx, cats, onClose, onSaved }: {
         saved = await createTransaction({ type, category: cat, amount: Number(clean), date, description: what.trim(), paymentMethod: method, status: st });
       }
       haptics.success();
+      draft.saved();
       onClose();
       onSaved?.(saved);
       toast.show(tx ? "Saved" : scheduled ? "Scheduled" : type === "expense" ? "Expense logged" : "Revenue logged",
-        { detail: `${type === "expense" ? "−" : "+"}${money(saved.amount)} · ${saved.description}` });
+        { detail: `${type === "expense" ? "−" : "+"}${cents(saved.amount)} · ${saved.description}` });
     } catch (x) {
       haptics.error();
       setErr(errorMessage(x));
@@ -158,12 +170,12 @@ export function TxForm({ open, kind, tx, cats, onClose, onSaved }: {
   const dayLabel = date === today ? "Today" : date === shiftDay(today, -1) ? "Yesterday" : date === shiftDay(today, 1) ? "Tomorrow" : `${weekdayShort(date)}, ${monthDay(date)}`;
 
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone={k.tone} icon={k.icon}
+    <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone={k.tone} icon={k.icon} art={via?.art} from={via?.from}
       kicker={tx ? `${money(tx.amount)} · ${tx.description}` : "Into the ledger"} title={tx ? "Edit line" : k.verb}
       footer={
-        <View style={{ gap: 8 }}>
+        <View style={{ flex: 1, gap: 8 }}>
           {err ? <T v="meta" color={c.pastel.rose.ink} accessibilityRole="alert">{err}</T> : null}
-          <Button label={busy ? "Saving…" : tx ? "Save changes" : scheduled ? "Schedule it" : k.verb} icon="check" tone={k.tone} block onPress={() => void save()} disabled={!ready} />
+          <Button label={busy ? "Saving…" : missing ?? (tx ? "Save changes" : scheduled ? "Schedule it" : `Log ${cents(Number(clean))}`)} icon={missing ? undefined : "check"} tone={k.tone} block onPress={() => void save()} disabled={busy || (!missing && !cat)} />
         </View>
       }>
       <View style={{ gap: 18 }}>
@@ -172,7 +184,7 @@ export function TxForm({ open, kind, tx, cats, onClose, onSaved }: {
             options={[{ value: "income", label: KIND.income.label }, { value: "expense", label: KIND.expense.label }]} />
         ) : null}
 
-        <Field label="Amount" value={amount} onChangeText={t => setAmount(t.replace(/[^\d.$]/g, ""))} placeholder="$0.00" keyboardType="decimal-pad" autoFocus={!tx}
+        <Field ref={amountRef} label="Amount" value={amount} onChangeText={t => setAmount(t.replace(/[^\d.$]/g, ""))} placeholder="$0.00" keyboardType="decimal-pad" autoFocus={!tx}
           error={amount && !amountOk ? "An amount like 24.50" : null} />
 
         <View style={{ gap: 6 }}>
@@ -204,7 +216,7 @@ export function TxForm({ open, kind, tx, cats, onClose, onSaved }: {
           </View>
         ) : null}
 
-        <Field label={type === "expense" ? "What it was for" : "Where it came from"} value={what} onChangeText={setWhat} placeholder={k.placeholder} maxLength={500} />
+        <Field ref={whatRef} label={type === "expense" ? "What it was for" : "Where it came from"} value={what} onChangeText={setWhat} placeholder={k.placeholder} maxLength={500} />
 
         <View style={{ gap: 6 }}>
           <T v="label" color={c.ink2}>Category</T>

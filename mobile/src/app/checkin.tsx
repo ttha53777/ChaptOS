@@ -19,11 +19,10 @@
 import type { LiveCheckIn } from "@/lib/api-types";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { ApiError, errorMessage } from "~/api/errors";
 import { refreshLive, setCheckedIn, useLiveCheckIn } from "~/data/home";
 import { CheckInTicket, type CheckInTicketHandle } from "~/moments/CheckInTicket";
-import { Avatar } from "~/paper/bits";
 import { setOnCheckInScreen } from "~/push";
 import { PushOffer } from "~/push/PushOffer";
 import { Button } from "~/paper/Button";
@@ -31,6 +30,7 @@ import { Screen } from "~/shell/Screen";
 import { EmptyState, ErrorState, SkeletonCard } from "~/shell/states";
 import { toast } from "~/shell/toast";
 import { useTheme } from "~/theme/PaperProvider";
+import { Arrivals } from "~/today/Arrivals";
 import { endedLine, ticketFace, useNow, windowView } from "~/today/live";
 import { checkInRefusal } from "~/today/refusal";
 import { T } from "~/ui/T";
@@ -126,22 +126,7 @@ function Live({ live, fetchedAt }: { live: LiveCheckIn; fetchedAt: number }) {
 
       {win === "void" ? (
         <T v="meta" color={c.ink3}>{endedLine(live)}</T>
-      ) : live.recent.length ? (
-        <View style={{ gap: 10 }}>
-          <T v="label" color={c.ink3}>Last in</T>
-          {live.recent.map(r => (
-            <View key={r.brotherId} style={styles.arrival}>
-              <Avatar name={r.name} uri={r.avatarUrl} size="sm" />
-              <T v="callout" style={{ flex: 1 }} numberOfLines={1}>{r.name}</T>
-              <T v="mono" color={c.ink3}>{new Date(r.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</T>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <T v="meta" color={c.ink3}>Nobody's in yet.</T>
-      )}
+      ) : <Arrivals recent={live.recent} />}
     </View>
   );
 }
-
-const styles = StyleSheet.create({ arrival: { flexDirection: "row", alignItems: "center", gap: 10 } });

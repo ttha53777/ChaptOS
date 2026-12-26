@@ -7,27 +7,37 @@
  *   Whose         Everyone's / Just mine, full width
  *   Pile          Overdue (peach) or Upcoming (sky): a coloured head, then rows
  *   TaskRow       tick circle · title + who chips + "· when" · tear-off date stub. A swipe
- *                 left past 96pt finishes it, as on the web phone; either way the row gets
- *                 the DONE stamp and flies off (~/moments/TaskDone), then the write goes
- *                 out (~/tasks/tick: optimistic, Undo in the toast)
+ *                 left past 96pt finishes it, as on the web phone; either way the write
+ *                 goes out on the tap (~/tasks/tick: Undo in the toast) while the row gets
+ *                 the DONE stamp (success haptic on its impact) and leaves
+ *                 (~/moments/TaskDone, variant "row"); the rows under it then close the
+ *                 gap. A refused tick flies the row back in and smears the stamp off; an
+ *                 Undo brings it back up into its old place.
  *   DoneSection   "N done this term", folding open to the latest six, Show N more
- *   Votes         section head, the vote cards (tap a choice to cast or change it)
+ *   Votes         section head, the vote cards (tap a choice to cast or change it: the X is
+ *                 penned in on the tap, then the bars grow once the server reveals the
+ *                 counts; a refusal rubs the X out again, ~/moments/Vote)
  *   TasksDayOne   two little piles, "Two piles. That's the whole page.", one button
  *
- * Rows are memoized with stable callbacks; no per-row layout animation (a long list).
+ * Rows are memoized with stable callbacks. Rows glide into a gap (a layout transition)
+ * only while a pile has 40 rows or fewer; past that a removal just closes. Reduced
+ * motion: no glide.
  */
 import type { Poll, Task } from "@/lib/api-types";
 import {
   DONE_SHOWN, avTone, briefOf, canComplete, closesTxt, first, progPct, rowWhenAt, stubOf, voteCardOf, type Me,
 } from "@/lib/tasks/list";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { FadeIn, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Icon, type IconName } from "~/icons/Icon";
 import { DeckFlight, type DeckPhase } from "~/moments/TaskDone";
+import { PEN_MS, PenX, VoteBar } from "~/moments/Vote";
 import { haptics } from "~/motion/haptics";
+import { EASE } from "~/motion/motion";
+import { onTickReverted, takeReturn } from "~/tasks/tick";
 import { Avatar } from "~/paper/bits";
 import type { Tone } from "~/theme/palette";
 import { useMotion, useTheme } from "~/theme/PaperProvider";
@@ -127,15 +137,25 @@ export interface RowEnv {
   me: Me;
   canManage: boolean;
   onOpen: (t: Task) => void;
-  onTick: (t: Task) => void;
+  /** Called on the tap; `until` settles once the row's motion has finished (or the row
+   *  went away mid-flight). */
+  onTick: (t: Task, until: Promise<void>) => void;
+}
+
+/** How rows (and the blocks under a pile) close a gap. Off for long lists and reduced motion. */
+export function useGlide(rows = 0) {
+  const m = useMotion();
+  if (m.reduced || rows > 40) return undefined;
+  return LinearTransition.duration(m.t(280)).easing(EASE.standard).reduceMotion(ReduceMotion.Never);
 }
 
 export function Pile({ kind, tasks, env, empty }: { kind: "over" | "up"; tasks: Task[]; env: RowEnv; empty: string }) {
   const { c } = useTheme();
   const tone: Tone = kind === "over" ? "peach" : "sky";
   const p = c.pastel[tone];
+  const glide = useGlide(tasks.length);
   return (
-    <View style={[styles.pile, { backgroundColor: c.card, borderColor: c.ink }, hard(p.fill, 3)]}>
+    <Animated.View layout={glide} style={[styles.pile, { backgroundColor: c.card, borderColor: c.ink }, hard(p.fill, 3)]}>
       <View style={[styles.pileH, { backgroundColor: p.soft, borderBottomColor: c.ink }]}>
         <View style={[styles.pileTile, { backgroundColor: c.note.fill[tone], borderColor: c.note.ink }]}>
           <Icon name={kind === "over" ? "alert" : "cal"} size={16} color={c.note.ink} />
@@ -151,9 +171,13 @@ export function Pile({ kind, tasks, env, empty }: { kind: "over" | "up"; tasks: 
         </View>
       </View>
       {tasks.length
-        ? tasks.map((t, i) => <TaskRow key={t.id} task={t} kind={kind} first={i === 0} last={i === tasks.length - 1} env={env} />)
+        ? tasks.map((t, i) => (
+          <Animated.View key={t.id} layout={glide}>
+            <TaskRow task={t} kind={kind} first={i === 0} last={i === tasks.length - 1} env={env} />
+          </Animated.View>
+        ))
         : <View style={[styles.emptyRow, styles.lastRow]}><T v="callout" size={14.4} color={c.ink3}>{empty}</T></View>}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -236,7 +260,12 @@ export const TaskRow = memo(function TaskRow({ task, kind, first: isFirst, last,
   const { c } = useTheme();
   const m = useMotion();
   const can = canComplete(task, env.me, env.canManage);
-  const [phase, setPhase] = useState<DeckPhase>("rest");
+  // A row mounting because its tick was taken back arrives with the backwards motion.
+  const [phase, setPhase] = useState<DeckPhase>(() => {
+    const why = takeReturn(task.id);
+    return why === "refused" ? "return" : why === "undone" ? "enter" : "rest";
+  });
+  const ready = phase === "rest" || phase === "enter";
   const tone: Tone = kind === "over" ? "peach" : "sky";
   const when = rowWhenAt(task, env.today);
 
@@ -245,15 +274,28 @@ export const TaskRow = memo(function TaskRow({ task, kind, first: isFirst, last,
   const [armed, setArmed] = useState(false);
   const backCfg = m.reduced ? m.timing(120, "out") : m.spring("settle");
   const armCfg = m.timing(160, "out");
+  const reduced = m.reduced;
+
+  // Settles the tick's `until` once the row has left; unmounting mid-flight settles it too.
+  const flown = useRef<(() => void) | null>(null);
+  const settle = () => { flown.current?.(); flown.current = null; };
+  useEffect(() => settle, []);
+  // Refused (or undone) while still flying: come straight back.
+  useEffect(() => onTickReverted(id => {
+    if (id !== task.id || !flown.current) return;
+    settle();
+    setPhase("return");
+  }), [task.id]);
 
   const tick = () => {
-    if (!can || phase !== "rest") return;
+    if (!can || !ready) return;
     setPhase("done");
+    env.onTick(task, new Promise<void>(r => { flown.current = r; }));
   };
   const onArm = (on: boolean) => { setArmed(on); if (on) haptics.select(); };
 
   const pan = usePanGesture({
-    enabled: can && phase === "rest",
+    enabled: can && ready,
     activeOffsetX: [-12, 1000],
     failOffsetY: [-10, 10],
     onUpdate: e => {
@@ -262,10 +304,11 @@ export const TaskRow = memo(function TaskRow({ task, kind, first: isFirst, last,
       const on = x.value < -SWIPE_ARM ? 1 : 0;
       if (on !== armedSV.value) { armedSV.value = on; scheduleOnRN(onArm, on === 1); }
     },
-    onDeactivate: () => {
+    onDeactivate: e => {
       "worklet";
       const go = x.value < -SWIPE_ARM;
-      x.value = withSpring(0, backCfg);
+      // the finger's speed carries into the spring home
+      x.value = withSpring(0, reduced ? backCfg : { ...backCfg, velocity: e.velocityX });
       armedSV.value = 0;
       scheduleOnRN(onArm, false);
       if (go) scheduleOnRN(tick);
@@ -278,9 +321,10 @@ export const TaskRow = memo(function TaskRow({ task, kind, first: isFirst, last,
   const ckStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 + ckOn.value * 0.08 }] }));
 
   return (
-    <DeckFlight phase={phase} stamp={task.everyone === "each" ? "My part" : "Done"} stampSize="md"
+    <DeckFlight phase={phase} variant="row" stamp={task.everyone === "each" ? "My part" : "Done"} stampSize="md"
       stampStyle={{ right: 64, top: 10 }} burstAt={{ x: 0.08, y: 0.5 }}
-      onFlown={() => env.onTick(task)} style={phase === "done" ? { zIndex: 5 } : undefined}>
+      onImpact={haptics.success} onFlown={settle} onReturned={() => setPhase("rest")}
+      style={phase === "done" ? { zIndex: 5 } : undefined}>
       <View style={[styles.rowWrap, !isFirst && { borderTopWidth: 1.5, borderTopColor: c.line }, last && styles.lastRow]}>
         {can ? (
           <Animated.View style={[styles.swipe, { backgroundColor: armed ? c.pastel.mint.ink : c.note.fill.mint }, strip]} pointerEvents="none">
@@ -391,6 +435,9 @@ export const VoteCard = memo(function VoteCard({ poll, today, canVote, onVote, o
 }) {
   const { c } = useTheme();
   const v = voteCardOf(poll, canVote);
+  // When I last tapped a choice: the bars wait for whatever is left of the pen stroke.
+  const votedAt = useRef(0);
+  const wait = Math.max(0, PEN_MS - (Date.now() - votedAt.current));
   return (
     <View style={[styles.vote, v.closed ? { borderColor: c.line2, backgroundColor: c.card } : [{ borderColor: c.ink, backgroundColor: c.card }, hard(c.pastel.lilac.fill, 3)]]}>
       <Pressable onPress={() => onOpen(poll)} accessibilityRole="button" style={({ pressed }) => [styles.voteH, pressed && pressedDim]}>
@@ -399,8 +446,13 @@ export const VoteCard = memo(function VoteCard({ poll, today, canVote, onVote, o
       </Pressable>
       <View style={{ gap: 8, marginTop: 12 }}>
         {poll.options.map(o => (
-          <VoteOption key={o.id} label={o.label} pct={v.pct(o.voteCount)} reveal={v.reveal} mine={o.id === v.mine} win={v.closed && o.id === v.lead}
-            disabled={!v.live} onPress={() => { if (v.live && o.id !== v.mine) onVote(poll, o.id); }} />
+          <VoteOption key={o.id} label={o.label} pct={v.pct(o.voteCount)} reveal={v.reveal} mine={o.id === v.mine} win={v.closed && o.id === v.lead} wait={wait}
+            disabled={!v.live} onPress={() => {
+              if (!v.live || o.id === v.mine) return;
+              haptics.tap();
+              votedAt.current = Date.now();
+              onVote(poll, o.id);
+            }} />
         ))}
       </View>
       <T v="meta" size={12.8} color={c.ink3} style={{ marginTop: 10 }}>{v.foot}</T>
@@ -408,27 +460,25 @@ export const VoteCard = memo(function VoteCard({ poll, today, canVote, onVote, o
   );
 });
 
-function VoteOption({ label, pct, reveal, mine, win, disabled, onPress }: {
-  label: string; pct: number; reveal: boolean; mine: boolean; win: boolean; disabled: boolean; onPress: () => void;
+function VoteOption({ label, pct, reveal, mine, win, wait, disabled, onPress }: {
+  label: string; pct: number; reveal: boolean; mine: boolean; win: boolean;
+  /** Ms before a bar grows, so it follows the pen. */
+  wait: number; disabled: boolean; onPress: () => void;
 }) {
   const { c } = useTheme();
   const m = useMotion();
-  const w = useSharedValue(reveal ? pct : 0);
-  const ck = useSharedValue(mine ? 1 : 0);
-  useEffect(() => { w.value = m.reduced ? (reveal ? pct : 0) : withTiming(reveal ? pct : 0, m.timing(700, "spring")); }, [reveal, pct]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { ck.value = m.reduced ? (mine ? 1 : 0) : withTiming(mine ? 1 : 0, m.timing(260, "spring")); }, [mine]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fill = useAnimatedStyle(() => ({ width: `${w.value}%` }));
-  const mark = useAnimatedStyle(() => ({ opacity: ck.value, transform: [{ scale: 0.6 + ck.value * 0.4 }] }));
   return (
-    <Pressable onPress={() => { haptics.tap(); onPress(); }} disabled={disabled} accessibilityRole="radio" accessibilityState={{ checked: mine, disabled }}
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="radio" accessibilityState={{ checked: mine, disabled }}
       accessibilityLabel={reveal ? `${label}, ${pct}%` : label}
-      style={[styles.opt, { borderColor: mine || win ? c.ink : c.line2, backgroundColor: c.paper }]}>
-      <Animated.View style={[styles.optFill, { backgroundColor: c.pastel.lilac.soft }, fill]} />
-      <View style={[styles.bx, { borderColor: c.ink, backgroundColor: mine ? c.note.fill.lilac : "transparent" }]}>
-        <Animated.View style={mark}><Icon name="check" size={11} color={c.note.ink} /></Animated.View>
-      </View>
+      style={({ pressed }) => [styles.opt, { borderColor: mine || win ? c.ink : c.line2, backgroundColor: c.paper }, pressed && !mine && pressedDim]}>
+      <VoteBar share={pct / 100} show={reveal} delay={wait} color={c.pastel.lilac.soft} style={styles.optFill} />
+      <View style={[styles.bx, { borderColor: c.ink, backgroundColor: c.card }]}><PenX drawn={mine} instant size={20} /></View>
       <T v="callout" size={14.4} style={[{ flex: 1 }, win && { fontWeight: "700" }]} numberOfLines={2}>{label}</T>
-      {reveal ? <T v="mono" size={11.8} color={c.ink3}>{`${pct}%`}</T> : null}
+      {reveal ? (
+        <Animated.View entering={FadeIn.duration(m.t(220)).delay(m.t(wait)).reduceMotion(ReduceMotion.Never)}>
+          <T v="mono" size={11.8} color={c.ink3}>{`${pct}%`}</T>
+        </Animated.View>
+      ) : null}
     </Pressable>
   );
 }
@@ -523,9 +573,9 @@ const styles = StyleSheet.create({
   vote: { paddingVertical: 14, paddingHorizontal: 16, borderRadius: 20, borderWidth: 1.5 },
   voteEmpty: { borderStyle: "dashed", gap: 10 },
   voteH: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 10, rowGap: 4 },
-  opt: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 9, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1.5, overflow: "hidden" },
-  optFill: { position: "absolute", left: 0, top: 0, bottom: 0 },
-  bx: { width: 16, height: 16, borderRadius: 4, borderWidth: 1.6, alignItems: "center", justifyContent: "center" },
+  opt: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingVertical: 9, paddingHorizontal: 13, borderRadius: 12, borderWidth: 1.5, overflow: "hidden" },
+  optFill: { top: 0, bottom: 0, borderRadius: 0 },
+  bx: { width: 22, height: 22, borderRadius: 5, borderWidth: 1.6, alignItems: "center", justifyContent: "center" },
   d1: { paddingTop: 26, paddingHorizontal: 18, paddingBottom: 24, borderWidth: 1.5, borderStyle: "dashed", borderRadius: 28 },
   mini: { width: 230, borderWidth: 1.5, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 },
   miniRow: { flexDirection: "row", alignItems: "center", gap: 9, marginTop: 8 },

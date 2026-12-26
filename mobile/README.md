@@ -18,14 +18,20 @@ this-week card, door-stub rows, today's check-in ticket, paper sheets, calendar 
 `PATCH /api/brothers/[id]`). The tab bar is the website's phone bar
 (`app/components/MobileTabBar.tsx`): Home · Timeline · [Create] · Members (the org's word,
 only with the "members" workflow) · More (badge: my overdue tasks). Create
-(`src/shell/CreateSheet.tsx`) has the web's tiles in the web's order and gates, each one
-added once its form exists on the phone, and now every one does: the Open check-in hero
-(MANAGE_ATTENDANCE), then New event ("events" workflow + MANAGE_EVENTS), Add task
-(MANAGE_TASKS), Pinned note (MANAGE_ANNOUNCEMENTS + the operations "announcement" section
-on), Log expense and Log revenue ("finance" + MANAGE_TREASURY), Reimbursement, Log excuse
-("Which meeting?", then the excuse pad; officers with MANAGE_ATTENDANCE also pick who it's
-for, and theirs is approved as filed) and IG post. Where the web shows a tile to people the
-route would refuse, the phone shows it only to people who can save. Meetings (stage 2, More → Chapter): the digest line, on deck,
+(`src/shell/CreateSheet.tsx`) offers the web's choices under the web's gates, laid out for a
+thumb: the + deals them out above the bar as paper slips (`src/shell/CreateMenu.tsx`; tap, or
+hold + and slide to one in a single move). For you: Reimbursement ("finance"), Log excuse
+("Which meeting?", then the excuse pad; officers with MANAGE_ATTENDANCE also pick who it's for,
+and theirs is approved as filed). Money ("finance" + MANAGE_TREASURY): Log expense, Log
+revenue. For the chapter: New event ("events" + MANAGE_EVENTS), Add task (MANAGE_TASKS; it
+starts on me), Pinned note (MANAGE_ANNOUNCEMENTS + the operations "announcement" section on),
+IG post ("communications" + MANAGE_INSTAGRAM). The inked slip nearest the bar is Open check-in
+for officers (it names today's meeting); for everyone else, an excuse for a required meeting
+they weren't at in the last week. Where the web shows a choice to people the route would
+refuse, the phone shows it only to people who can save. The slip's drawing
+(`src/paper/PaperArt.tsx`) travels into the form's heading and back (`from` on `Sheet`). Backing
+out keeps what was typed for the day (`src/shell/draft.ts`), a form's button names what's still
+missing, and what was added flies to its tab (`src/shell/Landing.tsx`). Meetings (stage 2, More → Chapter): the digest line, on deck,
 the book (filters All / No minutes / Under 70%), and a pushed meeting page with check-in
 window controls, Take attendance (changed rows only), excuse review, Summarize, Edit and
 Delete (preview + OFF THE TIMELINE stamp). Minutes read on the phone, written on the web

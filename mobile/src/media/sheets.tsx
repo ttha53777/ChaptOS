@@ -17,8 +17,8 @@
  * the sheet open with the server's words inline and in a toast, as the web does.
  */
 import type { CalendarEvent, InstagramPost } from "@/lib/api-types";
-import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { Pressable, StyleSheet, View, type TextInput } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { errorMessage } from "~/api/errors";
 import { createPost, deletePost, patchPost, type PostPatch } from "~/data/media";
@@ -29,6 +29,7 @@ import { PostedPrint, type PostedPhase } from "~/moments/Posted";
 import { haptics } from "~/motion/haptics";
 import { pressedDim } from "~/motion/press";
 import { Button } from "~/paper/Button";
+import { useKeptDraft, type Via } from "~/shell/draft";
 import { Sheet } from "~/shell/sheets";
 import { toast } from "~/shell/toast";
 import { useMotion, useTheme } from "~/theme/PaperProvider";
@@ -191,7 +192,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 
 export interface PostSeed { title: string; type: string }
 
-export function PostForm({ open, post, seed, events, eventsError, eventsLoading, onRetryEvents, onClose, onSaved }: {
+export function PostForm({ open, post, seed, events, eventsError, eventsLoading, onRetryEvents, onClose, onSaved, via }: {
+  via?: Via;
   open: boolean;
   post: InstagramPost | null;
   /** Add with a title + format already in (the day-one ideas). */
@@ -215,8 +217,12 @@ export function PostForm({ open, post, seed, events, eventsError, eventsLoading,
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const draft = useKeptDraft({ open, typed: !!title.trim(), onDraft: via?.onDraft });
+  const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
+
   useEffect(() => {
     if (!open) return;
+    if (draft.resume()) { setChoosing(false); setBusy(false); setErr(null); return; }
     const d = newDraft(today, seed ?? undefined);
     setTitle(post?.title ?? d.title);
     setType(post?.type ?? d.type);
@@ -232,14 +238,16 @@ export function PostForm({ open, post, seed, events, eventsError, eventsLoading,
   const canSave = !!title.trim() && !busy;
 
   const go = async () => {
-    if (!canSave) return;
+    if (busy) return;
+    if (!canSave) { haptics.select(); titleRef.current?.focus(); return; }
     setBusy(true); setErr(null);
     try {
-      const draft = { title: title.trim(), type, dueDate: due, calendarEventId: eventId };
+      const body = { title: title.trim(), type, dueDate: due, calendarEventId: eventId };
       const saved = post
-        ? await patchPost(post.id, { ...draft, postedDate })
-        : await createPost(draft);
+        ? await patchPost(post.id, { ...body, postedDate })
+        : await createPost(body);
       haptics.success();
+      draft.saved();
       onClose();
       onSaved?.(saved);
       toast.show(post ? SAY.saved : SAY.added(instagramLane(saved, today)));
@@ -252,19 +260,19 @@ export function PostForm({ open, post, seed, events, eventsError, eventsLoading,
   };
 
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone="rose" icon={editing ? "pencil" : "camera"} kicker="Instagram" title={editing ? "Edit post" : "Add post"}
+    <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone="rose" icon={editing ? "pencil" : "camera"} art={via?.art} from={via?.from} kicker="Instagram" title={editing ? "Edit post" : "Add post"}
       footer={
-        <View style={{ gap: 10 }}>
+        <View style={{ flex: 1, gap: 10 }}>
           <Err text={err} />
           {!editing ? <T v="meta" color={c.ink3}>Lands in its lane by date — and on the month view.</T> : null}
           <View style={styles.foot}>
             <View style={{ flex: 1 }}><TrBtn kind="card" tone="lilac" block label="Cancel" onPress={onClose} disabled={busy} /></View>
-            <View style={{ flex: 1 }}><TrBtn block label={busy ? "Saving…" : editing ? "Save changes" : "Add post"} onPress={() => void go()} disabled={!canSave} /></View>
+            <View style={{ flex: 1 }}><TrBtn block label={busy ? "Saving…" : !title.trim() ? "Name the post" : editing ? "Save changes" : "Add post"} onPress={() => void go()} disabled={busy} /></View>
           </View>
         </View>
       }>
       <View style={{ gap: 20 }}>
-        <Field label="Post title" value={title} onChangeText={setTitle} placeholder="Meet the brothers reel" maxLength={200} autoFocus={!editing && !seed} />
+        <Field ref={titleRef} label="Post title" value={title} onChangeText={setTitle} placeholder="Meet the brothers reel" maxLength={200} autoFocus={!editing && !seed} />
 
         <View style={{ gap: 8 }}>
           <T v="label" color={c.ink2}>Format</T>

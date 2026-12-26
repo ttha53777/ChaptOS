@@ -51,5 +51,9 @@ export const SPRING = {
   settle: { duration: 380, dampingRatio: 0.82 },
   pop: { duration: 340, dampingRatio: 0.6 },
   sheet: { duration: 420, dampingRatio: 1 },
+  /** A sheet let go downwards: carries on at the finger's speed and is gone. */
+  away: { duration: 300, dampingRatio: 1 },
+  /** Create's slips dealt from the + (many at once, so barely past their mark). */
+  deal: { duration: 340, dampingRatio: 0.76 },
 } as const;
 export type SpringName = keyof typeof SPRING;

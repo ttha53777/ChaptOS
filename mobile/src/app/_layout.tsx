@@ -20,6 +20,8 @@ import { useEntry } from "~/entry/useEntry";
 import { isBelow } from "~/lib/version";
 import { PushRouting } from "~/push/routing";
 import { useChrome } from "~/shell/chrome";
+import { CreateLayer } from "~/shell/CreateMenu";
+import { LandingHost } from "~/shell/Landing";
 import { SheetHost } from "~/shell/sheets";
 import { ToastHost } from "~/shell/toast";
 import { setActiveOrg } from "~/state/org";
@@ -116,10 +118,12 @@ function Shell() {
                 </Stack.Protected>
                 <Stack.Screen name="auth-callback" />
               </Stack>
+              <CreateLayer />
             </SheetHost>
             {letter && entry.kind === "ready" ? <JoinApproved letter={letter} onDone={() => setLetter(null)} /> : null}
             {entry.kind === "ready" ? <PushRouting memberships={entry.me.memberships} /> : null}
             <ToastHost />
+            <LandingHost />
           </View>
         </EntryContext.Provider>
       )}

@@ -20,14 +20,16 @@ import { canComplete, canVote, pollShelf, startOfToday, taskPiles, type Me } fro
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { usePolls, useRoster, useTasks } from "~/data/tasks";
 import { useEntryOf } from "~/entry/EntryContext";
+import { useMotion } from "~/theme/PaperProvider";
 import { navLabel } from "~/more/model";
 import { Screen } from "~/shell/Screen";
 import { useSlot, SlotView } from "~/shell/slot";
 import { ErrorState, SkeletonCard, StaleNote } from "~/shell/states";
 import { BallotSheet, FIRST_VOTE } from "~/tasks/BallotSheet";
-import { ClearLine, DoneSection, NoVotes, Pile, TasksDayOne, TasksHead, VoteCard, VotesHead, Whose, type RowEnv } from "~/tasks/List";
+import { ClearLine, DoneSection, NoVotes, Pile, TasksDayOne, TasksHead, useGlide, VoteCard, VotesHead, Whose, type RowEnv } from "~/tasks/List";
 import { DeletePoll, PollForm } from "~/tasks/PollForm";
 import { TaskSpotlight } from "~/tasks/Spotlight";
 import { DeleteTask, TaskForm } from "~/tasks/TaskForm";
@@ -72,7 +74,9 @@ export default function Tasks() {
   const canManagePolls = !!meRow && (meRow.permissions & MANAGE_POLLS) !== 0;
 
   const onOpen = useCallback((t: Task) => spot.set(t.id), [spot]);
-  const onTick = useCallback((t: Task) => tickTask(t, true), []);
+  // The write goes out now; the cached list (which removes the row) waits for its flight,
+  // and the row's stamp gives the success haptic.
+  const onTick = useCallback((t: Task, until: Promise<void>) => tickTask(t, true, { until, quiet: true }), []);
   const env: RowEnv = useMemo(() => ({ today, me, canManage, onOpen, onTick }), [today, me, canManage, onOpen, onTick]);
   const onVote = useCallback((p: Poll, optionId: number) => castVote(p, optionId, { confirm: FIRST_VOTE }), []);
   const onOpenPoll = useCallback((p: Poll) => ballot.set(p.id), [ballot]);
@@ -81,6 +85,10 @@ export default function Tasks() {
   const pollList = polls.data;
   const piles = useMemo(() => (list ? taskPiles(list, today, mineOnly, me) : null), [list, today, mineOnly, me]);
   const shelf = useMemo(() => pollShelf(pollList ?? [], mineOnly, canManagePolls, me), [pollList, mineOnly, canManagePolls, me]);
+  // the blocks under the piles glide up as a ticked row's gap closes
+  const glide = useGlide((piles?.over.length ?? 0) + (piles?.up.length ?? 0));
+  const m = useMotion();
+  const clearIn = FadeIn.duration(m.t(220)).reduceMotion(ReduceMotion.Never);
 
   if (!entry || !meRow) return null;
   const term = meRow.org?.activeTerm?.label ?? null;
@@ -106,18 +114,18 @@ export default function Tasks() {
           canManage={canManage} canManagePolls={canManagePolls} onNewTask={newTask} onNewPoll={newPoll} />
         <View style={{ marginTop: 18 }}><Whose mineOnly={mineOnly} onChange={setMineOnly} /></View>
         <View style={{ marginTop: 20, gap: 14 }}>
-          {piles.over.length ? <Pile kind="over" tasks={piles.over} env={env} empty="" /> : <ClearLine />}
+          {piles.over.length ? <Pile kind="over" tasks={piles.over} env={env} empty="" /> : <Animated.View entering={clearIn}><ClearLine /></Animated.View>}
           <Pile kind="up" tasks={piles.up} env={env} empty={`Nothing coming up${mineOnly ? " for you" : ""}.`} />
-          <DoneSection done={piles.done} env={env} onReopen={t => tickTask(t, false)} />
+          <Animated.View layout={glide}><DoneSection done={piles.done} env={env} onReopen={t => tickTask(t, false)} /></Animated.View>
         </View>
-        <View style={{ marginTop: 30, gap: 14 }}>
+        <Animated.View layout={glide} style={{ marginTop: 30, gap: 14 }}>
           <VotesHead canManagePolls={canManagePolls} openCount={openPolls} onNewPoll={newPoll} />
           {polls.isError && !pollList
             ? <ErrorState compact title="Couldn't load the polls." error={polls.error} onRetry={() => void polls.refetch()} />
             : shelf.length === 0
               ? <NoVotes canManagePolls={canManagePolls} onNewPoll={newPoll} />
               : shelf.map(p => <VoteCard key={p.id} poll={p} today={today} canVote={canVote(p, me)} onVote={onVote} onOpen={onOpenPoll} />)}
-        </View>
+        </Animated.View>
       </View>
     );
   }

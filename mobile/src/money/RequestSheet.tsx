@@ -4,8 +4,8 @@
  * adds a receipt to a pending request. Shared by More → Reimbursements and Create.
  */
 import type { Reimbursement, TransactionCategory } from "@/lib/api-types";
-import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Image, Pressable, ScrollView, StyleSheet, View, type TextInput } from "react-native";
 import { errorMessage, isApiError } from "~/api/errors";
 import { localDay } from "~/data/home";
 import { attachReceipt, createReimbursement, putReimbursement } from "~/data/money";
@@ -16,9 +16,11 @@ import { pickReceipt, type PickedReceipt, type ReceiptSource } from "~/money/rec
 import { haptics } from "~/motion/haptics";
 import { Button } from "~/paper/Button";
 import { Tape } from "~/paper/bits";
+import { useKeptDraft, type Via } from "~/shell/draft";
 import { Sheet } from "~/shell/sheets";
 import { toast } from "~/shell/toast";
 import { useTheme } from "~/theme/PaperProvider";
+import { money as cents } from "~/today/time";
 import { Field } from "~/ui/Field";
 import { T } from "~/ui/T";
 import { pressedDim } from "~/motion/press";
@@ -106,7 +108,7 @@ type Phase = "form" | "sending" | "sent";
 
 /** `onSent` runs once the envelope has landed (after `onClose`), for a caller that opened
  *  this sheet over its own (Create) and folds that away too. */
-export function RequestSheet({ open, onClose, onSent, meId, categories }: { open: boolean; onClose: () => void; onSent?: () => void; meId: number; categories: TransactionCategory[] }) {
+export function RequestSheet({ open, onClose, onSent, meId, categories, via }: { via?: Via; open: boolean; onClose: () => void; onSent?: () => void; meId: number; categories: TransactionCategory[] }) {
   const { c } = useTheme();
   const today = localDay();
   const [amount, setAmount] = useState("");
@@ -118,8 +120,13 @@ export function RequestSheet({ open, onClose, onSent, meId, categories }: { open
   const [err, setErr] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<{ receiptFailed: string | null } | null>(null);
 
+  const draft = useKeptDraft({ open, typed: !!amount.trim() || !!what.trim() || !!file, onDraft: via?.onDraft });
+  const amountRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const whatRef = useRef<ComponentRef<typeof TextInput>>(null);
+
   useEffect(() => {
     if (!open) return;
+    if (draft.resume()) { setPhase("form"); setErr(null); setOutcome(null); return; }
     setAmount(""); setDate(localDay()); setWhat(""); setFile(null); setPhase("form"); setErr(null); setOutcome(null);
     setCat(null);
   }, [open]);
@@ -128,6 +135,8 @@ export function RequestSheet({ open, onClose, onSent, meId, categories }: { open
   const clean = amount.trim().replace(/^\$/, "");
   const amountOk = AMOUNT_RE.test(clean) && Number(clean) > 0;
   const ready = amountOk && what.trim().length > 0 && phase === "form";
+  // the button says what's still missing, and takes you to it
+  const missing = !amountOk ? "Add the amount" : !what.trim() ? "Say what it was for" : null;
   const shown = amountOk ? money(Number(clean)) : "";
 
   const choose = async (s: ReceiptSource) => {
@@ -136,6 +145,7 @@ export function RequestSheet({ open, onClose, onSent, meId, categories }: { open
   };
 
   const send = async () => {
+    if (missing) { haptics.select(); (amountOk ? whatRef : amountRef).current?.focus(); return; }
     if (!ready) return;
     setErr(null);
     setPhase("sending");
@@ -153,6 +163,7 @@ export function RequestSheet({ open, onClose, onSent, meId, categories }: { open
       try { created = await attachReceipt(created.id, file); } catch (e) { receiptFailed = receiptWhy(e); }
     }
     putReimbursement(created);
+    draft.saved();
     setOutcome({ receiptFailed });
     setPhase("sent");
   };
@@ -170,8 +181,8 @@ export function RequestSheet({ open, onClose, onSent, meId, categories }: { open
   const busy = phase !== "form";
 
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} title="Request reimbursement" kicker="Paid out of pocket" tone="sky" icon="receipt" size="tall"
-      footer={busy ? null : <Button label="Send it" icon="send" tone="sky" block onPress={() => void send()} disabled={!ready} style={{ flex: 1 }} />}>
+    <Sheet open={open} onClose={onClose} locked={busy} title="Request reimbursement" kicker="Paid out of pocket" tone="sky" icon="receipt" art={via?.art} from={via?.from} size="tall"
+      footer={busy ? null : <Button label={missing ?? `Ask for ${cents(Number(clean))}`} icon={missing ? undefined : "send"} tone="sky" block onPress={() => void send()} style={{ flex: 1 }} />}>
       {busy ? (
         <View style={{ gap: 18, paddingTop: 12 }}>
           <Envelope state={phase === "sent" ? "sent" : "ready"} print={<PrintFace file={file} amount={shown} />} onDone={landed} />
@@ -182,7 +193,7 @@ export function RequestSheet({ open, onClose, onSent, meId, categories }: { open
         </View>
       ) : (
         <View style={{ gap: 18 }}>
-          <Field label="Amount" value={amount} onChangeText={t => setAmount(t.replace(/[^\d.$]/g, ""))} placeholder="$0.00" keyboardType="decimal-pad"
+          <Field ref={amountRef} label="Amount" value={amount} onChangeText={t => setAmount(t.replace(/[^\d.$]/g, ""))} placeholder="$0.00" keyboardType="decimal-pad"
             error={amount && !amountOk ? "An amount like 24.50" : null} />
           <View style={{ gap: 6 }}>
             <T v="label" color={c.ink2}>Day you paid</T>
@@ -199,7 +210,7 @@ export function RequestSheet({ open, onClose, onSent, meId, categories }: { open
               </Pressable>
             </View>
           </View>
-          <Field label="What it was for" value={what} onChangeText={setWhat} placeholder="Decorations for spring formal" maxLength={500} />
+          <Field ref={whatRef} label="What it was for" value={what} onChangeText={setWhat} placeholder="Decorations for spring formal" maxLength={500} />
           {categories.length ? (
             <View style={{ gap: 6 }}>
               <T v="label" color={c.ink2}>Budget line</T>

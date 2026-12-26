@@ -3,13 +3,18 @@
  * 1.5 line border, 22 radius, the soft --pp-sh-1 shadow; a header row of a 32pt
  * pastel tile and a display title, with an optional right slot (a count, a link).
  *
- * Motion (native addition): cards rise 12pt and fade in, staggered by `i`, the first
- * time Home shows data. Reduced: a plain fade.
+ * Motion (native addition): cards rise 12pt and fade in the first time Home shows data,
+ * 30ms apart for the first four; everything below comes in with the fourth, so nothing on
+ * screen waits longer than 90ms to start. Reduced: a plain fade.
+ *
+ * When a card grows or shrinks (a plate row leaves, a drawer opens) its edge and every card
+ * under it glide with the rows inside (useCardGlide, 320ms; off with reduced motion).
  */
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
 import { Icon, type IconName } from "~/icons/Icon";
+import { EASE } from "~/motion/motion";
 import { Tile } from "~/paper/bits";
 import type { Tone } from "~/theme/palette";
 import { useMotion, useTheme } from "~/theme/PaperProvider";
@@ -19,10 +24,16 @@ export function useRise(i: number) {
   const m = useMotion();
   const v = useSharedValue(0);
   useEffect(() => {
-    v.value = m.reduced ? withTiming(1, m.timing(200, "out")) : withDelay(m.t(60 + i * 55), withSpring(1, m.spring("settle")));
+    v.value = m.reduced ? withTiming(1, m.timing(200, "out")) : withDelay(m.t(Math.min(i, 3) * 30), withSpring(1, m.spring("settle")));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const reduced = m.reduced;
   return useAnimatedStyle(() => ({ opacity: Math.min(1, v.value * 1.3), transform: [{ translateY: reduced ? 0 : 12 * (1 - v.value) }] }));
+}
+
+/** The one timing for anything on Home that makes room or closes up. */
+export function useCardGlide() {
+  const m = useMotion();
+  return useMemo(() => (m.reduced ? undefined : LinearTransition.duration(m.t(320)).easing(EASE.standard).reduceMotion(ReduceMotion.Never)), [m]);
 }
 
 export function DashCard({ icon, tone, title, right, onHead, children, i = 0, style, bodyStyle }: {
@@ -37,6 +48,7 @@ export function DashCard({ icon, tone, title, right, onHead, children, i = 0, st
 }) {
   const { c } = useTheme();
   const rise = useRise(i);
+  const glide = useCardGlide();
   const head = (
     <View style={styles.head}>
       <Tile icon={icon} tone={tone} size={32} />
@@ -48,9 +60,15 @@ export function DashCard({ icon, tone, title, right, onHead, children, i = 0, st
     </View>
   );
   return (
-    <Animated.View style={[styles.card, { backgroundColor: c.card, borderColor: c.line, boxShadow: c.sh1 }, rise, style]}>
-      {onHead ? <Pressable onPress={onHead} accessibilityRole="button" accessibilityLabel={`${title}, open`}>{head}</Pressable> : head}
-      <View style={[styles.body, bodyStyle]}>{children}</View>
+    // outside in: moves with the page, rises once, resizes with its rows. Kept on separate
+    // views so the entrance transform and the layout moves never share one.
+    <Animated.View layout={glide} style={style}>
+      <Animated.View style={rise}>
+        <Animated.View layout={glide} style={[styles.card, { backgroundColor: c.card, borderColor: c.line, boxShadow: c.sh1 }]}>
+          {onHead ? <Pressable onPress={onHead} accessibilityRole="button" accessibilityLabel={`${title}, open`}>{head}</Pressable> : head}
+          <View style={[styles.body, bodyStyle]}>{children}</View>
+        </Animated.View>
+      </Animated.View>
     </Animated.View>
   );
 }

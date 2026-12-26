@@ -2,11 +2,11 @@
  * A sheet inside the Ask Chapt modal. The app's SheetHost lives under the native modal,
  * so the peek and citation sheets are drawn here instead, in the same paper: a scrim, a
  * card rising from the bottom with a grabber, the title row and a close ×. Drag the
- * grabber/header down (or flick) to close; tap the scrim; Android back closes it first.
+ * grabber/header down (or flick) to close, and it carries on at the finger's speed; tap the scrim; Android back closes it first.
  *
  * Reduced motion: scrim and card fade, no travel.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BackHandler, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
@@ -24,14 +24,17 @@ export function LocalSheet({ open, onClose, title, kicker, children }: { open: b
   const [shown, setShown] = useState(open);
   const p = useSharedValue(0);
   const drag = useSharedValue(0);
+  const thrown = useRef(false); // let go downwards: the drag's own spring carries it off
 
   useEffect(() => {
     if (open) {
       setShown(true);
+      thrown.current = false;
       drag.value = 0;
       p.value = withTiming(1, m.timing(m.reduced ? 180 : 300, m.reduced ? "out" : "sheet"));
     } else if (shown) {
-      p.value = withTiming(0, m.timing(m.reduced ? 160 : 220, m.reduced ? "out" : "in"), fin => { if (fin) scheduleOnRN(setShown, false); });
+      // "in" starts from still, which would read as a stall after a flick
+      p.value = withTiming(0, m.timing(m.reduced ? 160 : 220, m.reduced || thrown.current ? "out" : "in"), fin => { if (fin) scheduleOnRN(setShown, false); });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -44,12 +47,18 @@ export function LocalSheet({ open, onClose, title, kicker, children }: { open: b
 
   // Built on the JS side: m.spring() must not run inside the gesture worklet.
   const settle = m.spring("settle");
+  const away = m.spring("away");
+  const throwAway = () => { thrown.current = true; onClose(); };
+  const still = m.reduced;
   const pan = usePanGesture({
     activeOffsetY: [-6, 6],
     onUpdate: e => { "worklet"; drag.value = Math.max(0, e.translationY); },
     onDeactivate: e => {
       "worklet";
-      if (drag.value > 120 || e.velocityY > 700) scheduleOnRN(onClose);
+      if (drag.value > 120 || e.velocityY > 700) {
+        if (!still) drag.value = withSpring(height, { ...away, velocity: Math.max(0, e.velocityY) });
+        scheduleOnRN(throwAway);
+      }
       // Hand the finger's speed to the spring, so a short flick settles instead of stopping dead.
       else drag.value = withSpring(0, { ...settle, velocity: e.velocityY });
     },

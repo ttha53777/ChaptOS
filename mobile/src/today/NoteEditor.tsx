@@ -10,12 +10,13 @@
  * workflow isn't switched off (OrganizationConfig.disabledFeatures), and MANAGE_ANNOUNCEMENTS.
  */
 import type { Announcement, MeResponse } from "@/lib/api-types";
-import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { View, type TextInput } from "react-native";
 import { errorMessage } from "~/api/errors";
 import { saveAnnouncement } from "~/data/home";
 import { haptics } from "~/motion/haptics";
 import { Button } from "~/paper/Button";
+import { useKeptDraft, type Via } from "~/shell/draft";
 import { Sheet } from "~/shell/sheets";
 import { toast } from "~/shell/toast";
 import { useTheme } from "~/theme/PaperProvider";
@@ -30,7 +31,7 @@ export const canPin = (me: MeResponse) => noteOn(me) && (me.isAdmin || (me.permi
 
 const URL_RE = /^https?:\/\/\S+\.\S+/i;
 
-export function NoteEditor({ open, current, onClose, onSaved }: { open: boolean; current: Announcement | null | undefined; onClose: () => void; onSaved?: () => void }) {
+export function NoteEditor({ open, current, onClose, onSaved, via }: { open: boolean; current: Announcement | null | undefined; onClose: () => void; onSaved?: (title: string) => void; via?: Via }) {
   const { c } = useTheme();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -39,8 +40,14 @@ export function NoteEditor({ open, current, onClose, onSaved }: { open: boolean;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // the note that's up now is already in here, so a draft is only what's been changed
+  const typed = title !== (current?.title ?? "") || body !== (current?.body ?? "") || label !== (current?.ctaLabel ?? "") || url !== (current?.ctaUrl ?? "");
+  const draft = useKeptDraft({ open, typed, onDraft: via?.onDraft });
+  const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
+
   useEffect(() => {
     if (!open) return;
+    if (draft.resume()) { setBusy(false); setErr(null); return; }
     setTitle(current?.title ?? ""); setBody(current?.body ?? ""); setLabel(current?.ctaLabel ?? ""); setUrl(current?.ctaUrl ?? "");
     setBusy(false); setErr(null);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -54,13 +61,14 @@ export function NoteEditor({ open, current, onClose, onSaved }: { open: boolean;
     if (!title.trim()) problem = "Give the note a title.";
     else if (hasLabel !== hasUrl) problem = "A link needs both its label and its address, or leave both blank.";
     else if (urlBad) problem = "The address has to start with https://";
-    if (problem) { haptics.error(); setErr(problem); return; }
+    if (problem) { haptics.error(); setErr(problem); if (!title.trim()) titleRef.current?.focus(); return; }
     setBusy(true); setErr(null);
     try {
       await saveAnnouncement({ title: title.trim(), body: body.trim(), ctaLabel: hasLabel ? label.trim() : null, ctaUrl: hasUrl ? url.trim() : null });
       haptics.success();
+      draft.saved();
       onClose();
-      onSaved?.();
+      onSaved?.(title.trim());
       toast.show(current ? "Note updated" : "Note pinned", { detail: "Everyone sees it on Today." });
     } catch (x) {
       haptics.error();
@@ -70,16 +78,16 @@ export function NoteEditor({ open, current, onClose, onSaved }: { open: boolean;
   };
 
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone="butter" icon="pin"
+    <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone="butter" icon="pin" art={via?.art} from={via?.from}
       kicker="One message for everyone" title={current ? "Edit the pinned note" : "Pin a note"}
       footer={
-        <View style={{ gap: 8 }}>
+        <View style={{ flex: 1, gap: 8 }}>
           {err ? <T v="meta" color={c.pastel.rose.ink} accessibilityRole="alert">{err}</T> : null}
-          <Button label={busy ? "Saving…" : current ? "Save note" : "Pin it"} icon="pin" tone="butter" block onPress={() => void save()} disabled={busy || !title.trim()} />
+          <Button label={busy ? "Saving…" : !title.trim() ? "Give it a title" : current ? "Save note" : "Pin it"} icon={title.trim() ? "pin" : undefined} tone="butter" block onPress={() => void save()} disabled={busy} />
         </View>
       }>
       <View style={{ gap: 18 }}>
-        <Field label="Title" value={title} onChangeText={t => { setTitle(t); setErr(null); }} placeholder="Rush kickoff Saturday" maxLength={120} autoFocus={!current} />
+        <Field ref={titleRef} label="Title" value={title} onChangeText={t => { setTitle(t); setErr(null); }} placeholder="Rush kickoff Saturday" maxLength={120} autoFocus={!current} />
         <Field label="Message" value={body} onChangeText={setBody} placeholder="Doors open at 8pm. Wear letters." maxLength={2000} multiline
           style={{ minHeight: 110, textAlignVertical: "top" }} />
         <View style={{ gap: 10 }}>

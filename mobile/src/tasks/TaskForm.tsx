@@ -21,7 +21,7 @@ import {
   MON, avTone, dateOf, dFrom, first, fmtDay, fmtDueTime, inTermOf, isoOf, names, plusDays, reachOf, startOfToday,
   taskQuickDays, validateTask, whoSub, type WhoMode,
 } from "@/lib/tasks/list";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { errorMessage } from "~/api/errors";
 import { useRoles } from "~/data/programming";
@@ -31,6 +31,7 @@ import { Icon, type IconName } from "~/icons/Icon";
 import { Clock, DayStrip } from "~/meetings/EventForm";
 import { haptics } from "~/motion/haptics";
 import { Avatar } from "~/paper/bits";
+import { useKeptDraft, type Via } from "~/shell/draft";
 import { Sheet } from "~/shell/sheets";
 import { toast } from "~/shell/toast";
 import type { Tone } from "~/theme/palette";
@@ -46,7 +47,11 @@ const toMin = (hhmm: string | null) => (hhmm ? Number(hhmm.slice(0, 2)) * 60 + N
 const toHHMM = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const CROWD_MAX = 12;
 
-export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task: Task | null; onClose: () => void; onSaved?: (t: Task) => void }) {
+export function TaskForm({ open, task, onClose, onSaved, via }: {
+  open: boolean; task: Task | null; onClose: () => void; onSaved?: (t: Task) => void;
+  /** Opened from Create: a new task starts on me, and is kept as a draft if I back out. */
+  via?: Via;
+}) {
   const { c } = useTheme();
   const me = useEntryOf("ready")?.me ?? null;
   const roster = useRoster(open);
@@ -72,9 +77,15 @@ export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [doomed, setDoomed] = useState<Task | null>(null);
+  const draft = useKeptDraft({ open, typed: !!title.trim() || !!notes.trim(), onDraft: via?.onDraft });
+  const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // Still on me only because that's how it starts: picking someone else swaps, not adds.
+  const byDefault = useRef(false);
 
   useEffect(() => {
     if (!open) return;
+    if (draft.resume()) { setBusy(false); setErr(null); return; }
+    byDefault.current = !task && !!via && !!me;
     const people = task?.assignments.flatMap(a => (a.brotherId != null ? [a.brotherId] : [])) ?? [];
     const rs = task?.assignments.flatMap(a => (a.roleId != null ? [a.roleId] : [])) ?? [];
     const tom = QUICK[1]!.iso;
@@ -84,7 +95,7 @@ export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task
     setPicking(!!d && !QUICK.some(x => x.iso === d));
     setTime(toMin(task?.dueTime ?? null));
     setMode(task?.everyone ? "all" : rs.length && !people.length ? "roles" : "people");
-    setIds(task?.everyone ? [] : people);
+    setIds(byDefault.current ? [me!.id] : task?.everyone ? [] : people);
     setRoleIds(task?.everyone ? [] : rs);
     setEv(task?.everyone ?? "each");
     setQ(""); setNotes(task?.notes ?? ""); setShowNote(!!task?.notes); setBusy(false); setErr(null);
@@ -93,6 +104,17 @@ export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task
   const brothers = roster.data ?? [];
   const byId = useMemo(() => new Map(brothers.map(b => [b.id, b] as const)), [brothers]);
   const members = useMemo(() => [...brothers].sort((a, b) => (a.id === me?.id ? -1 : b.id === me?.id ? 1 : a.name.localeCompare(b.name))), [brothers, me?.id]);
+  // someone who runs the chapter without being on its roster can't take a task
+  useEffect(() => {
+    if (byDefault.current && roster.data && me && !byId.has(me.id)) { byDefault.current = false; setIds(l => l.filter(x => x !== me.id)); }
+  }, [roster.data, byId, me]);
+  const pickFace = (id: number) => {
+    haptics.select();
+    const swap = byDefault.current && id !== me?.id;
+    byDefault.current = false;
+    setIds(l => (swap ? [id] : toggle(l, id)));
+    setErr(null);
+  };
   const nameOf = (id: number) => (id === me?.id ? "You" : first(byId.get(id)?.name ?? "Someone"));
   const holders = (roleId: number) => brothers.filter(b => b.roles?.some(r => r.id === roleId));
   const reach = useMemo(() => reachOf(mode, brothers, ids, roleIds), [mode, brothers, ids, roleIds]);
@@ -118,7 +140,7 @@ export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task
   const save = async () => {
     if (busy) return;
     const problem = validateTask({ title, due, initialDue: task?.dueDate ?? "", mode, people: ids.length, roles: roleIds.length }, inTerm);
-    if (problem) { haptics.error(); setErr(problem); return; }
+    if (problem) { haptics.error(); setErr(problem); if (!title.trim()) titleRef.current?.focus(); return; }
     const all = mode === "all";
     setBusy(true); setErr(null);
     try {
@@ -152,6 +174,7 @@ export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task
         saved = await createTask(body);
       }
       haptics.success();
+      draft.saved();
       onClose();
       onSaved?.(saved);
       toast.show(task ? "Task saved" : "Task added", { detail: saved.title });
@@ -171,13 +194,15 @@ export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task
     : reach.length ? <><B>{String(reach.length)}</B> {reach.length === 1 ? "person" : "people"}</> : <>Nobody yet</>;
   const needle = q.trim().toLowerCase();
   const shown = members.filter(b => !needle || `${b.name} ${b.role ?? ""}`.toLowerCase().includes(needle));
+  // a new task's button says what's still missing, in the order it's asked
+  const next = editing ? "Save" : !title.trim() ? "Say what needs doing" : mode !== "all" && !(mode === "people" ? ids : roleIds).length ? "Pick who’s on it" : "Add task";
   const past = due ? dFrom(due, todayD) < 0 : false;
 
   return (
     <>
-      <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone="butter" icon="box" title={editing ? "Edit task" : "New task"}
+      <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone="butter" icon="box" art={via?.art} from={via?.from} title={editing ? "Edit task" : "New task"}
         footer={
-          <View style={{ gap: 10 }}>
+          <View style={{ flex: 1, gap: 10 }}>
             {err ? <T v="meta" color={c.pastel.rose.ink} accessibilityRole="alert">{err}</T> : null}
             <T v="kicker" size={10.2} color={c.ink3}>{editing ? "How it’ll look" : "How it’ll look on the list"}</T>
             <PreviewRow tone={past ? "peach" : "sky"} title={title.trim()} placeholder="Your task" stub={d ? { mon: MON[d.getMonth()]!, day: String(d.getDate()), today: dFrom(due, todayD) === 0 } : null}>
@@ -196,14 +221,15 @@ export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task
               {editing ? <TBtn soft icon="trash" label="Delete" onPress={() => { onClose(); setDoomed(task); }} /> : null}
               <View style={{ flex: 1 }} />
               <TBtn soft label="Cancel" onPress={onClose} />
-              <TBtn label={busy ? "Saving…" : editing ? "Save" : "Add task"} disabled={busy} onPress={() => void save()} />
+              <TBtn label={busy ? "Saving…" : next} disabled={busy} onPress={() => void save()} />
             </View>
           </View>
         }>
         <View style={{ gap: 22 }}>
           <View style={{ gap: 8 }}>
             <Lab>What needs doing</Lab>
-            <BigInput value={title} onChangeText={t => { setTitle(t); setErr(null); }} placeholder="Book the room for chapter" maxLength={200} autoFocus={!editing} tone="butter" />
+            <BigInput ref={titleRef} value={title} onChangeText={t => { setTitle(t); setErr(null); }} placeholder="Book the room for chapter" maxLength={200} autoFocus={!editing} tone="butter"
+              accessibilityLabel="What needs doing" returnKeyType="done" onSubmitEditing={() => { if (via && title.trim()) void save(); }} submitBehavior={via && title.trim() ? "submit" : "blurAndSubmit"} />
           </View>
 
           <View style={{ gap: 10 }}>
@@ -255,7 +281,7 @@ export function TaskForm({ open, task, onClose, onSaved }: { open: boolean; task
                   <View style={{ gap: 10 }}>
                     {brothers.length > 8 ? <Find value={q} onChangeText={setQ} /> : null}
                     <View style={styles.faces}>
-                      {shown.map(b => <Face key={b.id} b={b} you={b.id === me?.id} on={ids.includes(b.id)} onPress={() => { haptics.select(); setIds(l => toggle(l, b.id)); setErr(null); }} />)}
+                      {shown.map(b => <Face key={b.id} b={b} you={b.id === me?.id} on={ids.includes(b.id)} onPress={() => pickFace(b.id)} />)}
                     </View>
                     {needle && !shown.length ? <T v="meta" color={c.ink3}>{`No one called “${q.trim()}”.`}</T> : null}
                     <View style={styles.tray}>

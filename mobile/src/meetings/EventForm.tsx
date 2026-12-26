@@ -17,7 +17,7 @@
  * the term, a name taken), shown under the button.
  */
 import type { CalendarEvent } from "@/lib/api-types";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef, type Ref } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from "react-native";
 import Animated, { FadeIn, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { errorMessage } from "~/api/errors";
@@ -28,6 +28,7 @@ import { useEntryOf } from "~/entry/EntryContext";
 import { Icon, type IconName } from "~/icons/Icon";
 import { haptics } from "~/motion/haptics";
 import { Button } from "~/paper/Button";
+import { useKeptDraft, type Via } from "~/shell/draft";
 import { Sheet } from "~/shell/sheets";
 import { toast } from "~/shell/toast";
 import { alpha, type Tone } from "~/theme/palette";
@@ -48,10 +49,11 @@ export type FormKind = "meeting" | "event";
 const QUICK = [18 * 60, 18 * 60 + 30, 19 * 60, 19 * 60 + 30, 20 * 60, 20 * 60 + 30, 21 * 60];
 type RepeatMode = "off" | "1" | "2";
 
-export function EventForm({ open, kind, editing, onClose, onSaved }: {
+export function EventForm({ open, kind, editing, onClose, onSaved, via }: {
   open: boolean; kind: FormKind; editing?: CalendarEvent | null; onClose: () => void;
   /** After a successful save (the sheet has closed): the new event's id. */
-  onSaved?: (id: number) => void;
+  onSaved?: (id: number, title: string) => void;
+  via?: Via;
 }) {
   const { c } = useTheme();
   const m = useMotion();
@@ -72,6 +74,8 @@ export function EventForm({ open, kind, editing, onClose, onSaved }: {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const titleTouched = useRef(false);
+  const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const draft = useKeptDraft({ open, typed: !!d.title.trim() || !!d.location.trim(), onDraft: via?.onDraft });
 
   const creatable = useMemo(() => {
     const wf = me?.org?.enabledWorkflows ?? [];
@@ -82,6 +86,7 @@ export function EventForm({ open, kind, editing, onClose, onSaved }: {
   // fresh draft each time it opens
   useEffect(() => {
     if (!open) return;
+    if (draft.resume()) { setErr(null); setBusy(false); return; }
     titleTouched.current = !!editing;
     setErr(null); setBusy(false); setRepeat("off");
     if (editing) { setD(draftOf(editing, zone)); setCategory(editing.category); return; }
@@ -124,6 +129,8 @@ export function EventForm({ open, kind, editing, onClose, onSaved }: {
   const canSave = !!d.title.trim() && !busy && !outside;
 
   const save = async () => {
+    if (busy) return;
+    if (!d.title.trim()) { haptics.select(); titleRef.current?.focus(); return; }
     if (!canSave || !me) return;
     setBusy(true); setErr(null);
     const schedule: EventBody["schedule"] = d.minutes == null
@@ -140,7 +147,7 @@ export function EventForm({ open, kind, editing, onClose, onSaved }: {
         haptics.success();
         onClose();
         toast.show(asMeeting ? "Meeting updated" : "Event updated", { detail: `${base.title} · ${shortDate(base.date)}` });
-        onSaved?.(editing.id);
+        onSaved?.(editing.id, base.title);
       } else {
         const body: NewEventBody = {
           ...base, category: asMeeting ? "chapter" : category, description: "",
@@ -149,13 +156,14 @@ export function EventForm({ open, kind, editing, onClose, onSaved }: {
         };
         const r = await createEvent(body);
         haptics.success();
+        draft.saved();
         onClose();
         const last = r.series[r.series.length - 1];
         toast.show(r.series.length
           ? `${r.series.length + 1} meetings added`
           : asMeeting ? "Meeting added" : "Event added",
         { detail: r.series.length && last ? `${shortDate(r.date)} to ${shortDate(last.date)} · on the Timeline too.` : `${shortDate(r.date)} · it's on the Timeline too.` });
-        onSaved?.(r.id);
+        onSaved?.(r.id, base.title);
       }
     } catch (e) {
       haptics.error();
@@ -164,21 +172,21 @@ export function EventForm({ open, kind, editing, onClose, onSaved }: {
     }
   };
 
-  const label = editing ? "Save changes" : repeat !== "off" && d.minutes != null && dates.length > 1 ? `Add ${dates.length} meetings` : asMeeting ? "Add meeting" : "Add event";
+  const label = !d.title.trim() ? "Give it a name" : outside ? "Pick a day in the term" : editing ? "Save changes" : repeat !== "off" && d.minutes != null && dates.length > 1 ? `Add ${dates.length} meetings` : asMeeting ? "Add meeting" : "Add event";
   const tone: Tone = asMeeting ? "sky" : toneOf(category);
 
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone={tone} icon={asMeeting ? "gavel" : "cal"}
+    <Sheet open={open} onClose={onClose} locked={busy} size="tall" tone={tone} icon={asMeeting ? "gavel" : "cal"} art={via?.art} from={via?.from}
       kicker={editing ? (asMeeting ? "Edit meeting" : "Edit event") : asMeeting ? "New chapter meeting" : "New event"}
       title={editing ? editing.title : asMeeting ? "Add meeting" : "New event"}
       footer={
         <View style={{ flex: 1, gap: 6 }}>
           {err ? <T v="meta" color={c.pastel.rose.ink} accessibilityRole="alert">{err}</T> : null}
-          <Button label={busy ? "Saving…" : label} icon={editing ? "check" : "plus"} tone={tone} block onPress={() => void save()} disabled={!canSave} />
+          <Button label={busy ? "Saving…" : label} icon={!d.title.trim() || outside ? undefined : editing ? "check" : "plus"} tone={tone} block onPress={() => void save()} disabled={busy || (outside && !!d.title.trim())} />
         </View>
       }>
       <View style={{ gap: 20 }}>
-        <TitleLine value={d.title} placeholder={asMeeting ? "Meeting name" : "What's happening"}
+        <TitleLine inputRef={titleRef} value={d.title} placeholder={asMeeting ? "Meeting name" : "What's happening"}
           onChange={t => { titleTouched.current = true; setD(x => ({ ...x, title: t })); }} autoFocus={!editing && !asMeeting} />
 
         {!asMeeting && isNew && creatable.length ? (
@@ -292,12 +300,12 @@ const sectionsIn = (body: string) => body.split("\n").filter(l => /^\s{0,3}#{1,6
 
 /* ── pieces ───────────────────────────────────────────────────────────────────── */
 
-function TitleLine({ value, onChange, placeholder, autoFocus }: { value: string; onChange: (t: string) => void; placeholder: string; autoFocus?: boolean }) {
+function TitleLine({ inputRef, value, onChange, placeholder, autoFocus }: { inputRef?: Ref<ComponentRef<typeof TextInput>>; value: string; onChange: (t: string) => void; placeholder: string; autoFocus?: boolean }) {
   const { c } = useTheme();
   const scale = useFontScale();
   return (
     <View style={[styles.titleWrap, { borderBottomColor: c.ink }]}>
-      <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.faint} maxLength={200} autoFocus={autoFocus}
+      <TextInput ref={inputRef} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.faint} maxLength={200} autoFocus={autoFocus}
         accessibilityLabel="Title" returnKeyType="done"
         style={[resolveType("title", scale), { color: c.ink, paddingVertical: 6 }]} />
     </View>

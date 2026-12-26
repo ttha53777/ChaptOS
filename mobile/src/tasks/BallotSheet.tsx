@@ -10,6 +10,9 @@
  *   managers   Not voted yet (faces + names); Close poll (with the web's confirm) or
  *              Reopen, Edit, Delete
  *
+ * Motion: picking pens an X into the box; after Cast the ballot stays as you left it until
+ * the counts arrive, then the results fade in and their bars grow. Reduced: fades.
+ *
  * Casting is ~/tasks/vote (optimistic, the server's answer reveals the counts). Closing
  * and reopening are PATCH /api/polls/[id] { status }.
  */
@@ -17,15 +20,17 @@ import type { Poll } from "@/lib/api-types";
 import { avTone, ballotSub, ballotWho, leaderOf, pendingLine } from "@/lib/tasks/list";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { errorMessage } from "~/api/errors";
 import { editPoll } from "~/data/tasks";
 import { Icon } from "~/icons/Icon";
+import { PenX, VoteBar } from "~/moments/Vote";
 import { haptics } from "~/motion/haptics";
 import { Avatar } from "~/paper/bits";
 import { Stamp } from "~/paper/Stamp";
 import { Sheet } from "~/shell/sheets";
 import { toast } from "~/shell/toast";
-import { useTheme } from "~/theme/PaperProvider";
+import { useMotion, useTheme } from "~/theme/PaperProvider";
 import { T } from "~/ui/T";
 import { TBtn } from "./List";
 import { castVote } from "./vote";
@@ -62,15 +67,20 @@ function Body({ poll, today, rosterSize, canManage, canVote, onEdit, onDelete, o
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const ballot = !closed && canVote && (mv == null || change) && !peek;
   const counted = poll.options.every(o => o.voteCount != null);
+  // Cast, but the server hasn't revealed the counts yet: the marked ballot stays up.
+  const sealing = !closed && canVote && mv != null && !counted && !peek;
+  const ballot = !closed && canVote && (mv == null || change) && !peek;
+  // The results that follow my own vote grow in; ones already there when I opened don't.
+  const [justCast, setJustCast] = useState(false);
+  const m = useMotion();
   const lead = leaderOf(poll);
   const pending = poll.pendingVoters ?? [];
 
   const cast = () => {
     if (pick == null) return;
     castVote(poll, pick, { confirm: FIRST_VOTE });
-    setChange(false); setPeek(false);
+    setJustCast(true); setChange(false); setPeek(false);
   };
   const setStatus = async (status: "open" | "closed") => {
     setBusy(true);
@@ -94,25 +104,25 @@ function Body({ poll, today, rosterSize, canManage, canVote, onEdit, onDelete, o
       <T v="hero" size={27} ls={-0.03} lh={1.1}>{poll.question}</T>
       <T v="body" size={15.2} color={c.ink3}>{ballotSub(poll, today)}</T>
 
-      {ballot ? (
+      {ballot || sealing ? (
         <>
           <View style={{ gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel="Your vote">
             {poll.options.map(o => {
               const on = pick === o.id;
               return (
-                <Pressable key={o.id} onPress={() => { haptics.tap(); setPick(o.id); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                <Pressable key={o.id} disabled={!ballot} onPress={() => { if (!on) { haptics.tap(); setPick(o.id); } }} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: !ballot }}
                   style={[styles.o, { borderColor: on ? c.ink : c.line2, backgroundColor: on ? c.pastel.lilac.soft : c.card }]}>
-                  <View style={[styles.bx, { borderColor: c.ink, backgroundColor: on ? c.note.fill.lilac : c.card }]}>{on ? <Icon name="x" size={14} color={c.note.ink} /> : null}</View>
+                  <View style={[styles.bx, { borderColor: c.ink, backgroundColor: c.card }]}><PenX drawn={on} instant size={22} /></View>
                   <T v="bodyStrong" size={16} style={{ flex: 1 }}>{o.label}</T>
                 </Pressable>
               );
             })}
           </View>
-          {lock(mv == null ? `${tot} sealed so far. Counts open up to you once you vote — nobody sees who picked what.` : "Changing your vote replaces the old one.",
+          {lock(!ballot ? "Your vote is in. Opening the count…" : mv == null ? `${tot} sealed so far. Counts open up to you once you vote — nobody sees who picked what.` : "Changing your vote replaces the old one.",
             mv == null && canManage && counted ? { label: "Peek →", onPress: () => setPeek(true) } : undefined)}
         </>
       ) : counted ? (
-        <>
+        <Animated.View entering={justCast ? FadeIn.duration(m.t(200)).reduceMotion(ReduceMotion.Never) : undefined} style={{ gap: 14 }}>
           <View style={{ gap: 10 }}>
             {poll.options.map(o => {
               const n = o.voteCount ?? 0;
@@ -120,7 +130,7 @@ function Body({ poll, today, rosterSize, canManage, canVote, onEdit, onDelete, o
               const win = o.id === lead;
               return (
                 <View key={o.id} style={[styles.o, styles.res, { borderColor: c.line2, backgroundColor: c.card }]}>
-                  <View style={[styles.resFill, { width: `${w}%`, backgroundColor: win ? c.pastel.mint.soft : c.pastel.lilac.soft }]} />
+                  <VoteBar share={w / 100} show fromZero={justCast} delay={justCast ? 80 : 0} color={win ? c.pastel.mint.soft : c.pastel.lilac.soft} style={styles.resFill} />
                   <View style={styles.resNm}>
                     <T v="bodyStrong" size={17} numberOfLines={2} style={{ flexShrink: 1 }}>{o.label}</T>
                     {o.id === mv ? <View style={[styles.tg, { borderColor: c.pastel.lilac.ink }]}><T v="kicker" size={10.6} color={c.pastel.lilac.ink}>your vote</T></View> : null}
@@ -134,7 +144,7 @@ function Body({ poll, today, rosterSize, canManage, canVote, onEdit, onDelete, o
           </View>
           {peek && mv == null && !closed ? lock("You’re peeking as an officer — voters still see a sealed ballot.",
             canVote ? { label: "Back to the ballot", onPress: () => setPeek(false) } : undefined) : null}
-        </>
+        </Animated.View>
       ) : lock("You’re not on this ballot — results open up when it closes.")}
 
       {!closed && canManage && pending.length > 0 ? (
@@ -175,7 +185,7 @@ function Body({ poll, today, rosterSize, canManage, canVote, onEdit, onDelete, o
               <TBtn icon="check" label={mv == null ? "Cast ballot" : "Change vote"} tone="lilac" disabled={pick == null} onPress={cast} />
             ) : (
               <>
-                {!closed && canVote && mv != null ? <TBtn soft label="Change vote" onPress={() => { setPick(mv); setChange(true); setPeek(false); }} /> : null}
+                {!closed && canVote && mv != null && counted ? <TBtn soft label="Change vote" onPress={() => { setPick(mv); setChange(true); setPeek(false); }} /> : null}
                 <TBtn label="Done" tone="lilac" onPress={onClose} />
               </>
             )}
@@ -190,7 +200,7 @@ const styles = StyleSheet.create({
   rubber: { position: "absolute", right: 44, top: -6, zIndex: 2 },
   o: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1.5, overflow: "hidden" },
   res: { paddingVertical: 16 },
-  resFill: { position: "absolute", left: 0, top: 0, bottom: 0 },
+  resFill: { top: 0, bottom: 0, borderRadius: 0 },
   resNm: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   tg: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 6, borderWidth: 1.5 },
   bx: { width: 24, height: 24, borderRadius: 6, borderWidth: 1.6, alignItems: "center", justifyContent: "center" },

@@ -25,6 +25,7 @@ import { setWindow } from "~/data/meetings";
 import { Icon } from "~/icons/Icon";
 import { haptics } from "~/motion/haptics";
 import { Button } from "~/paper/Button";
+import type { Via } from "~/shell/draft";
 import { Sheet } from "~/shell/sheets";
 import { SkeletonList } from "~/shell/states";
 import { toast } from "~/shell/toast";
@@ -79,7 +80,7 @@ export function checkInCandidates(events: CalendarEvent[], live: LiveCheckIn | n
 
 /* ── Create → Open check-in ───────────────────────────────────────────────────── */
 
-export function OpenCheckInSheet({ open, onClose, onOpened }: { open: boolean; onClose: () => void; onOpened: () => void }) {
+export function OpenCheckInSheet({ open, onClose, onOpened, via }: { open: boolean; onClose: () => void; onOpened: (e: CalendarEvent) => void; via?: Via }) {
   const { c } = useTheme();
   const cal = useCalendar();
   const live = useLiveCheckIn(false);
@@ -94,11 +95,11 @@ export function OpenCheckInSheet({ open, onClose, onOpened }: { open: boolean; o
     const reopening = live.data?.event.id === e.id;
     const ok = await runWindow(e, reopening ? "reopen" : "open");
     setBusy(null);
-    if (ok) onOpened();
+    if (ok) onOpened(e);
   };
 
   return (
-    <Sheet open={open} onClose={onClose} tone="mint" icon="check" kicker="Open check-in" title="Which event?" locked={busy != null}>
+    <Sheet open={open} onClose={onClose} tone="mint" icon="check" art={via?.art} from={via?.from} kicker="Open check-in" title="Which event?" locked={busy != null}>
       {running ? (
         <View style={[styles.note, { borderColor: c.pastel.butter.border, backgroundColor: c.pastel.butter.soft }]}>
           <Icon name="alert" size={16} color={c.pastel.butter.ink} />

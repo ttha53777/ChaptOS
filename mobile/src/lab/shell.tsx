@@ -12,12 +12,15 @@ import { Button } from "~/paper/Button";
 import { Kicker } from "~/paper/bits";
 import { Sheet } from "~/shell/sheets";
 import { CreateButton, Tab } from "~/shell/TabBar";
+import { useCreateControl } from "~/shell/CreateMenu";
 import { EmptyState, ErrorState, SkeletonCard, StaleNote } from "~/shell/states";
 import { toast } from "~/shell/toast";
 import { usePaperSettings, useMotion, useTheme, type SheetMs } from "~/theme/PaperProvider";
 import { Segmented } from "~/ui/Segmented";
 import { T } from "~/ui/T";
 import { Section } from "./sections";
+import { DashCard } from "~/dash/Card";
+import { Field } from "~/ui/Field";
 
 /* ── 320 vs 500 ───────────────────────────────────────────────────────────────── */
 export function SheetDurationLab() {
@@ -87,23 +90,47 @@ function MiniPhone({ p, w, label }: { p: SharedValue<number>; w: number; label: 
   );
 }
 
+/* ── Home's first frame ───────────────────────────────────────────────────────── */
+export function CascadeLab() {
+  const [n, setN] = useState(0);
+  return (
+    <Section title="Home cards arriving" note="Cards rise 12pt and fade in 30ms apart for the first four; the rest come with the fourth, so nothing waits more than 90ms to start. Reduced: they fade in together.">
+      <View key={n} style={{ gap: 10 }}>
+        {["Up next", "On your plate", "This week", "Money", "Dues", "Service"].map((t, i) => (
+          <DashCard key={t} icon="star" tone="mint" title={t} i={i}>{null}</DashCard>
+        ))}
+      </View>
+      <View style={styles.rowWrap}><Button label="Replay" icon="refresh" size="sm" onPress={() => setN(x => x + 1)} /></View>
+    </Section>
+  );
+}
+
 /* ── live shell patterns ──────────────────────────────────────────────────────── */
 export function ShellLab() {
   const { c } = useTheme();
   const [sheet, setSheet] = useState<null | "fit" | "half" | "tall">(null);
   const [second, setSecond] = useState(false);
+  const [form, setForm] = useState<null | "tall" | "fit">(null);
   const [failed, setFailed] = useState(true);
 
   return (
     <>
-      <Section title="Sheets" note="Drag the grabber or header to dismiss; pull up past the top to feel the rubber band; tap the scrim to close. Half opens at 56% and drags up to full. Stacked: the first sheet steps back.">
+      <Section title="Sheets" note="Drag the grabber or header to dismiss; pull up past the top to feel the rubber band; tap the scrim to close. Let go with a flick and the sheet carries on at your speed (spring with the finger's velocity); a gentle release settles gently. Form: the header and the focused field stay on screen with the keyboard up, and the footer rides on it. Half opens at 56% and drags up to full. Stacked: the first sheet steps back.">
         <View style={styles.rowWrap}>
           <Button label="Fit" size="sm" variant="ghost" onPress={() => setSheet("fit")} />
           <Button label="Half → tall" size="sm" variant="ghost" onPress={() => setSheet("half")} />
           <Button label="Tall" size="sm" variant="ghost" onPress={() => setSheet("tall")} />
+          <Button label="Tall form" size="sm" variant="ghost" onPress={() => setForm("tall")} />
+          <Button label="Fitted form" size="sm" variant="ghost" onPress={() => setForm("fit")} />
         </View>
       </Section>
 
+      <Sheet open={form !== null} onClose={() => setForm(null)} size={form ?? "fit"} kicker="Motion Lab" title="Typing in a sheet" icon="pencil" tone="butter"
+        footer={<Button label="Save" block onPress={() => setForm(null)} style={{ flex: 1 }} />}>
+        {Array.from({ length: form === "tall" ? 7 : 2 }, (_, i) => (
+          <Field key={i} label={`Field ${i + 1}`} placeholder="Type here" autoFocus={i === 0} multiline={i === 5} />
+        ))}
+      </Sheet>
       <Sheet open={sheet !== null} onClose={() => { setSheet(null); setSecond(false); }} size={sheet ?? "fit"}
         kicker="Motion Lab" title={sheet === "half" ? "Two detents" : sheet === "tall" ? "A tall sheet" : "A fitted sheet"} icon="note" tone="sky"
         footer={<Button label="Open a second sheet" block onPress={() => setSecond(true)} style={{ flex: 1 }} />}>
@@ -119,11 +146,13 @@ export function ShellLab() {
         <Button label="Show a toast over the sheets" variant="ghost" onPress={() => toast.show("Toasts drop to the bottom edge over a sheet")} />
       </Sheet>
 
-      <Section title="Toasts" note="Ink snackbar above the tab bar (bottom edge when there's none). Undo runs 10s with the ring, like the web. Swipe one down to dismiss early.">
+      <Section title="Toasts" note="Ink snackbar above the tab bar (bottom edge when there's none). Undo runs 10s with the ring, like the web. Swipe one down to dismiss early. When one replaces another it dips and lifts again (200ms).">
         <View style={styles.rowWrap}>
           <Button label="Plain" size="sm" variant="ghost" tone="mint" onPress={() => toast.show("Excuse filed", { detail: "Officers see it on the event" })} />
           <Button label="With undo" size="sm" variant="ghost" tone="lilac"
             onPress={() => { haptics.success(); toast.show("Task done", { tone: "lilac", undo: () => toast.show("Task back on your plate") }); }} />
+          <Button label="One, then an error" size="sm" variant="ghost" tone="butter"
+            onPress={() => { toast.show("Done", { detail: "Send formal headcount", undo: () => {} }); setTimeout(() => { haptics.error(); toast.error("Couldn't tick that off", { detail: "Try again in a moment" }); }, 1100); }} />
           <Button label="Error" size="sm" variant="ghost" tone="rose"
             onPress={() => { haptics.error(); toast.error("Couldn't check you in", { detail: "Check-in closed a moment ago" }); }} />
         </View>
@@ -177,6 +206,7 @@ export function TabBarLab() {
   const [on, setOn] = useState<string>("today");
   const active = useSharedValue("today");
   const [open, setOpen] = useState(false);
+  const ctl = useCreateControl();
   const [badge, setBadge] = useState(2);
   const tab = (t: (typeof LAB_TABS)[number], i: number) => (
     <Tab key={t.key} tabKey={t.key} active={active} label={t.label} icon={t.icon} focused={on === t.key} onPress={() => { active.value = t.key; setOn(t.key); }}
@@ -186,7 +216,7 @@ export function TabBarLab() {
     <Section title="Tab bar + Create" note="The web's phone bar. The tab you're on gets the inked tile (card, ink border, 2px butter shadow), popping 0.72 → 1 on the pop spring; a press nudges it 1px into its shadow. Create's face slides 1.5px onto its lilac shadow; open, the + turns 135° into an ×. Reduced: the tile fades in at full size, Create doesn't travel and the + cross-fades to an ×.">
       <View style={[labBar.bar, { backgroundColor: c.paper, borderColor: c.line }]}>
         <View style={[labBar.half, { flex: 2 }]}>{LAB_TABS.slice(0, 2).map(tab)}</View>
-        <CreateButton open={open} onPress={() => { haptics.tap(); setOpen(o => !o); }} />
+        <CreateButton open={open} ctl={ctl} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} />
         <View style={[labBar.half, { flex: 2 }]}>{LAB_TABS.slice(2).map((t, i) => tab(t, i + 2))}</View>
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>

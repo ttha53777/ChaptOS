@@ -33,7 +33,7 @@ import { LAYERS, daysBetween, dowOf, shortDate, type CalLayer, type MonthGroup }
 import { memo, useEffect, useState, type ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import Animated, {
-  Easing, FadeIn, FadeOut, Keyframe, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming,
+  Easing, FadeIn, FadeOut, Keyframe, LinearTransition, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming,
 } from "react-native-reanimated";
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import { catOf, timeText } from "~/dash/UpNextCard";
@@ -478,14 +478,8 @@ function CheckInStrip({ ck, title }: { ck: NonNullable<TodayCheckIn>; title: str
   const [going, setGoing] = useState(false);
   const [fresh, setFresh] = useState(false);
   const sweep = useSharedValue(0);
-  const pulse = useSharedValue(1);
   const pop = useSharedValue(1);
-  useEffect(() => {
-    if (ck.here || m.reduced) return;
-    pulse.value = withRepeat(withSequence(withTiming(0.35, { duration: 800 }), withTiming(1, { duration: 800 })), -1);
-  }, [ck.here]); // eslint-disable-line react-hooks/exhaustive-deps
   const sweepStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: sweep.value }] }));
-  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   const tap = async () => {
@@ -493,7 +487,8 @@ function CheckInStrip({ ck, title }: { ck: NonNullable<TodayCheckIn>; title: str
     setGoing(true);
     if (!m.reduced) sweep.value = withTiming(1, { duration: 380, easing: Easing.bezier(0.3, 0.7, 0.2, 1) });
     const ok = await ck.onCheckIn();
-    sweep.value = 0;
+    // refused: the wash draws back the way it came
+    sweep.value = ok || m.reduced ? 0 : withTiming(0, { duration: m.t(220), easing: Easing.out(Easing.quad) });
     setGoing(false);
     if (ok) {
       haptics.success();
@@ -532,7 +527,7 @@ function CheckInStrip({ ck, title }: { ck: NonNullable<TodayCheckIn>; title: str
         <View style={styles.ckTx}>
           <T v="title" size={20} lh={1.05} ls={-0.5 / 20} color="#26211B" style={{ fontFamily: "Bricolage-700" }}>I&apos;m here</T>
           <View style={styles.live}>
-            <Animated.View style={[styles.liveDot, pulseStyle]} />
+            <View style={styles.liveDot} />
             <T v="mono" size={9.5} lh={1.2} ls={0.9 / 9.5} color="#155F44" numberOfLines={1} style={{ fontFamily: "PlexMono-600" }}>CHECK-IN IS OPEN</T>
           </View>
         </View>

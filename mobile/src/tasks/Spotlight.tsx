@@ -12,27 +12,29 @@
  *   who         For … / From … · date
  *   history     folded, "History · N entries" (GET /api/tasks/[id] history)
  *
- * Ticking stamps DONE on the calendar page (success haptic from ~/tasks/tick), then the
- * write goes out and the sheet closes, as on the web.
+ * Ticking stamps DONE on the calendar page (success haptic on the stamp's impact) and
+ * the sheet closes, as on the web. The write goes out on the tap; only the cached list,
+ * which would re-dress the sheet as done under the stamp, waits for the close.
  */
 import type { Brother, Task, TaskDetail } from "@/lib/api-types";
 import {
   DOW, MON, andList, avTone, deskCal, first, forNames, historyLines, historyStamp, longD, partsOf, plural, shortD, spotHead,
   type DeskCell, type Me,
 } from "@/lib/tasks/list";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useTaskDetail } from "~/data/tasks";
 import { Icon } from "~/icons/Icon";
 import { Avatar } from "~/paper/bits";
 import { Stamp } from "~/paper/Stamp";
+import { haptics } from "~/motion/haptics";
 import { CloseX, Sheet } from "~/shell/sheets";
 import type { Tone } from "~/theme/palette";
 import { useMotion, useTheme } from "~/theme/PaperProvider";
 import { hard } from "~/theme/shadow";
 import { T } from "~/ui/T";
-import { tickTask } from "./tick";
+import { onTickReverted, tickTask } from "./tick";
 import { pressedDim } from "~/motion/press";
 
 const TONE: Record<"done" | "over" | "up", Tone> = { done: "mint", over: "peach", up: "sky" };
@@ -60,7 +62,21 @@ function Body({ task, today, me, roster, canComplete, canManage, onEdit, onDelet
   const m = useMotion();
   const detailQ = useTaskDetail(task.id);
   const detail = detailQ.data ?? null;
-  const [stamping, setStamping] = useState(false);
+  // hidden → in (ticked) → smear (the server refused while the sheet was still up)
+  const [stamp, setStamp] = useState<"hidden" | "in" | "smear">("hidden");
+  const stamping = stamp === "in";
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settle = useRef<() => void>(() => {});
+  // Closed by hand while the stamp was still showing: the list can change now.
+  useEffect(() => () => { if (closing.current) clearTimeout(closing.current); settle.current(); }, []);
+  // Refused before the sheet closed: the ink smears off and the sheet stays, so the toast's
+  // reason sits next to the task it's about.
+  useEffect(() => onTickReverted((id, why) => {
+    if (id !== task.id || !closing.current || why !== "refused") return;
+    clearTimeout(closing.current);
+    closing.current = null;
+    setStamp("smear");
+  }), [task.id]);
   const byId = new Map(roster.map(b => [b.id, b] as const));
   const nameOf = (id: number | null) => id == null ? "Someone" : id === me.selfId ? "You" : byId.has(id) ? first(byId.get(id)!.name) : "Someone";
   const h = spotHead(task, today, nameOf);
@@ -71,9 +87,11 @@ function Body({ task, today, me, roster, canComplete, canManage, onEdit, onDelet
   const tick = () => {
     if (!canComplete || stamping) return;
     if (h.done) { tickTask(task, false); onClose(); return; }
-    if (m.reduced) { tickTask(task, true); onClose(); return; }
-    setStamping(true);
-    setTimeout(() => { tickTask(task, true); onClose(); }, 820);
+    setStamp("in");
+    // The sheet holds the stamp long enough to read it (reduced: the 180ms fade, a beat).
+    const hold = m.t(m.reduced ? 420 : 820);
+    const until = new Promise<void>(r => { settle.current = r; closing.current = setTimeout(() => { closing.current = null; onClose(); r(); }, hold); });
+    tickTask(task, true, { quiet: true, until });
   };
 
   const w = h.when;
@@ -103,7 +121,7 @@ function Body({ task, today, me, roster, canComplete, canManage, onEdit, onDelet
         <View style={styles.hero}>
           <View>
             <CalPage due={h.due} tone={TONE[h.tone]} />
-            {stamping ? <Stamp label={task.everyone === "each" ? "My part" : "Done"} state="in" size="md" rotate={-9} tone="mint" style={styles.stamp} /> : null}
+            {stamp !== "hidden" ? <Stamp label={task.everyone === "each" ? "My part" : "Done"} state={stamp} size="md" rotate={-9} tone="mint" style={styles.stamp} onImpact={haptics.success} /> : null}
           </View>
           <T v="hero" size={27} ls={-0.032} lh={1.08} style={{ flex: 1 }} accessibilityRole="header">{task.title}</T>
         </View>

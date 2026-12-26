@@ -11,11 +11,13 @@
  *   VoteBar  the option's fill behind its row: scaleX from the left edge to its share,
  *            900ms on the spring curve (the mock's `width .9s var(--ease-spring)`).
  *
+ *            `fromZero` grows it on mount too (results that appear because you just voted).
+ *
  * Reduced motion: the X fades in whole (180ms); bars cross-fade in at their final
  * length and later changes cross-fade too.
  */
 import { useEffect, useRef } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { DUR } from "~/motion/motion";
@@ -75,19 +77,20 @@ export function PenX({ drawn, size = 24, instant }: { drawn: boolean; size?: num
 }
 
 /** share 0..1. `show` false keeps it at nothing (a sealed or pre-vote ballot). */
-export function VoteBar({ share, show, delay = 0, color, onGrown }: {
+export function VoteBar({ share, show, delay = 0, color, onGrown, fromZero, style }: {
   share: number; show: boolean; delay?: number; color: string; onGrown?: () => void;
+  fromZero?: boolean; style?: StyleProp<ViewStyle>;
 }) {
   const m = useMotion();
-  const s = useSharedValue(show ? share : 0);
-  const op = useSharedValue(show ? 1 : 0);
+  const s = useSharedValue(show && !fromZero ? share : 0);
+  const op = useSharedValue(show && !fromZero ? 1 : 0);
   const first = useRef(true);
   const grown = useRef(onGrown);
   grown.current = onGrown;
   const fire = () => grown.current?.();
 
   useEffect(() => {
-    if (first.current) { first.current = false; return; }
+    if (first.current) { first.current = false; if (!fromZero) return; }
     cancelAnimation(s); cancelAnimation(op);
     const target = show ? share : 0;
     if (m.reduced) {
@@ -102,7 +105,7 @@ export function VoteBar({ share, show, delay = 0, color, onGrown }: {
   }, [share, show]);
 
   const st = useAnimatedStyle(() => ({ opacity: op.value, transform: [{ scaleX: Math.max(0.0001, s.value) }] }));
-  return <Animated.View pointerEvents="none" style={[styles.bar, { backgroundColor: color }, st]} />;
+  return <Animated.View pointerEvents="none" style={[styles.bar, { backgroundColor: color }, style, st]} />;
 }
 
 const styles = StyleSheet.create({

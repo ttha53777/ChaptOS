@@ -27,6 +27,7 @@ import type { NumberFact, NumberTarget } from "@/lib/dashboard/numbers";
 import { router, type Href } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useEventTypes } from "~/data/calendar";
 import { useDashboard, useDigest } from "~/data/dashboard";
 import { useAnnouncement, useLiveCheckIn, useScreenFocused } from "~/data/home";
@@ -34,6 +35,7 @@ import { BillingAlert, CalendarInvite, LiveOfficer } from "~/dash/Bands";
 import { Brief } from "~/dash/Brief";
 import { GlanceSheet, GlanceTile, type GlanceCtx } from "~/dash/Glances";
 import { KpiSheet, type KpiCtx, type KpiKey } from "~/dash/KpiSheet";
+import { useCardGlide } from "~/dash/Card";
 import { dashModel } from "~/dash/model";
 import { NumbersRow } from "~/dash/Numbers";
 import { PinnedNote } from "~/dash/PinnedNote";
@@ -76,6 +78,7 @@ export default function Home() {
   const peek = useSlot<CalendarEvent>();
   const [adding, setAdding] = useState(false);
   const kpi = useSlot<KpiKey>();
+  const glide = useCardGlide(); // the tiles move with the cards above them
 
   const me = entry?.me;
   const d = dash.data;
@@ -164,11 +167,11 @@ export default function Home() {
           <NumbersRow facts={model.numbers} onOpen={openNumber} />
           {model.phone.cards.map((id, i) => renderCard(id, i + 1))}
           {model.phone.tiles.length ? (
-            <View style={styles.tiles}>
+            <Animated.View layout={glide} style={styles.tiles}>
               {model.phone.tiles.map((id, i) => (
                 <GlanceTile key={id} id={id} g={g} wide={id === model.phone.loneTile} i={model.phone.cards.length + 1 + i} onPress={() => glance.set(id)} />
               ))}
-            </View>
+            </Animated.View>
           ) : null}
           <View style={[styles.foot, { borderTopColor: c.line }]}>
             <T v="kicker" size={10} color={c.ink3}>{me.org?.name ?? ""}</T>

@@ -17,34 +17,44 @@
  *   empty    ALL CLEAR stamp, or the mug hello on an org with nothing recorded yet
  *   cap      five rows, then "Show N more" (the web rail's cap)
  *
- * Motion: rows leave by sliding left and fading while the rest glide up (layout
- * transition); an opened row's drawer fades in. Haptics: success on a cast vote and an
- * approval (the tick fires its own), select on the You/All switch, error on refusal.
+ * Motion: Mark done turns into a mint "Done" with its tick (a small press-in, 180ms) and
+ * the title is struck, then ~380ms later the row leaves by sliding left and fading while
+ * the rest glide up (layout transition). The write goes out on the tap. A toast Undo or a
+ * refusal puts the row straight back (it fades in and the others make room), without
+ * waiting for the next read. An opened row's drawer fades in. A vote works the
+ * same way: the X is penned into the box you pick, Cast vote sends it on the tap and the
+ * row leaves with a "Voted" pill; a refusal brings the row back open, your pick still
+ * marked, with the reason under it. Decided reimbursements fold away (./ReviewLines). Reduced: no glide or
+ * press-in; the same states, held for the same beat. Haptics: success on a tick, a cast
+ * vote and an approval, select on the You/All switch, error on refusal.
  */
 import type { DashboardResponse } from "@/lib/api-types";
 import type { PlateItem, PlateLane, PlatePerm } from "@/lib/dashboard/plate";
 import { router, type Href } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeOutLeft, LinearTransition, ReduceMotion } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOutLeft, ReduceMotion, withTiming } from "react-native-reanimated";
 import { errorMessage } from "~/api/errors";
 import { refreshHome } from "~/data/home";
 import { reviewReimbursement } from "~/data/money";
-import { postVote } from "~/data/tasks";
+import { patchPollInCache, postVote } from "~/data/tasks";
 import { Icon, type IconName } from "~/icons/Icon";
-import { EASE } from "~/motion/motion";
+import { PenX } from "~/moments/Vote";
 import { haptics } from "~/motion/haptics";
 import { Tile } from "~/paper/bits";
 import { toast } from "~/shell/toast";
-import { onTickRefused, tickTask } from "~/tasks/tick";
+import { onTickReverted, tickTask } from "~/tasks/tick";
 import type { Tone } from "~/theme/palette";
 import { useMotion, useTheme } from "~/theme/PaperProvider";
 import { T } from "~/ui/T";
-import { CountChip, DashCard } from "./Card";
+import { CountChip, DashCard, useCardGlide } from "./Card";
 import { pressedDim } from "~/motion/press";
+import { ReviewLines } from "./ReviewLines";
 
 const LANES: [PlateLane, string][] = [["late", "Late"], ["today", "Today"], ["soon", "Coming up"]];
 const CAP = 5;
+/** The pills draw ~30pt tall; the touch area reaches 44pt+. */
+const HIT = { top: 8, bottom: 8, left: 6, right: 6 };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const fmt$ = (n: number) => `$${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
@@ -61,10 +71,36 @@ function when(iso: string, today: string): string {
   return `${MON[b.getMonth()]} ${b.getDate()}`;
 }
 
+/** A ticked row's button settling in: from .9 and faint to rest. */
+function pressIn(duration: number) {
+  return () => {
+    "worklet";
+    const cfg = { duration, easing: Easing.bezier(0.16, 0.9, 0.3, 1.02) };
+    return {
+      initialValues: { opacity: 0.4, transform: [{ scale: 0.9 }] },
+      animations: { opacity: withTiming(1, cfg), transform: [{ scale: withTiming(1, cfg) }] },
+    };
+  };
+}
+
+/** The tick as it lands: mint, a check, no shadow (pressed into the paper). */
+function DoneBtn({ label }: { label: string }) {
+  const { c } = useTheme();
+  const m = useMotion();
+  const mint = c.pastel.mint;
+  return (
+    <Animated.View entering={m.reduced ? undefined : pressIn(m.t(180))}
+      style={[styles.btn, { backgroundColor: mint.soft, borderColor: mint.border }]} accessibilityLabel={label}>
+      <Icon name="check" size={13} color={mint.ink} />
+      <T v="buttonSm" size={12.6} color={mint.ink}>{label}</T>
+    </Animated.View>
+  );
+}
+
 function Btn({ label, icon, onPress, ghost, solid, disabled, after }: { label: string; icon?: IconName; onPress: () => void; ghost?: boolean; solid?: boolean; disabled?: boolean; after?: IconName }) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label}
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} hitSlop={HIT}
       style={({ pressed }) => [styles.btn, {
         backgroundColor: solid ? c.ink : ghost ? "transparent" : c.card,
         borderColor: ghost ? c.line2 : c.ink,
@@ -95,21 +131,46 @@ export function PlateCard({ items, today, data, hasData, roleNames, duesWord, me
   const [pick, setPick] = useState<Record<number, number>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [rowErr, setRowErr] = useState<{ key: string; msg: string } | null>(null);
+  // Rows showing their tick for a beat before they leave.
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const leaving = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => () => leaving.current.forEach(clearTimeout), []);
 
-  // A refused tick puts the row back.
-  useEffect(() => onTickRefused(id => setGone(g => { const n = new Set(g); n.delete(`task-${id}`); return n; })), []);
+  // Votes the server hasn't answered yet: a re-read that lands first can't bring them back.
+  const casting = useRef(new Set<string>());
+  // Requests decided here; they stay gone even if an older read arrives late.
+  const [decided, setDecided] = useState<Set<number>>(new Set());
+
+  /** Show the row as finished for a beat, then let it go. */
+  const finish = (key: string) => {
+    setTicked(s => new Set(s).add(key));
+    leaving.current.set(key, setTimeout(() => {
+      leaving.current.delete(key);
+      setTicked(s => { const n = new Set(s); n.delete(key); return n; });
+      leave(key);
+    }, m.t(380)));
+  };
+  const putBack = (key: string) => {
+    const t = leaving.current.get(key);
+    if (t) { clearTimeout(t); leaving.current.delete(key); }
+    setTicked(s => { if (!s.has(key)) return s; const n = new Set(s); n.delete(key); return n; });
+    setGone(g => { if (!g.has(key)) return g; const n = new Set(g); n.delete(key); return n; });
+  };
+
+  // A refused tick, or the toast's Undo, puts the row back at once.
+  useEffect(() => onTickReverted(id => putBack(`task-${id}`)), []); // only refs and setters inside
   // A fresh read is the truth again.
-  useEffect(() => { setGone(new Set()); }, [data]);
+  useEffect(() => { setGone(g => new Set([...g].filter(k => casting.current.has(k)))); }, [data]);
 
-  const live = items.filter(x => !gone.has(x.key));
+  const live = items.filter(x => !gone.has(x.key) && !(x.kind === "reimbursement" && x.requests.every(r => decided.has(r.id))));
   const hasOthers = live.some(x => !x.mine);
   const mineCount = live.filter(x => x.mine).length;
   const scoped = scope === "mine" && hasOthers ? live.filter(x => x.mine) : live;
   const capped = !more && scoped.length > CAP + 1;
   const visible = capped ? scoped.slice(0, CAP) : scoped;
 
-  const leave = (key: string) => { setOpen(null); setRowErr(null); setGone(g => new Set(g).add(key)); };
-  const layout = m.reduced ? undefined : LinearTransition.duration(m.t(320)).easing(EASE.standard).reduceMotion(ReduceMotion.Never);
+  const leave = (key: string) => { setOpen(o => (o === key ? null : o)); setRowErr(e => (e?.key === key ? null : e)); setGone(g => new Set(g).add(key)); };
+  const layout = useCardGlide();
   const exit = FadeOutLeft.duration(m.t(m.reduced ? 160 : 260)).reduceMotion(ReduceMotion.Never);
   const enter = FadeIn.duration(m.t(220)).reduceMotion(ReduceMotion.Never);
 
@@ -125,14 +186,40 @@ export function PlateCard({ items, today, data, hasData, roleNames, duesWord, me
           : it.lane === "late" ? [{ text: `Due ${when(it.dueDate, today)} · ` }, { text: `${plural(it.daysLate, "day")} late`, late: true }]
           : [{ text: `Due ${when(it.dueDate, today)}` }];
         const task = data.tasks.find(t => t.id === it.id);
-        action = task ? <Btn label="Mark done" icon="check" onPress={() => { leave(it.key); tickTask(task, true); }} /> : null;
+        action = !task ? null : ticked.has(it.key) ? <DoneBtn label="Done" /> : (
+          <Btn label="Mark done" icon="check" onPress={() => {
+            finish(it.key);
+            tickTask(task, true);
+          }} />
+        );
         break;
       }
       case "poll": {
         icon = "chat"; tone = "lilac"; title = `Vote: ${it.question}`;
         meta = it.closeDate ? (it.lane === "today" ? [{ text: "Closes today", late: true }] : [{ text: `Closes ${when(it.closeDate, today)}` }]) : [{ text: "Open until it's closed" }];
-        action = toggle("Vote");
+        action = ticked.has(it.key) ? <DoneBtn label="Voted" /> : toggle("Vote");
         const chosen = pick[it.id];
+        const cast = async () => {
+          if (chosen == null || casting.current.has(it.key)) return;
+          casting.current.add(it.key);
+          setRowErr(null);
+          haptics.tap();
+          setOpen(null);
+          finish(it.key);
+          try {
+            patchPollInCache(it.id, await postVote(it.id, chosen));
+            haptics.success();
+            toast.show("Vote cast", { detail: it.question });
+            await refreshHome();
+          } catch (e) {
+            haptics.error();
+            putBack(it.key);
+            setOpen(it.key);
+            const msg = errorMessage(e, "That vote didn't go through. Try again.");
+            setRowErr({ key: it.key, msg });
+            toast.error("Couldn't cast your vote", { detail: msg });
+          } finally { casting.current.delete(it.key); }
+        };
         drawer = (
           <View style={styles.dr}>
             <T v="meta" color={c.ink2}>Pick one. Your vote counts once you cast it.</T>
@@ -140,29 +227,17 @@ export function PlateCard({ items, today, data, hasData, roleNames, duesWord, me
               {it.options.map(o => {
                 const on = chosen === o.id;
                 return (
-                  <Pressable key={o.id} onPress={() => { haptics.select(); setPick(p => ({ ...p, [it.id]: o.id })); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                  <Pressable key={o.id} onPress={() => { if (on) return; haptics.tap(); setPick(p => ({ ...p, [it.id]: o.id })); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
                     style={[styles.opt, { borderColor: on ? c.ink : c.line, backgroundColor: on ? c.pastel.lilac.soft : c.card }]}>
-                    <T v="callout" size={13.6}>{o.label}</T>
+                    <View style={[styles.box, { borderColor: c.ink, backgroundColor: c.card }]}><PenX drawn={on} instant size={20} /></View>
+                    <T v="callout" size={13.6} style={{ flex: 1 }}>{o.label}</T>
                   </Pressable>
                 );
               })}
             </View>
             <View style={styles.acts}>
               <Btn label="Not now" ghost onPress={() => setOpen(null)} />
-              <Btn label={busy === it.key ? "Casting…" : "Cast vote"} icon="check" solid disabled={chosen == null || busy === it.key} onPress={async () => {
-                if (chosen == null) return;
-                setBusy(it.key);
-                try {
-                  await postVote(it.id, chosen);
-                  haptics.success();
-                  leave(it.key);
-                  toast.show("Vote cast", { detail: it.question });
-                  void refreshHome();
-                } catch {
-                  haptics.error();
-                  setRowErr({ key: it.key, msg: "That vote didn't go through. Try again." });
-                } finally { setBusy(null); }
-              }} />
+              <Btn label="Cast vote" icon="check" solid disabled={chosen == null} onPress={() => void cast()} />
             </View>
           </View>
         );
@@ -181,41 +256,38 @@ export function PlateCard({ items, today, data, hasData, roleNames, duesWord, me
         break;
       }
       case "reimbursement": {
-        icon = "receipt"; tone = "sky"; title = `${plural(it.requests.length, "reimbursement")} to review · ${fmt$(it.total)}`;
-        meta = [{ text: it.requests.slice(0, 3).map(r => `${first(r.name)} ${fmt$(r.amount)}`).join(" · ") + (it.requests.length > 3 ? " · …" : "") }];
+        const open_ = it.requests.filter(r => !decided.has(r.id));
+        const total = open_.length === it.requests.length ? it.total : open_.reduce((a, r) => a + r.amount, 0);
+        icon = "receipt"; tone = "sky"; title = `${plural(open_.length, "reimbursement")} to review · ${fmt$(total)}`;
+        meta = [{ text: open_.slice(0, 3).map(r => `${first(r.name)} ${fmt$(r.amount)}`).join(" · ") + (open_.length > 3 ? " · …" : "") }];
         action = toggle("Review");
         const act = async (ids: number[], status: "approved" | "rejected") => {
           setBusy(it.key); setRowErr(null);
           let ok = 0;
-          for (const id of ids) { try { await reviewReimbursement(id, status); ok++; } catch (e) { setRowErr({ key: it.key, msg: errorMessage(e, "Some of those didn't save. Try again.") }); } }
+          for (const id of ids) {
+            try {
+              await reviewReimbursement(id, status);
+              ok++;
+              setDecided(s => new Set(s).add(id)); // the last one takes the whole row with it
+            } catch (e) { setRowErr({ key: it.key, msg: errorMessage(e, "Some of those didn't save. Try again.") }); }
+          }
           setBusy(null);
-          if (ok < ids.length) { haptics.error(); return; }
-          if (status === "approved") haptics.success(); else haptics.tap();
-          const who = ids.length === 1 ? first(it.requests.find(r => r.id === ids[0])?.name ?? "") : `All ${ids.length}`;
-          toast.show(`${who} ${status}`);
-          if (ids.length === it.requests.length) leave(it.key);
-          void refreshHome();
+          if (ok < ids.length) haptics.error();
+          else {
+            if (status === "approved") haptics.success(); else haptics.tap();
+            const who = ids.length === 1 ? first(it.requests.find(r => r.id === ids[0])?.name ?? "") : `All ${ids.length}`;
+            toast.show(`${who} ${status}`);
+          }
+          if (ok) void refreshHome();
         };
         drawer = (
           <View style={styles.dr}>
             <T v="meta" color={c.ink2}>Approving records it as an expense in Treasury.</T>
-            {it.requests.map(r => (
-              <View key={r.id} style={[styles.rq, { borderColor: c.line }]}>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <T v="bodyStrong" size={13.6} numberOfLines={1}>{`${r.name} · ${fmt$(r.amount)}`}</T>
-                  <T v="meta" size={12} color={c.ink3} numberOfLines={1}>{`${r.description} · ${when(r.date, today)}`}</T>
-                </View>
-                <Pressable disabled={busy === it.key} onPress={() => act([r.id], "rejected")} style={({ pressed }) => [[styles.mini, { borderColor: c.line2 }], pressed && pressedDim]} accessibilityRole="button" accessibilityLabel={`Reject ${r.name}`}>
-                  <T v="buttonSm" size={12}>Reject</T>
-                </Pressable>
-                <Pressable disabled={busy === it.key} onPress={() => act([r.id], "approved")} style={({ pressed }) => [[styles.mini, { borderColor: c.pastel.mint.border, backgroundColor: c.pastel.mint.soft }], pressed && pressedDim]} accessibilityRole="button" accessibilityLabel={`Approve ${r.name}`}>
-                  <T v="buttonSm" size={12} color={c.pastel.mint.ink}>Approve</T>
-                </Pressable>
-              </View>
-            ))}
+            <ReviewLines busy={busy === it.key} onDecide={(id, status) => void act([id], status)}
+              lines={open_.map(r => ({ id: r.id, name: r.name, title: `${r.name} · ${fmt$(r.amount)}`, sub: `${r.description} · ${when(r.date, today)}` }))} />
             <View style={styles.acts}>
               <Btn label="Close" ghost onPress={() => setOpen(null)} />
-              {it.requests.length > 1 ? <Btn label={`Approve all ${it.requests.length}`} icon="check" disabled={busy === it.key} onPress={() => act(it.requests.map(r => r.id), "approved")} /> : null}
+              {open_.length > 1 ? <Btn label={busy === it.key ? "Approving…" : `Approve all ${open_.length}`} icon="check" disabled={busy === it.key} onPress={() => void act(open_.map(r => r.id), "approved")} /> : null}
             </View>
           </View>
         );
@@ -251,7 +323,7 @@ export function PlateCard({ items, today, data, hasData, roleNames, duesWord, me
         <View style={styles.r}>
           <Tile icon={icon} tone={tone} size={32} />
           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-            <T v="bodyStrong" size={14.1} numberOfLines={2}>{title}</T>
+            <T v="bodyStrong" size={14.1} numberOfLines={2} style={ticked.has(it.key) ? { textDecorationLine: "line-through", color: c.ink3 } : undefined}>{title}</T>
             <T v="meta" size={12} color={c.ink3} numberOfLines={2}>
               {meta.map((p, k) => <T key={k} v="meta" size={12} color={p.late ? c.pastel.peach.ink : c.ink3}>{p.text}</T>)}
             </T>
@@ -291,7 +363,7 @@ export function PlateCard({ items, today, data, hasData, roleNames, duesWord, me
               {(["mine", "all"] as const).map(s => {
                 const on = scope === s;
                 return (
-                  <Pressable key={s} onPress={() => { if (!on) { haptics.select(); setScope(s); } }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+                  <Pressable key={s} onPress={() => { if (!on) { haptics.select(); setScope(s); } }} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={{ top: 9, bottom: 9 }}
                     style={[styles.scopeB, on && { backgroundColor: c.card, borderColor: c.line2 }]}>
                     <T v="buttonSm" size={12.6} color={on ? c.ink : c.ink3}>{s === "mine" ? "You" : "All"}</T>
                     <T v="mono" size={11} color={c.ink3}>{String(s === "mine" ? mineCount : live.length)}</T>
@@ -344,10 +416,9 @@ const styles = StyleSheet.create({
   btn: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, alignSelf: "flex-start" },
   dr: { gap: 10, paddingTop: 2 },
   opts: { gap: 6 },
-  opt: { paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5 },
+  box: { width: 22, height: 22, borderRadius: 5, borderWidth: 1.6 },
+  opt: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1.5 },
   acts: { flexDirection: "row", justifyContent: "flex-end", gap: 8 },
-  rq: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 8, borderTopWidth: 1 },
-  mini: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 999, borderWidth: 1.5 },
   scope: { flexDirection: "row", alignSelf: "flex-start", padding: 3, gap: 2, borderRadius: 999, borderWidth: 1.5 },
   scopeB: { flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 5, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, borderColor: "transparent" },
   laneH: { flexDirection: "row", alignItems: "center", gap: 8 },

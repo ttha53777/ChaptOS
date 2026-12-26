@@ -1,44 +1,39 @@
 /**
- * Create: the tab bar's sheet (the web's MobileTabBar `.mtb-sheet`). Same tiles, order and
- * gates as the web, so a chapter sees the same choices on either screen. A tile appears
- * once its form exists on the phone (nothing here opens a dead end):
+ * Create: what the tab bar's + offers (the web's MobileTabBar `.mtb-sheet`). The same
+ * choices and gates as the web, laid out for a thumb (~/shell/CreateMenu): grouped by what
+ * they're for, with the likeliest one nearest the bar. A choice appears only when this
+ * person can save it (nothing here opens a dead end):
  *
- *   Reimbursement   workflow "finance"; the request sheet (~/money/RequestSheet)
- *   Log excuse      always, as on the web; "Which meeting?" (the web's "Select Event to
- *                   Excuse": required events I wasn't at and haven't an excuse in for),
- *                   then the excuse pad (~/timeline/Attendance ExcuseSheet + fileExcuse)
+ *   For you
+ *     Reimbursement   workflow "finance"; the request sheet (~/money/RequestSheet)
+ *     Log excuse      always, as on the web; "Which meeting?" (required events I wasn't at and
+ *                     haven't an excuse in for), then the excuse pad (~/timeline/Attendance).
+ *                     Officers (MANAGE_ATTENDANCE) also pick who it's for; theirs is approved
+ *                     as it's filed (POST /api/excuses with brotherId)
+ *   Money             workflow "finance" + MANAGE_TREASURY: Log expense, Log revenue
+ *                     (~/money/TxForm)
+ *   For the chapter
+ *     New event       workflow "events" + MANAGE_EVENTS (~/meetings/EventForm)
+ *     Add task        MANAGE_TASKS (~/tasks/TaskForm); it starts on me
+ *     Pinned note     MANAGE_ANNOUNCEMENTS + the operations "announcement" section on
+ *                     (~/today/NoteEditor), with the current note in
+ *     IG post         workflow "communications" + MANAGE_INSTAGRAM (~/media/sheets PostForm)
  *
- *   Open check-in   the inked hero above the grid (MANAGE_ATTENDANCE): which event, then
- *                   open its window (~/meetings/CheckIn)
- *   New event       workflow "events" + MANAGE_EVENTS (the route's gate; the web shows it
- *                   to everyone and lets the server refuse): ~/meetings/EventForm
- *   Log excuse      officers (MANAGE_ATTENDANCE) also pick who it's for; theirs is
- *                   approved as it's filed (POST /api/excuses with brotherId)
- *   Add task        MANAGE_TASKS, as on the web: the task sheet (~/tasks/TaskForm)
- *   Pinned note     MANAGE_ANNOUNCEMENTS + the operations "announcement" section on, as on
- *                   the web: the note editor (~/today/NoteEditor), with the current note in
- *   Log expense     workflow "finance" + MANAGE_TREASURY (the route's gate; the web shows
- *   Log revenue     them to every admin and lets the server refuse): ~/money/TxForm
- *   IG post         workflow "communications" + MANAGE_INSTAGRAM (the route's gate; the web
- *                   shows it to everyone): Media's post form (~/media/sheets PostForm)
+ *   The inked one     officers: Open check-in, naming today's meeting when there is one
+ *                     (~/meetings/CheckIn). Everyone else: an excuse for a required meeting
+ *                     they weren't at in the last week, one tap from the reason
  *
- * Every tile on the web's phone bar now has its phone form.
- *
- * The tiles and hero are ~/web/TileGrid (`.mcr-it` / `.mcr-hero`): they rise 14pt and fade
- * in one after another, 40ms apart; a press presses the tile in and inks its border. The chosen form stacks over
- * Create, and Create folds away with it once the thing is sent; backing out of the form
- * lands back on Create.
- *
- * Reduced motion: the tiles fade in together, in place.
+ * The chosen form comes up over the choices with the slip's drawing in its heading. Backing
+ * out lands back on the choices, with what was typed kept for the day (~/shell/draft). Once
+ * the server has said yes both fold away and the thing flies to its tab (~/shell/Landing).
+ * An excuse is filed optimistically: if it's refused, its pad opens again with the reason in.
  */
-import type { Brother, CalendarEvent } from "@/lib/api-types";
-import { useEffect, useState } from "react";
+import type { Brother, CalendarEvent, Task } from "@/lib/api-types";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming } from "react-native-reanimated";
-import { useCalendar, useMyAttendance, useMyExcuses } from "~/data/calendar";
-import { localDay } from "~/data/home";
+import { refreshExcuses, useCalendar, useMyAttendance, useMyExcuses } from "~/data/calendar";
+import { localDay, useAnnouncement, useLiveCheckIn } from "~/data/home";
 import { excuseFor } from "~/data/meetings";
-import { useAnnouncement } from "~/data/home";
 import { keepsBooks, useCategories, visibleExpense } from "~/data/money";
 import { TxForm } from "~/money/TxForm";
 import { TaskForm } from "~/tasks/TaskForm";
@@ -48,7 +43,7 @@ import { useRoster } from "~/data/tasks";
 import { canManage as canMedia } from "~/media/model";
 import { PostForm } from "~/media/sheets";
 import { errorMessage } from "~/api/errors";
-import { OpenCheckInSheet } from "~/meetings/CheckIn";
+import { checkInCandidates, OpenCheckInSheet } from "~/meetings/CheckIn";
 import { EventForm } from "~/meetings/EventForm";
 import { canAttendance, canEvents } from "~/meetings/model";
 import { useEntryOf } from "~/entry/EntryContext";
@@ -59,32 +54,48 @@ import { haptics } from "~/motion/haptics";
 import { excusable } from "~/more/model";
 import { Avatar, Tile } from "~/paper/bits";
 import { alpha, type Tone } from "~/theme/palette";
-import { useMotion, useTheme } from "~/theme/PaperProvider";
+import { useTheme } from "~/theme/PaperProvider";
 import { ExcuseSheet, fileExcuse } from "~/timeline/Attendance";
-import { daysFrom, monthDay, relDay, weekdayShort } from "~/today/time";
+import { clockLabel, daysFrom, money, monthDay, relDay, weekdayShort } from "~/today/time";
 import { T } from "~/ui/T";
-import { Sheet } from "./sheets";
-import { GridHero, GridTile, TileGrid } from "~/web/TileGrid";
+import { PaperArt, type ArtName } from "~/paper/PaperArt";
+import { chrome } from "./chrome";
+import { CreateMenu, InCreateLayer, type CreateControl, type CreateGroup, type CreateItem } from "./CreateMenu";
+import { useDraftScope, useKeptDraft, type Via } from "./draft";
+import { land } from "./Landing";
+import { Sheet, type ArtFrom } from "./sheets";
 import { SkeletonList } from "./states";
 import { toast } from "./toast";
 
 type Key = "event" | "task" | "announcement" | "expense" | "revenue" | "reimburse" | "excuse" | "ig";
+type Form = Key | "checkin";
+/** The member's shortcut is its own slip, so its drawing comes back to the right place. */
+const MISSED = "missed";
 
-/** The web's FACE: label, glyph, tone. */
-const FACE: Record<Key, { label: string; icon: IconName; tone: Tone }> = {
-  event:        { label: "New event", icon: "cal", tone: "sky" },
-  task:         { label: "Add task", icon: "box", tone: "peach" },
-  announcement: { label: "Pinned note", icon: "pin", tone: "butter" },
-  expense:      { label: "Log expense", icon: "wallet", tone: "rose" },
-  revenue:      { label: "Log revenue", icon: "cash", tone: "mint" },
-  reimburse: { label: "Reimbursement", icon: "receipt", tone: "butter" },
-  excuse:    { label: "Log excuse", icon: "form", tone: "lilac" },
-  ig:        { label: "IG post", icon: "camera", tone: "peach" },
+const FACE: Record<Form, { label: string; art: ArtName; tone: Tone; sub?: string }> = {
+  reimburse:    { label: "Reimbursement", art: "reimburse", tone: "sky", sub: "Get paid back" },
+  excuse:       { label: "Log excuse", art: "excuse", tone: "lilac", sub: "Missing a meeting" },
+  expense:      { label: "Log expense", art: "expense", tone: "rose" },
+  revenue:      { label: "Log revenue", art: "revenue", tone: "mint" },
+  event:        { label: "New event", art: "event", tone: "sky" },
+  task:         { label: "Add task", art: "task", tone: "peach" },
+  announcement: { label: "Pinned note", art: "note", tone: "butter" },
+  ig:           { label: "IG post", art: "ig", tone: "rose" },
+  checkin:      { label: "Open check-in", art: "checkin", tone: "lilac" },
 };
 
-export function CreateSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CreateSheet({ open, onOpen, onClose, ctl, bottom, origin }: {
+  open: boolean; onOpen: () => void; onClose: () => void;
+  ctl: CreateControl; bottom: number; origin: { x: number; up: number };
+}) {
   const me = useEntryOf("ready")?.me ?? null;
-  const [form, setForm] = useState<Key | "checkin" | null>(null);
+  const [form, setForm] = useState<Form | null>(null);
+  const [from, setFrom] = useState<ArtFrom | null>(null);
+  /** The meeting the excuse pad opens straight onto (the shortcut, or a refused one). */
+  const [direct, setDirect] = useState<CalendarEvent | null>(null);
+  const [drafts, setDrafts] = useState<Partial<Record<Key, string | null>>>({});
+  const scope = useDraftScope();
+  const today = localDay();
   const finance = !!me?.org?.enabledWorkflows.includes("finance");
   const events = !!me && !!me.org?.enabledWorkflows.includes("events") && canEvents(me);
   const officerA = !!me && canAttendance(me);
@@ -93,61 +104,130 @@ export function CreateSheet({ open, onClose }: { open: boolean; onClose: () => v
   // MANAGE_INSTAGRAM can save one; the phone offers it only to people who can.
   const ig = !!me && !!me.org?.enabledWorkflows.includes("communications") && canMedia(me);
   const cal = useCalendar();
+  const att = useMyAttendance();
+  const ex = useMyExcuses();
+  const live = useLiveCheckIn(false);
+  const noTerm = useNoTerm();
   const tasks = !!me && viewerOf(me).canManage;
   const pin = !!me && canPin(me);
   const note = useAnnouncement();
   const books = finance && !!me && keepsBooks(me);
+  const termStart = me?.org?.activeTerm?.startDate;
 
-  // the web's order: event, task, announcement, then expense, revenue, reimburse, excuse, ig
-  const keys: Key[] = [
-    ...(events ? ["event" as const] : []),
-    ...(tasks ? ["task" as const] : []),
-    ...(pin ? ["announcement" as const] : []),
-    ...(books ? ["expense" as const, "revenue" as const] : []),
-    ...(finance ? ["reimburse" as const] : []),
-    "excuse",
-    ...(ig ? ["ig" as const] : []),
-  ];
+  const groups = useMemo<CreateGroup[]>(() => {
+    const item = (k: Key): CreateItem => ({ key: k, ...FACE[k], draft: drafts[k] === scope });
+    const mine = [...(finance ? [item("reimburse")] : []), item("excuse")];
+    const cash = books ? [item("expense"), item("revenue")] : [];
+    const chapter = [
+      ...(events ? [item("event")] : []), ...(tasks ? [item("task")] : []),
+      ...(pin ? [item("announcement")] : []), ...(ig ? [item("ig")] : []),
+    ];
+    // one group needs no name
+    if (!cash.length && !chapter.length) return [{ items: mine }];
+    return [
+      { label: "For you", items: mine },
+      ...(cash.length ? [{ label: "Money", items: cash }] : []),
+      ...(chapter.length ? [{ label: "For the chapter", items: chapter }] : []),
+    ];
+  }, [finance, books, events, tasks, pin, ig, drafts, scope]);
+
+  const missed = useMemo(() => {
+    if (officerA || noTerm || !cal.data || !att.data || !ex.data) return null;
+    const e = excusable(cal.data, att.data.attendedEventIds, ex.data, today, termStart).find(x => x.date < today);
+    return e && daysFrom(today, e.date) >= -7 ? e : null;
+  }, [officerA, noTerm, cal.data, att.data, ex.data, today, termStart]);
+
+  const hero = useMemo<CreateItem | null>(() => {
+    if (officerA) {
+      const running = live.data && live.data.state !== "closed" ? live.data.event.title : null;
+      const next = cal.data ? checkInCandidates(cal.data, live.data, today)[0] : undefined;
+      const at = next && next.date === today ? clockLabel(next.time) : null;
+      return {
+        key: "checkin", ...FACE.checkin,
+        sub: running ? `Already open for ${running}`
+          : next && next.date === today ? `${next.title}, today${at ? ` at ${at}` : ""}`
+          : "Members check themselves in from their phones",
+      };
+    }
+    return missed ? { key: MISSED, art: "excuse", tone: "butter", label: `Couldn't make ${missed.title}?`, sub: `Log an excuse for ${monthDay(missed.date)}` } : null;
+  }, [officerA, live.data, cal.data, today, missed]);
+
   useEffect(() => { if (!open) setForm(null); }, [open]);
 
-  const done = () => { setForm(null); onClose(); };
+  const choose = (key: string, at: ArtFrom) => {
+    setDirect(key === MISSED ? missed : null);
+    setFrom(at);
+    setForm(key === MISSED ? "excuse" : key as Form);
+  };
+  const back = () => setForm(null);
+  const done = () => {
+    // nothing goes back to its slip now: the heading's drawing sinks with its sheet
+    setFrom(null);
+    ctl.out.value = 0;
+    setForm(null);
+    onClose();
+  };
+  const added = (k: Form, title: string, meta: string, to: string) => { done(); land({ art: FACE[k].art, tone: FACE[k].tone, title, meta, to }); };
+  const refused = (e: CalendarEvent) => {
+    // unless you've already moved on to something else (it's still a draft under the +)
+    if (chrome.get().stacked) return;
+    setFrom(null); setDirect(e); setForm("excuse"); onOpen();
+  };
+  const via = (k: Form): Via => ({
+    art: <PaperArt name={FACE[k].art} tone={k === "excuse" && direct ? "butter" : FACE[k].tone} />,
+    from: form === k || form === null ? from : null,
+    onDraft: k === "checkin" ? undefined : s => setDrafts(d => ((d[k] ?? null) === s ? d : { ...d, [k]: s })),
+  });
+  /** Home shows my tasks; everyone else's are on the Tasks page, behind More. */
+  const homeOf = (t: Task) => (t.everyone || t.assignments.some(a => a.brotherId === me?.id || me?.roles.some(r => r.id === a.roleId)) ? "today" : "more");
 
   return (
     <>
-      <Sheet open={open} onClose={onClose} title="Create" icon="plus" tone="lilac" accessibilityLabel="Create">
-        {officerA ? <GridHero title="Open check-in" line="Members check themselves in from their phones" icon="check" shown={open} onPress={() => setForm("checkin")} /> : null}
-        <TileGrid count={keys.length}>
-          {keys.map((k, i) => (
-            <GridTile key={k} label={FACE[k].label} icon={FACE[k].icon} tone={FACE[k].tone} i={i} shown={open} onPress={() => setForm(k)} />
-          ))}
-        </TileGrid>
-      </Sheet>
+      <InCreateLayer>
+        <CreateMenu open={open} covered={form != null} groups={groups} hero={hero} ctl={ctl} bottom={bottom} origin={origin} onClose={onClose} onPick={choose} />
+      </InCreateLayer>
 
       {me && finance ? (
-        <RequestSheet open={open && form === "reimburse"} onClose={() => setForm(null)} onSent={done}
+        <RequestSheet open={open && form === "reimburse"} onClose={back} onSent={done} via={via("reimburse")}
           meId={me.id} categories={visibleExpense(cats.data)} />
       ) : null}
-      <ExcuseFlow open={open && form === "excuse"} onBack={() => setForm(null)} onFiled={done} officer={officerA} />
-      {events ? <EventForm open={open && form === "event"} kind="event" onClose={() => setForm(null)} onSaved={done} /> : null}
-      {tasks ? <TaskForm open={open && form === "task"} task={null} onClose={() => setForm(null)} onSaved={done} /> : null}
-      {pin ? <NoteEditor open={open && form === "announcement"} current={note.data} onClose={() => setForm(null)} onSaved={done} /> : null}
-      {books ? (
-        <TxForm open={open && (form === "expense" || form === "revenue")} kind={form === "revenue" ? "income" : "expense"} tx={null}
-          cats={cats.data ?? []} onClose={() => setForm(null)} onSaved={done} />
+      <ExcuseFlow open={open && form === "excuse"} direct={direct} onBack={back} via={via("excuse")} officer={officerA} onRefused={refused}
+        onFiled={(e, who) => added("excuse", who ? `${who} is excused` : "Excuse filed", `${e.title} · ${monthDay(e.date)}`, "timeline")} />
+      {events ? (
+        <EventForm open={open && form === "event"} kind="event" onClose={back} via={via("event")} onSaved={(_id, title) => added("event", title, "On the Timeline", "timeline")} />
       ) : null}
+      {tasks ? (
+        <TaskForm open={open && form === "task"} task={null} onClose={back} via={via("task")}
+          onSaved={t => added("task", t.title, t.dueDate ? `Due ${relDay(today, t.dueDate).replace(/^T/, "t")}` : "No due date", homeOf(t))} />
+      ) : null}
+      {pin ? (
+        <NoteEditor open={open && form === "announcement"} current={note.data} onClose={back} via={via("announcement")}
+          onSaved={title => added("announcement", title, "Pinned for everyone", "today")} />
+      ) : null}
+      {/* one form each, so a half-typed expense isn't there when you open revenue */}
+      {books ? (["expense", "revenue"] as const).map(k => (
+        <TxForm key={k} open={open && form === k} kind={k === "revenue" ? "income" : "expense"} tx={null} cats={cats.data ?? []} onClose={back} via={via(k)}
+          onSaved={t => added(k, t.description, `${k === "expense" ? "−" : "+"}${money(t.amount)} · Treasury`, "more")} />
+      )) : null}
       {ig ? (
-        <PostForm open={open && form === "ig"} post={null} events={cal.data ?? []} onClose={() => setForm(null)} onSaved={done} />
+        <PostForm open={open && form === "ig"} post={null} events={cal.data ?? []} onClose={back} via={via("ig")}
+          onSaved={p => added("ig", p.title, `${p.type} · Media`, "more")} />
       ) : null}
-      {officerA ? <OpenCheckInSheet open={open && form === "checkin"} onClose={() => setForm(null)} onOpened={done} /> : null}
+      {officerA ? (
+        <OpenCheckInSheet open={open && form === "checkin"} onClose={back} via={via("checkin")} onOpened={e => added("checkin", e.title, "Check-in is open", "today")} />
+      ) : null}
     </>
   );
 }
 
-/* ── a tile ───────────────────────────────────────────────────────────────────── */
-
 /* ── Log excuse: which meeting, then the pad ──────────────────────────────────── */
 
-function ExcuseFlow({ open, onBack, onFiled, officer }: { open: boolean; onBack: () => void; onFiled: () => void; officer: boolean }) {
+function ExcuseFlow({ open, direct, onBack, onFiled, onRefused, officer, via }: {
+  open: boolean;
+  /** Skip "Which meeting?": the pad opens on this one. */
+  direct: CalendarEvent | null;
+  onBack: () => void; onFiled: (e: CalendarEvent, forWho: string | null) => void; onRefused: (e: CalendarEvent) => void; officer: boolean; via: Via;
+}) {
   const { c } = useTheme();
   const me = useEntryOf("ready")?.me ?? null;
   const noTerm = useNoTerm();
@@ -159,7 +239,15 @@ function ExcuseFlow({ open, onBack, onFiled, officer }: { open: boolean; onBack:
   const [who, setWho] = useState<Brother | null>(null);
   const [choosing, setChoosing] = useState(false);
   const today = localDay();
-  useEffect(() => { if (open) { setEvent(null); setDraft(""); setWho(null); setChoosing(false); } }, [open]);
+  const kept = useKeptDraft({ open, typed: !!draft.trim(), onDraft: via.onDraft });
+  useEffect(() => {
+    if (!open) return;
+    setEvent(null); setChoosing(false);
+    if (!kept.resume()) { setDraft(""); setWho(null); }
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the pad keeps its meeting while it slides away
+  const [last, setLast] = useState<CalendarEvent | null>(null);
+  useEffect(() => { if (event ?? direct) setLast(event ?? direct); }, [event, direct]);
 
   const loaded = cal.data && att.data && ex.data;
   const termStart = me?.org?.activeTerm?.startDate;
@@ -172,26 +260,29 @@ function ExcuseFlow({ open, onBack, onFiled, officer }: { open: boolean; onBack:
   const missed = list.filter(e => e.date < today).reverse();
 
   const file = (reason: string) => {
-    const ev = event;
+    const ev = event ?? direct;
     if (!ev) return;
+    kept.saved();
     setEvent(null);
-    onFiled();
+    onFiled(ev, who?.name ?? null);
+    const refused = () => { kept.keep(); onRefused(ev); };
     if (who) {
       const name = who.name;
       excuseFor(ev.id, who.id, reason).then(
         () => { haptics.success(); toast.show(`${name} is excused`, { detail: `${ev.title} · ${monthDay(ev.date)}` }); },
-        e => { haptics.error(); toast.error(`Couldn't excuse ${name}`, { detail: errorMessage(e) }); },
+        e => { haptics.error(); toast.error(`Couldn't excuse ${name}`, { detail: errorMessage(e) }); refused(); },
       );
       return;
     }
     fileExcuse(ev, reason, {
       ok: () => { haptics.soft(); toast.show("Excuse filed", { detail: `${ev.title} · an officer will look at it.` }); },
+      refused: restore => { restore(); void refreshExcuses(); refused(); },
     });
   };
 
   return (
     <>
-      <Sheet open={open} onClose={onBack} title="Which meeting?" kicker={who ? `Log excuse · for ${who.name}` : "Log excuse"} tone="butter" icon="form">
+      <Sheet open={open && !direct} onClose={onBack} art={via.art} from={via.from} title="Which meeting?" kicker={who ? `Log excuse · for ${who.name}` : "Log excuse"} tone="butter" icon="form">
         {officer && !noTerm ? (
           <View style={styles.forRow}>
             <T v="label" color={c.ink3}>For</T>
@@ -215,8 +306,9 @@ function ExcuseFlow({ open, onBack, onFiled, officer }: { open: boolean; onBack:
           </View>
         )}
       </Sheet>
-      {event ? (
-        <ExcuseSheet open={open && !!event} event={event} draft={draft} setDraft={setDraft} onClose={() => setEvent(null)} onSubmit={file} forName={who?.name} />
+      {(event ?? direct ?? last) ? (
+        <ExcuseSheet open={open && !!(event ?? direct)} event={(event ?? direct ?? last)!} draft={draft} setDraft={setDraft} onSubmit={file} forName={who?.name}
+          onClose={() => { if (direct) onBack(); else setEvent(null); }} via={direct ? via : undefined} />
       ) : null}
       {officer ? <PersonPicker open={open && choosing} meId={me?.id ?? 0} onClose={() => setChoosing(false)} onPick={b => { setWho(b); setChoosing(false); }} /> : null}
     </>

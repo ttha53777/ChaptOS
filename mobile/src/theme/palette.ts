@@ -26,7 +26,7 @@ export interface Palette {
   pastel: Record<Tone, Pastel>;
   /** Sticky notes are physical paper: dark ink on a pastel in both themes, the fill
    *  dimmed at night (the web's `--pp-note-filter`, pre-applied). */
-  note: { ink: string; fill: Record<Tone, string> };
+  note: { ink: string; fill: Record<Tone, string>; /** Ink printed on that paper: the day inks in both themes. */ print: Record<Tone, string> };
   ok: string; okBg: string; warn: string; warnBg: string; risk: string; riskBg: string; danger: string;
   /** Timeline category inks (`--c-*`). */
   cat: { chapter: string; social: string; fundy: string; program: string; party: string; deadline: string; service: string };
@@ -83,7 +83,7 @@ export const day: Palette = {
   line: "#EBE1CF", line2: "#DCD0B9", lineSoft: "#F4ECDD",
   skel: "rgba(38,33,27,0.07)", scrim: "rgba(38,33,27,0.28)",
   pastel: dayPastel,
-  note: { ink: "#26211B", fill: mapTones(t => dayPastel[t].fill) },
+  note: { ink: "#26211B", fill: mapTones(t => dayPastel[t].fill), print: mapTones(t => dayPastel[t].ink) },
   ok: "#1B815B", okBg: "#E6F8EF", warn: "#9C6B08", warnBg: "#FFF6DC", risk: "#C9542D", riskBg: "#FFEDE5", danger: "#C9542D",
   cat: { chapter: "#2A66C7", social: "#9C6B08", fundy: "#1B815B", program: "#6244CC", party: "#C23C77", deadline: "#C9542D", service: "#1F8A80" },
   sh1: "0 1px 2px rgba(38,33,27,0.05), 0 3px 10px rgba(38,33,27,0.045)",
@@ -105,7 +105,7 @@ export const night: Palette = {
   line: "#2F271E", line2: "#43382B", lineSoft: "#262019",
   skel: "rgba(242,234,220,0.07)", scrim: "rgba(5,4,2,0.62)",
   pastel: nightPastel,
-  note: { ink: "#26211B", fill: mapTones(t => filterNote(nightPastel[t].fill)) },
+  note: { ink: "#26211B", fill: mapTones(t => filterNote(nightPastel[t].fill)), print: mapTones(t => dayPastel[t].ink) },
   ok: "#8FDDB6", okBg: "rgba(140,220,180,0.08)", warn: "#F0CC72", warnBg: "rgba(255,214,120,0.08)", risk: "#FFB49A", riskBg: "rgba(255,178,148,0.085)", danger: "#FFB49A",
   cat: { chapter: "#AACBFF", social: "#F0CC72", fundy: "#8FDDB6", program: "#C4B6FF", party: "#FFAACB", deadline: "#FFB49A", service: "#7FD6CB" },
   sh1: "0 1px 2px rgba(0,0,0,0.35), 0 3px 10px rgba(0,0,0,0.25)",

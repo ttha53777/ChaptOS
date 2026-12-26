@@ -12,6 +12,11 @@
  * (the server refused: the card flies back in from where it left, still stamped, and the
  * stamp smears off once it lands).
  *
+ * `variant="row"` is the Tasks page's list row, ticked many times a day: the same stamp
+ * and confetti, but it leaves sooner (at 420ms) and flatter (translate 44,−8, rotate 2°,
+ * 260ms) so it doesn't sweep over the rows around it; the list then closes the gap.
+ * `onReturned` fires once a return has settled, so the row can be ticked again.
+ *
  * Reduced motion: no travel and no confetti. Done = the stamp fades in, then the card
  * fades out (240ms); enter = a 180ms fade; return = fade in, stamp fades off.
  */
@@ -34,6 +39,12 @@ export const ENTER_AT = 420;
 const ENTER_MS = 500;
 const RETURN_MS = 420;
 
+/** Where each variant leaves to (and comes back from), and when. */
+const POSE = {
+  card: { x: 70, y: -90, rot: 10, at: FLY_AT, ms: FLY_MS },
+  row: { x: 44, y: -8, rot: 2, at: 420, ms: 260 },
+} as const;
+
 export interface DeckFlightProps {
   phase: DeckPhase;
   children: ReactNode;
@@ -51,13 +62,17 @@ export interface DeckFlightProps {
   /** Where the stamp lands and how big (a list row is shorter than a deck card). */
   stampStyle?: StyleProp<ViewStyle>;
   stampSize?: "sm" | "md" | "lg";
+  variant?: keyof typeof POSE;
+  /** A return has landed and its stamp has smeared off. */
+  onReturned?: () => void;
 }
 
-export function DeckFlight({ phase, children, stamp = "Done", enterDelay = 0, onImpact, onFlown, burstAt = { x: 0.28, y: 0.86 }, style, stampStyle, stampSize = "lg" }: DeckFlightProps) {
+export function DeckFlight({ phase, children, stamp = "Done", enterDelay = 0, onImpact, onFlown, onReturned, burstAt = { x: 0.28, y: 0.86 }, style, stampStyle, stampSize = "lg", variant = "card" }: DeckFlightProps) {
   const m = useMotion();
-  const tx = useSharedValue(phase === "return" ? 70 : 0);
-  const ty = useSharedValue(phase === "return" ? -90 : phase === "enter" ? 16 : 0);
-  const rot = useSharedValue(phase === "return" ? 10 : phase === "enter" ? 0.8 : 0);
+  const pose = POSE[variant];
+  const tx = useSharedValue(phase === "return" ? pose.x : 0);
+  const ty = useSharedValue(phase === "return" ? pose.y : phase === "enter" ? 16 : 0);
+  const rot = useSharedValue(phase === "return" ? pose.rot : phase === "enter" ? 0.8 : 0);
   const sc = useSharedValue(phase === "enter" ? 0.95 : 1);
   const op = useSharedValue(phase === "return" || (phase === "enter" && m.reduced) ? 0 : phase === "enter" ? 0.3 : 1);
   const burst = useSharedValue(0);
@@ -68,6 +83,8 @@ export function DeckFlight({ phase, children, stamp = "Done", enterDelay = 0, on
   const impact = useRef(onImpact);
   impact.current = onImpact;
   const fireFlown = () => flown.current?.();
+  const returned = useRef(onReturned);
+  returned.current = onReturned;
 
   useEffect(() => {
     const all = [tx, ty, rot, sc, op, burst];
@@ -91,12 +108,12 @@ export function DeckFlight({ phase, children, stamp = "Done", enterDelay = 0, on
           op.value = withTiming(0, m.timing(240, "out"), fin => { if (fin) scheduleOnRN(fireFlown); });
           return;
         }
-        const cfg = m.timing(FLY_MS, "out");
-        tx.value = withTiming(70, cfg);
-        ty.value = withTiming(-90, cfg);
-        rot.value = withTiming(10, cfg);
-        op.value = withTiming(0, m.timing(FLY_MS - 50, "out"), fin => { if (fin) scheduleOnRN(fireFlown); });
-      }, m.t(FLY_AT)));
+        const cfg = m.timing(pose.ms, "out");
+        tx.value = withTiming(pose.x, cfg);
+        ty.value = withTiming(pose.y, cfg);
+        rot.value = withTiming(pose.rot, cfg);
+        op.value = withTiming(0, m.timing(pose.ms - 50, "out"), fin => { if (fin) scheduleOnRN(fireFlown); });
+      }, m.t(pose.at)));
       return () => { timers.forEach(clearTimeout); all.forEach(cancelAnimation); };
     }
 
@@ -111,6 +128,8 @@ export function DeckFlight({ phase, children, stamp = "Done", enterDelay = 0, on
       op.value = withTiming(1, m.timing(RETURN_MS * 0.6, "out"));
     }
     timers.push(setTimeout(() => setStampState("smear"), m.t(m.reduced ? DUR.fade : RETURN_MS)));
+    // the smear runs 420ms (180 reduced)
+    timers.push(setTimeout(() => returned.current?.(), m.t(m.reduced ? DUR.fade * 2 : RETURN_MS + 420)));
     return () => { timers.forEach(clearTimeout); all.forEach(cancelAnimation); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);

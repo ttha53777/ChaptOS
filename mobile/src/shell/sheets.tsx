@@ -13,20 +13,29 @@
  *     translateY(sat − 10) scale(.92), 28 radius, black behind, status bar goes light)
  *   - each sheet under another steps back (`.sheet.behind`: −12px, scale .94)
  *   - grabber + header drag to dismiss; past the top detent it rubber-bands at 1/6;
- *     release dismisses past 130pt, or on a flick (> 600pt/s after 30pt), as in the mock
+ *     release dismisses past 130pt, or on a flick (> 600pt/s after 30pt), as in the mock.
+ *     Either way the sheet carries on at the finger's speed (a spring with its velocity)
  *   - sizes: `fit` (content, capped at full height), `tall` (full height), and `half`
  *     (opens at 56%, drags up to tall: two detents)
  *   - scrim tap and Android back close the top sheet
+ *   - the keyboard: the sheet rises only as far as there's room above it, so its header
+ *     never leaves the screen (a tall sheet stays put). What the rise can't cover, the
+ *     footer makes up by riding the keyboard (transform), and the body gets that much
+ *     extra scroll and brings the focused field into view. Closing drops the keyboard too
+ *
+ * `art` + `from`: the drawing in the heading is one element for the sheet's whole life. It
+ * starts where you tapped (Create's slip) and rides the sheet's own progress into the
+ * heading, so a drag down or a cancel carries it back the way it came.
  *
  * Everything per-frame is transform/opacity on the UI thread; a drag can catch a sheet
  * mid-flight. Reduced motion: sheets and the canvas don't travel; the sheet cross-fades
  * in place over the scrim (180ms). Dragging still follows the finger.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ComponentRef, type ReactNode } from "react";
+import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, {
-  interpolate, makeMutable, useAnimatedKeyboard, useAnimatedStyle, withTiming, type SharedValue,
+  makeMutable, useAnimatedKeyboard, useAnimatedReaction, useAnimatedStyle, withSpring, withTiming, type SharedValue,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
@@ -37,9 +46,15 @@ import type { Tone } from "~/theme/palette";
 import { useMotion, useTheme, type Motion } from "~/theme/PaperProvider";
 import { T } from "~/ui/T";
 import { setChrome } from "./chrome";
+import { useKeyboardRoom } from "./keyboard-room";
 import { pressedDim } from "~/motion/press";
 
 export type SheetSize = "fit" | "tall" | "half";
+
+/** Where a heading's drawing comes from: its left edge, its top edge up from the bottom of
+ *  the screen, and its size there. `out` is set while it's away, so the place it left can
+ *  stop drawing its own. */
+export interface ArtFrom { x: number; up: number; size: number; out: SharedValue<number> }
 
 export interface SheetProps {
   open: boolean;
@@ -47,6 +62,10 @@ export interface SheetProps {
   title?: string;
   kicker?: string;
   icon?: IconName;
+  /** A drawing (~/paper/PaperArt, 40 × 40) in the heading instead of the icon tile. */
+  art?: ReactNode;
+  /** The drawing travels here from this spot as the sheet comes up, and back as it goes. */
+  from?: ArtFrom | null;
   /** The header tile's tone (the edge above the sheet is always butter, as on the web). */
   tone?: Tone;
   size?: SheetSize;
@@ -138,6 +157,8 @@ export function Sheet(props: SheetProps) {
 /* ── the host ─────────────────────────────────────────────────────────────────── */
 const CANVAS_SCALE = 0.92;
 const CANVAS_RADIUS = 28;
+/** A drawing's own size, and its size in a heading. */
+const ART = 40, HEAD_ART = 36;
 
 export function SheetHost({ children }: { children: ReactNode }) {
   const list = useSyncExternalStore(subscribe, snapshot, snapshot);
@@ -204,12 +225,23 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
   // configs built on the JS side: worklets can capture these objects, not call m.timing().
   // Memoized so the pan gesture isn't rebuilt every time the owner re-renders.
   const travelCfg = useMemo(() => m.timing(dur, "sheet"), [m, dur]);
-  const snapCfg = useMemo(() => m.timing(m.reduced ? DUR.fade : DUR.move + 80, "sheet"), [m]);
+  const fadeCfg = useMemo(() => m.timing(DUR.fade, "out"), [m]);
+  const snapSpring = useMemo(() => m.spring("sheet"), [m]);
+  const awaySpring = useMemo(() => ({ ...m.spring("away"), overshootClamping: true }), [m]);
+  const reduced = m.reduced;
   const key = entry.key;
   const onClose = useRef(props.onClose);
   onClose.current = props.onClose;
-  const gone = () => drop(key);
   const requestClose = () => onClose.current();
+  // Thrown away by hand: the spring already carrying it off must not be replaced by the
+  // ordinary close when `open` turns false a moment later.
+  const thrown = useRef(false);
+  const throwAway = () => { thrown.current = true; onClose.current(); };
+  const gone = () => {
+    // The owner kept it open (a close it refused): bring it back rather than leave it off screen.
+    if (entry.props.open) { thrown.current = false; startOpen(); return; }
+    drop(key);
+  };
 
   // open / close driven by the `open` prop. A layout effect, so the travel starts in the
   // same frame the sheet is committed rather than a frame (or a busy JS turn) later.
@@ -230,11 +262,14 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
   useLayoutEffect(() => {
     if (props.open) {
       wasOpen.current = true;
+      thrown.current = false;
       if (size === "fit" && !h.value) waitingForSize.current = true;
       else startOpen();
     } else if (wasOpen.current || progress.value > 0) {
       wasOpen.current = false;
       waitingForSize.current = false;
+      Keyboard.dismiss();
+      if (thrown.current) { thrown.current = false; return; }
       const done = (fin?: boolean) => { "worklet"; if (fin) scheduleOnRN(gone); };
       if (m.reduced) fade.value = withTiming(0, m.timing(DUR.fade, "out"), f => { progress.value = 0; done(f); });
       else progress.value = withTiming(0, travelCfg, done);
@@ -262,19 +297,41 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
       const H = h.value || fullH;
       const fromRest = (restAt - progress.value) * H; // pt dragged below the lower detent
       const flick = e.velocityY > 600 && fromRest > 30;
+      // the finger's speed, in progress per second (damped past the top, as the drag was)
+      const v = -e.velocityY / H / (progress.value > 1 ? 6 : 1);
       if (fromRest > 130 || flick) {
-        progress.value = withTiming(0, travelCfg, fin => { if (fin) scheduleOnRN(gone); });
-        scheduleOnRN(requestClose);
+        const done = (fin?: boolean) => { "worklet"; if (fin) scheduleOnRN(gone); };
+        progress.value = reduced ? withTiming(0, fadeCfg, done) : withSpring(0, { ...awaySpring, velocity: Math.min(0, v) }, done);
+        scheduleOnRN(throwAway);
         return;
       }
       // snap to the nearest detent, judged on where the flick would carry it
       const projected = progress.value - (e.velocityY * 0.15) / H;
       const target = size === "half" && Math.abs(projected - 1) < Math.abs(projected - restAt) ? 1 : restAt;
-      progress.value = withTiming(target, snapCfg);
+      progress.value = reduced ? withTiming(target, fadeCfg) : withSpring(target, { ...snapSpring, velocity: v });
     },
   });
 
   const kb = useAnimatedKeyboard();
+  const fit = size === "fit";
+  const bottomInset = insets.bottom;
+  // How much of the keyboard the sheet answers by rising (there's room above it), and how
+  // much is left over for the footer and the body. The keyboard covers the safe-area pad.
+  const rise = () => {
+    "worklet";
+    const H = h.value || fullH;
+    const room = Math.max(0, fit ? fullH - H : (1 - restAt) * fullH - Math.max(0, progress.value - restAt) * fullH);
+    return Math.min(Math.max(0, kb.height.value - bottomInset), room);
+  };
+  const room = useKeyboardRoom({
+    active: props.open && !above && !props.bare,
+    rises: () => Math.max(0, fit ? fullH - (h.value || fullH) : (1 - restAt) * fullH),
+    bottomInset,
+    ms: m.t(240),
+  });
+  const footLift = useAnimatedStyle(() => ({
+    transform: [{ translateY: -(Math.max(0, kb.height.value - bottomInset) - rise()) }],
+  }));
   const frame = useAnimatedStyle(() => {
     const H = h.value || fullH;
     // reduced motion: progress jumps to its detent and `fade` carries the change
@@ -283,11 +340,37 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
     return {
       opacity: fade.value * (h.value || size !== "fit" ? 1 : 0),
       transform: [
-        { translateY: travel - kb.height.value - 12 * back },
+        // a sheet under another doesn't answer the keyboard: it belongs to the one on top
+        { translateY: travel - rise() * (1 - back) - 12 * back },
         { scale: 1 - 0.06 * back },
       ],
     };
   });
+
+  // The heading's drawing: laid at the frame's top left, moved to its slot in the head, and
+  // while the sheet is on its way, somewhere on the line from `from`.
+  const root = useRef<ComponentRef<typeof View>>(null);
+  const slot = useRef<ComponentRef<typeof View>>(null);
+  const rest = useMemo(() => makeMutable<{ x: number; y: number } | null>(null), []);
+  const from = props.from ?? null;
+  const fx = from?.x ?? 0, fUp = from?.up ?? 0, fSize = from?.size ?? ART, out = from?.out;
+  const flies = !!from && !reduced;
+  const artStyle = useAnimatedStyle(() => {
+    const r = rest.value;
+    if (!r) return { opacity: 0, transform: [] };
+    const H = h.value || fullH;
+    const u = flies ? Math.min(1, Math.max(0, 1 - progress.value)) : 0;
+    return {
+      opacity: 1,
+      transform: [
+        { translateX: r.x + (fx - r.x) * u },
+        // the frame is already `u × H` down; the rest is the line between the two places
+        { translateY: r.y + u * (H - r.y - fUp) - u * H },
+        { scale: (HEAD_ART + (fSize - HEAD_ART) * u) / ART },
+      ],
+    };
+  });
+  useAnimatedReaction(() => (flies && progress.value > 0.004 ? 1 : 0), (v, was) => { if (out && v !== was) out.value = v; }, [flies, out]);
 
   const height = size === "fit" ? undefined : fullH;
   const bottomPad = props.footer ? 0 : insets.bottom;
@@ -296,6 +379,7 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
 
   return (
     <Animated.View
+      ref={root}
       style={[styles.frame, { height, maxHeight: fullH }, frame]}
       pointerEvents={props.open ? "box-none" : "none"}
       onLayout={size === "fit" ? ev => {
@@ -322,7 +406,10 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
               </View>
             ) : (props.title || props.kicker) ? (
               <View style={styles.head}>
-                {props.icon ? <Tile icon={props.icon} tone={tone} size={32} /> : null}
+                {props.art ? (
+                  <View ref={slot} collapsable={false} style={styles.slot}
+                    onLayout={() => { if (root.current) slot.current?.measureLayout(root.current, (x, y) => { rest.value = { x, y }; }, () => {}); }} />
+                ) : props.icon ? <Tile icon={props.icon} tone={tone} size={32} /> : null}
                 <View style={{ flex: 1, minWidth: 0 }}>
                   {props.kicker ? <T v="kicker" color={c.ink3}>{props.kicker}</T> : null}
                   {props.title ? <T v="subhead" accessibilityRole="header" numberOfLines={1} style={styles.title}>{props.title}</T> : null}
@@ -337,8 +424,9 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
           <View style={[size !== "fit" && { flex: 1 }, { paddingBottom: bottomPad }]}>{props.children}</View>
         ) : (
           <ScrollView
+            {...room.scrollProps}
             style={size === "fit" ? styles.fitScroll : { flex: 1 }}
-            contentContainerStyle={[styles.body, paper && styles.pBody, { paddingBottom: (paper ? 20 : 18) + bottomPad }]}
+            contentContainerStyle={[styles.body, paper && styles.pBody, { paddingBottom: (paper ? 20 : 18) + bottomPad + (fit ? 0 : room.androidPad) }]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
@@ -347,9 +435,10 @@ function SheetFrame({ entry, above, m }: { entry: Entry; above?: SharedValue<num
           </ScrollView>
         )}
         {props.footer ? (
-          <View style={[styles.foot, paper && styles.pFoot, { borderTopColor: c.line, backgroundColor: paper ? c.paper : c.paper2, paddingBottom: 12 + insets.bottom }]}>{props.footer}</View>
+          <Animated.View style={[styles.foot, paper && styles.pFoot, { borderTopColor: c.line, backgroundColor: paper ? c.paper : c.paper2, paddingBottom: 12 + insets.bottom }, footLift]}>{props.footer}</Animated.View>
         ) : null}
       </View>
+      {props.art ? <Animated.View pointerEvents="none" style={[styles.art, artStyle]}>{props.art}</Animated.View> : null}
     </Animated.View>
   );
 }
@@ -394,6 +483,8 @@ const styles = StyleSheet.create({
   grab: { paddingTop: 9, paddingBottom: 2, alignItems: "center" },
   grabBar: { width: 40, height: 5, borderRadius: 3 },
   head: { flexDirection: "row", alignItems: "center", gap: 11, paddingTop: 8, paddingHorizontal: 16, paddingBottom: 12 },
+  slot: { width: HEAD_ART, height: HEAD_ART },
+  art: { position: "absolute", left: 0, top: 0, width: ART, height: ART, transformOrigin: "0% 0%" },
   title: { fontSize: 19, letterSpacing: -0.45 },
   floatX: { position: "absolute", top: 14, right: 14, zIndex: 3 },
   x: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },

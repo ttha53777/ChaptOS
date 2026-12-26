@@ -7,7 +7,9 @@
  *
  * It rides just above the tab bar (chrome.tabBar), and drops to the bottom edge over a
  * sheet, as in the mock. Enters with the spring lift (translateY 20 → 0, scale .96 → 1);
- * reduced motion: a fade. Swipe down or tap the × to dismiss early.
+ * reduced motion: a fade. When one replaces another it dips 8pt and lifts again (200ms;
+ * reduced: a quick fade), so a second message is noticed rather than swapped in silently.
+ * Swipe down or tap the × to dismiss early.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -61,6 +63,8 @@ export const toast = {
     set({ tone: "rose", icon: "alert", ...opts, msg, id: ++nextId, kind: "error", ms: 4200 });
   },
   dismiss() { set(null); },
+  /** Put away a message that has nothing left to offer; one with an Undo stays. */
+  clear() { if (current && !current.undo) set(null); },
 };
 
 const useCurrent = () => useSyncExternalStore(cb => { subs.add(cb); return () => { subs.delete(cb); }; }, () => current, () => current);
@@ -78,9 +82,13 @@ export function ToastHost() {
   // keep the last item drawn while it animates out
   useEffect(() => {
     if (item) {
+      const replacing = shown != null;
       setShown(item);
       drag.value = 0;
-      vis.value = withTiming(1, m.timing(m.reduced ? DUR.fade : 350, m.reduced ? "out" : "spring"));
+      if (replacing) {
+        vis.value = Math.min(vis.value, 0.6);
+        vis.value = withTiming(1, m.timing(200, m.reduced ? "out" : "spring"));
+      } else vis.value = withTiming(1, m.timing(m.reduced ? DUR.fade : 350, m.reduced ? "out" : "spring"));
     } else {
       vis.value = withTiming(0, m.timing(DUR.fade, "out"), fin => { if (fin) scheduleOnRN(setShown, null); });
     }
@@ -102,7 +110,8 @@ export function ToastHost() {
     },
   });
 
-  const style = useAnimatedStyle(() => m.reduced
+  const reduced = m.reduced;
+  const style = useAnimatedStyle(() => reduced
     ? { opacity: vis.value, transform: [{ translateY: drag.value }] }
     : {
       opacity: Math.min(1, vis.value * 1.6),

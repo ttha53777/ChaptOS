@@ -5,13 +5,14 @@
 import { Redirect, router } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CreateLab } from "~/lab/create";
 import { MeetingsLab } from "~/lab/meetings";
 import { ProgrammingLab } from "~/lab/programming";
 import { MediaLab } from "~/lab/media";
 import { PartiesLab } from "~/lab/parties";
-import { SheetDurationLab, ShellLab, TabBarLab } from "~/lab/shell";
+import { CascadeLab, SheetDurationLab, ShellLab, TabBarLab } from "~/lab/shell";
 import { AnnouncementLab, BandLab, CountdownLab, SwipeLab } from "~/lab/today";
-import { CheckTickLab, CrowdLab, EnvelopeLab, ShuffleLab, TaskDoneLab, VoteLab } from "~/lab/tasks";
+import { CheckTickLab, CrowdLab, EnvelopeLab, ListChangeLab, ShuffleLab, TaskDoneLab, TaskRowLab, VoteCardLab, VoteLab } from "~/lab/tasks";
 import { ActionItemLab, ExcuseFileLab, PinLab } from "~/lab/timeline";
 import { DevelopLab } from "~/lab/members";
 import { JarLab, PunchLab } from "~/lab/more";
@@ -55,6 +56,7 @@ function Lab() {
               options={[{ value: 1, label: "1×" }, { value: 4, label: "4× slow" }]} />
           </View>
         </View>
+        <CreateLab />
         <DevelopLab />
         <PunchLab />
         <JarLab />
@@ -67,6 +69,9 @@ function Lab() {
         <PinLab />
         <ExcuseFileLab />
         <ActionItemLab />
+        <TaskRowLab />
+        <VoteCardLab />
+        <ListChangeLab />
         <TaskDoneLab />
         <ShuffleLab />
         <CheckTickLab />
@@ -78,6 +83,7 @@ function Lab() {
         <ProgrammingLab />
         <PartiesLab />
         <MediaLab />
+        <CascadeLab />
         <SheetDurationLab />
         <ShellLab />
         <BandLab />
