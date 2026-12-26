@@ -307,8 +307,7 @@ html[data-theme="dusk"] .igp-hi::before{opacity:var(--pp-mark-op,.42)}
 .igp-sheet[open]{animation:igp-pop .32s var(--ease-spring)}
 .igp-sheet::backdrop{background:var(--scrim)}
 .igp-sheet-h{display:flex; align-items:center; gap:13px; padding:18px 20px 4px}
-.igp-sheet-h .tile{width:42px; height:42px; flex:none; border-radius:13px; display:grid; place-items:center; background:var(--rose-soft); border:1.5px solid var(--rose-bd); color:var(--rose-ink); transform:rotate(-4deg)}
-.igp-sheet-h .tile .pp-ic{width:20px; height:20px}
+.igp-sheet-h .pp-art{width:42px; height:42px}
 .igp-sheet-h p{font-family:var(--mono); font-size:.64rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3)}
 .igp-sheet-h h3{font-family:var(--display); font-weight:600; font-size:1.3rem; letter-spacing:-.025em; line-height:1.15}
 .igp-sheet-h .igp-iconbtn{margin-left:auto; align-self:flex-start}

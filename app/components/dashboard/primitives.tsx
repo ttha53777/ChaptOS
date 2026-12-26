@@ -2,7 +2,8 @@ import React, { useEffect, useId, useRef } from "react";
 import type { BrotherStatus, TaskStatus, Task } from "../../data";
 import { BROTHER_STYLES, TASK_STYLES, TASK_URGENCY_STYLES } from "./styles";
 import { taskUrgency } from "@/lib/tasks/urgency";
-import { PaperTile, type PaperIconName, type PaperTone } from "../paper/PaperIcon";
+import type { PaperTone } from "../paper/PaperIcon";
+import { PaperArt, type PaperArtName } from "../paper/PaperArt";
 
 export function StatusBadge({ status }: { status: BrotherStatus }) {
   return (
@@ -49,28 +50,42 @@ export function Card({ children, className = "", id, onClick, style }: {
 /** Selector matching every focusable element inside the modal. */
 const FOCUSABLE = 'a[href], area[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])';
 
-/** Paper's header tile when a caller doesn't pick one: read off the title, so
- *  every existing modal gets the mock's composer header without a per-site edit.
- *  First match wins; anything unmatched gets the plain lilac pencil. */
-const PAPER_HEADS: [RegExp, PaperIconName, PaperTone][] = [
-  [/delete|leave|cancel|remove/i,                      "door",    "rose"],
-  [/expense|revenue|payment|budget|dues|transaction|reimburse|txn|plan/i, "wallet", "butter"],
-  [/attendance|check-?in|excuse/i,                     "check",   "mint"],
-  [/task|deadline|poll/i,                              "box",     "peach"],
-  [/instagram|post/i,                                  "camera",  "rose"],
-  [/service|hours/i,                                   "heart",   "rose"],
-  [/doc|folder|move/i,                                 "folder",  "sky"],
-  [/idea|wrap|board|fix/i,                             "board",   "lilac"],
-  [/announcement/i,                                    "pin",     "lilac"],
-  [/approve|join|member|organization/i,                "people",  "lilac"],
-  [/event|meeting|semester|party|calendar/i,           "cal",     "sky"],
+/** The drawing that leads a pop-up's heading when a caller doesn't pick one:
+ *  read off the title. First match wins; anything unmatched gets the lilac
+ *  pencil. Titles that carry a name someone typed (Delete “…”?, Move "…") are
+ *  matched on their opening verb, first, so the name can't pick the drawing. */
+const PAPER_HEADS: [RegExp, PaperArtName, PaperTone][] = [
+  [/^(delete|remove|take|revoke|discard)\b/i,          "trash",     "rose"],
+  [/^(leave|cancel)\b/i,                               "door",      "rose"],
+  [/^decline\b/i,                                      "people",    "rose"],
+  [/^move "/i,                                         "folder",    "sky"],
+  [/^(approve|submit) excuse$|to excuse$/i,            "excuse",    "lilac"],
+  [/^approve\b/i,                                      "people",    "lilac"],
+  [/^choose\b|group plan|a quote/i,            "card",      "lilac"],
+  [/reimburse/i,                                       "reimburse", "butter"],
+  [/revenue/i,                                         "coins",     "mint"],
+  [/payment|dues/i,                                    "coins",     "butter"],
+  [/expense|budget|transaction/i,                      "wallet",    "butter"],
+  [/attendance|check-?in|event to log/i,               "ticket",    "mint"],
+  [/poll/i,                                            "ballot",    "lilac"],
+  [/task|deadline/i,                                   "task",      "butter"],
+  [/instagram|post\b/i,                                "ig",        "rose"],
+  [/service|hours/i,                                   "heart",     "rose"],
+  [/folder/i,                                          "folder",    "sky"],
+  [/doc\b/i,                                           "doc",       "sky"],
+  [/announcement/i,                                    "note",      "butter"],
+  [/idea/i,                                            "bulb",      "butter"],
+  [/wrap|board|^one step to|off the timeline/i,        "board",     "lilac"],
+  [/party/i,                                           "popper",    "rose"],
+  [/event|meeting|semester|calendar/i,                 "event",     "sky"],
+  [/join|member|organization/i,                        "people",    "lilac"],
 ];
-function paperHeadFor(title: string | undefined): [PaperIconName, PaperTone] {
-  for (const [re, icon, tone] of PAPER_HEADS) if (title && re.test(title)) return [icon, tone];
+function paperHeadFor(title: string | undefined): [PaperArtName, PaperTone] {
+  for (const [re, art, tone] of PAPER_HEADS) if (title && re.test(title)) return [art, tone];
   return ["pencil", "lilac"];
 }
 
-export function Modal({ title, ariaLabel, onClose, children, tone = "slate", dismissable = true, maxWidthClass = "max-w-md", hideHeader = false, icon, accent }: {
+export function Modal({ title, ariaLabel, onClose, children, tone = "slate", dismissable = true, maxWidthClass = "max-w-md", hideHeader = false, art, accent }: {
   /** Header text. When omitted/empty the header bar is dropped entirely (body-only
    *  modal) — but the ✕ button rides along in the header, so a dismissable modal
    *  with no title still gets a minimal header bar carrying just the close button. */
@@ -97,10 +112,10 @@ export function Modal({ title, ariaLabel, onClose, children, tone = "slate", dis
    *  modal keeps a subtle ✕ floating in the top-right corner. Use when the body
    *  owns its own title treatment (e.g. the poll ballot's serif question). */
   hideHeader?: boolean;
-  /** Paper aesthetic only: the tilted icon tile that leads the header, as on the
+  /** Paper aesthetic only: the drawing that leads the header, as on the
    *  mock's composer sheets. Defaults from the title (see PAPER_HEADS). Ignored
    *  under Ledger. */
-  icon?: PaperIconName;
+  art?: PaperArtName;
   /** Paper aesthetic only: the pastel the tile and the panel's hard shadow take. */
   accent?: PaperTone;
 }) {
@@ -111,9 +126,9 @@ export function Modal({ title, ariaLabel, onClose, children, tone = "slate", dis
   // The <h3 id={titleId}> only renders when the header bar does, so pointing
   // aria-labelledby at it otherwise would dangle. Fall back to aria-label.
   const titleRendered = !hideHeader && !!title;
-  const [autoIcon, autoAccent] = paperHeadFor(title ?? ariaLabel);
-  const headIcon = icon ?? autoIcon;
-  const headAccent = accent ?? (icon ? "lilac" : autoAccent);
+  const [autoArt, autoAccent] = paperHeadFor(title ?? ariaLabel);
+  const headArt = art ?? autoArt;
+  const headAccent = accent ?? (art ? "lilac" : autoAccent);
 
   // Callers pass an inline arrow for onClose, so its identity changes on every
   // parent render. Read it through a ref: an effect that depended on it would
@@ -196,7 +211,7 @@ export function Modal({ title, ariaLabel, onClose, children, tone = "slate", dis
       >
         {!hideHeader && (title || dismissable) && (
           <div className={`ui-modal-head flex shrink-0 items-center justify-between gap-3 border-b px-6 py-4 ${dusk ? "border-[rgba(var(--ink-rgb),0.07)]" : "border-[rgba(var(--ink-rgb),0.07)]"}`}>
-            {title && <PaperTile icon={headIcon} tone={headAccent} />}
+            {title && <PaperArt name={headArt} tone={headAccent} />}
             <h3 id={titleId} className={`ui-modal-title text-[15px] font-semibold ${dusk ? "text-[color:var(--ink)]" : "text-[color:var(--ink)]"}`}>{title}</h3>
             {dismissable && (
               <button type="button" onClick={onClose} aria-label="Close dialog" className={`ui-modal-x flex h-10 w-10 items-center justify-center rounded-lg transition-colors sm:h-7 sm:w-7 ${dusk ? "text-[color:var(--muted)] hover:bg-[rgba(var(--ink-rgb),0.08)] hover:text-[color:var(--ink)]" : "text-[color:var(--faint)] hover:bg-[rgba(var(--ink-rgb),0.08)] hover:text-white"}`}>

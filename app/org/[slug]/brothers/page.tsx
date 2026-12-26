@@ -31,7 +31,8 @@ import { useIsOrgAdmin } from "../../../hooks/useIsOrgAdmin";
 import { useTrackedMetrics } from "../../../hooks/useTrackedMetrics";
 import { useMeasuredMetrics } from "../../../hooks/useMeasuredMetrics";
 import { anyMeasured } from "@/lib/tracked-metrics";
-import { PaperIcon, PaperTile, type PaperIconName } from "../../../components/paper/PaperIcon";
+import { PaperIcon, type PaperIconName } from "../../../components/paper/PaperIcon";
+import { CardHeading, PaperArt } from "../../../components/paper/PaperArt";
 import { InviteLinkSheet, InviteLinkChip, useActiveInvites } from "../../../components/members/InviteLinkSheet";
 import { todayStr } from "../../../lib/dates";
 import { filterRoster, rosterCsv, rosterKpis, rosterSummary, standingHint, statusCounts as statusCountsOf } from "@/lib/dashboard/roster";
@@ -716,8 +717,8 @@ export default function BrothersPage() {
             {/* ── Roster ── */}
             <section ref={rosterRef} className="card roster" style={{ marginTop: 14 }} aria-label="Roster">
               <div className="card-h">
-                <PaperTile icon="people" tone="sky" />
-                <h2>Roster <span className="count-chip" style={{ color: "var(--muted)", background: "var(--card-2)" }}>{filtered.length} shown</span></h2>
+                <CardHeading art="people" tone="sky">Roster</CardHeading>
+                <span className="count-chip" style={{ color: "var(--muted)", background: "var(--card-2)" }}>{filtered.length} shown</span>
                 <div className="roster-tools">
                   <div className="filters">
                     {statusChips.map(chip => (
@@ -764,6 +765,7 @@ export default function BrothersPage() {
                       <tr className="empty-row">
                         <td colSpan={colCount}>
                           <div className="roster-empty">
+                            <PaperArt name="people" tone="sky" className="lg" />
                             <div className="t">No one&rsquo;s on the roster yet</div>
                             <div className="h">
                               Share an invite link. {v("Member", true)} sign in with Google,
@@ -780,7 +782,12 @@ export default function BrothersPage() {
                         </td>
                       </tr>
                     ) : filtered.length === 0 ? (
-                      <tr className="empty-row"><td colSpan={colCount}>No {v("Member", true).toLowerCase()} match your filters.</td></tr>
+                      <tr className="empty-row"><td colSpan={colCount}>
+                        <div className="roster-empty">
+                          <PaperArt name="search" tone="butter" className="lg" />
+                          <span>No {v("Member", true).toLowerCase()} match your filters.</span>
+                        </div>
+                      </td></tr>
                     ) : (
                       filtered.map(b => {
                         const status = getBrotherStatus(b, THRESHOLDS, measured);

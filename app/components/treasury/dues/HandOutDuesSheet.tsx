@@ -19,7 +19,8 @@ import { daysBetween } from "@/lib/dues-ledger";
 import { resolveTargets, type DuesTargetSpec, type ExistingCharge, type RateRow } from "@/lib/dues-targets";
 import { apiErrorMessage } from "../../../lib/api";
 import { BrotherAvatar } from "../../BrotherAvatar";
-import { PaperIcon } from "../../paper/PaperIcon";
+import { PaperIcon, type PaperTone } from "../../paper/PaperIcon";
+import { PaperArt, type PaperArtName } from "../../paper/PaperArt";
 import type { DuesPerson } from "./DuesTab";
 import { issueCharge, parseDollars, type DuesAudienceBody } from "./dues-api";
 import { fmtDay, money, plural } from "./dues-ui";
@@ -212,7 +213,7 @@ export function HandOutDuesSheet({
       <div className="du-scrim" onClick={onClose} aria-hidden="true" />
       <section className="du-sheet" role="dialog" aria-modal="true" aria-label={`Hand out ${duesWord.toLowerCase()}`}>
         <div className="du-sh-h">
-          <span className="du-g"><PaperIcon name="jar" /></span>
+          <PaperArt name="jar" tone="butter" />
           <div><h3>Hand out {duesWord.toLowerCase()}</h3><p>Puts a charge on people’s tabs. Nothing hits the books until they pay.</p></div>
           <button type="button" className="du-x" onClick={onClose} aria-label="Close"><PaperIcon name="x" /></button>
         </div>
@@ -224,9 +225,9 @@ export function HandOutDuesSheet({
               <span className="du-num">1</span><h4>Who’s paying?</h4><span className="du-rail" />
               <div className="du-body">
                 <div className="du-modes">
-                  <ModeB k="all" cur={who} set={setWho} icon="people" t="Everyone" s="The whole roster, one amount" c="sky" />
-                  <ModeB k="role" cur={who} set={setWho} icon="star" t="By role" s="A rate for each role" c="lilac" />
-                  <ModeB k="pick" cur={who} set={setWho} icon="hand" t="Pick people" s="Fines, shirts, one-offs" c="peach" />
+                  <ModeB k="all" cur={who} set={setWho} art="people" t="Everyone" s="The whole roster, one amount" c="sky" />
+                  <ModeB k="role" cur={who} set={setWho} art="rosette" t="By role" s="A rate for each role" c="lilac" />
+                  <ModeB k="pick" cur={who} set={setWho} art="nametag" t="Pick people" s="Fines, shirts, one-offs" c="peach" />
                 </div>
                 <div className="du-who-panel">
                   {who === "all" && <>
@@ -406,10 +407,10 @@ function Ln({ l, v }: { l: string; v: string }) {
   return <div className="du-ln"><span className="du-l"><span>{l}</span></span><span className="du-v">{v}</span></div>;
 }
 
-function ModeB({ k, cur, set, icon, t, s, c }: { k: SheetMode; cur: SheetMode; set: (m: SheetMode) => void; icon: "people" | "star" | "hand"; t: string; s: string; c: string }) {
+function ModeB({ k, cur, set, art, t, s, c }: { k: SheetMode; cur: SheetMode; set: (m: SheetMode) => void; art: PaperArtName; t: string; s: string; c: PaperTone }) {
   return (
     <button type="button" className="du-mode" style={{ "--c": `var(--pp-${c})` } as React.CSSProperties} aria-pressed={cur === k} onClick={() => set(k)}>
-      <span className="du-g"><PaperIcon name={icon} /></span>
+      <PaperArt name={art} tone={c} />
       <div><b>{t}</b><small>{s}</small></div>
     </button>
   );

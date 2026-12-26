@@ -3,6 +3,7 @@ import type { ActivityEntry } from "../../../data";
 import type { ActivityCategory } from "@/lib/activity-category";
 import { useVocab } from "../../../hooks/useVocab";
 import type { PaperTone } from "../../paper/PaperIcon";
+import { CardHeading } from "../../paper/PaperArt";
 import { SectionError } from "./SectionError";
 import { PaperTile } from "../../paper/PaperIcon";
 
@@ -71,8 +72,7 @@ export function ActivityRail({
       onKeyDown={open ? e => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(e.currentTarget); } } : undefined}
     >
       <div className="card-h">
-        <PaperTile icon="clock" tone="rose" />
-        <h2>Activity</h2>
+        <CardHeading art="news" tone="rose">Activity</CardHeading>
         <div className="right">
           <span className="sub">Recent</span>
         </div>

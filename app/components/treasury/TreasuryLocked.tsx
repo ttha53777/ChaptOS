@@ -1,4 +1,5 @@
 import React from "react";
+import { PaperArt } from "../paper/PaperArt";
 
 /**
  * What a member without MANAGE_TREASURY sees on a treasury whose books were
@@ -50,12 +51,7 @@ export function TreasuryLocked({
 
   return (
     <div className="tr-locked">
-      <span className="lglyph">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="4" y="10" width="16" height="11" rx="2.4" />
-          <path d="M8 10V7a4 4 0 018 0v3" />
-        </svg>
-      </span>
+      <PaperArt name="lock" tone="lilac" className="lg" />
       <h2>The books aren&apos;t open yet.</h2>
       <p>
         Your chapter hasn&apos;t started recording finances here. Once the books are

@@ -16,6 +16,7 @@ import React, { useEffect, useRef, useState } from "react";
 import type { DuesChargeSummary } from "@/lib/api-types/dues";
 import { apiErrorMessage } from "../../../lib/api";
 import { PaperIcon } from "../../paper/PaperIcon";
+import { PaperArt } from "../../paper/PaperArt";
 import { updateCharge, voidCharge } from "./dues-api";
 import { money, plural } from "./dues-ui";
 
@@ -70,7 +71,7 @@ export function ChargeEditSheet({ charge, today, onClose, onSaved, onTakenBack }
       <div className="du-scrim" onClick={onClose} aria-hidden="true" />
       <section className="du-sheet du-sheet-sm" role="dialog" aria-modal="true" aria-label={`Edit ${charge.name}`}>
         <div className="du-sh-h">
-          <span className="du-g"><PaperIcon name="pencil" /></span>
+          <PaperArt name="pencil" tone="butter" />
           <div><h3>Edit charge</h3><p>{charge.audienceLabel} · {plural(charge.people, "person", "people")} · {money(charge.total)} billed</p></div>
           <button type="button" className="du-x" onClick={onClose} aria-label="Close"><PaperIcon name="x" /></button>
         </div>

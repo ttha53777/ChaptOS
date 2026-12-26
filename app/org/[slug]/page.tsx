@@ -33,7 +33,7 @@ import { trackedCount } from "@/lib/tracked-metrics";
 import type { BuiltinMetricId } from "@/lib/onboarding/kinds";
 import { isAttendanceExempt } from "@/lib/thresholds";
 import { taskUrgency, type TaskUrgency } from "@/lib/tasks/urgency";
-import { Sidebar, SvgIcon, isNavVisible } from "../../components/Sidebar";
+import { Sidebar, isNavVisible } from "../../components/Sidebar";
 import { OrgLogo } from "../../components/OrgSwitcher";
 import { WelcomeTour } from "../../components/welcome-tour/WelcomeTour";
 import { BrotherAvatar } from "../../components/BrotherAvatar";
@@ -49,7 +49,7 @@ import { CalendarInviteCard } from "../../components/timeline/CalendarInvite";
 import { isEventTypeVisibleInPicker } from "../../../lib/event-types";
 import { MemberSpotlight } from "../../components/members/MemberSpotlight";
 import { Card, Modal, ConfirmDialog, FieldLabel } from "../../components/dashboard/primitives";
-import { KPI_ICONS, SECTION_IDS, inputDuskCls, btnDuskGhostCls, btnDuskActionCls } from "../../components/dashboard/styles";
+import { SECTION_IDS, inputDuskCls, btnDuskGhostCls, btnDuskActionCls } from "../../components/dashboard/styles";
 import { type Announcement } from "../../components/dashboard/AnnouncementCard";
 import { AnnouncementEditor } from "../../components/dashboard/AnnouncementEditor";
 import "../../components/dashboard/dashboard-ledger.css";
@@ -88,7 +88,8 @@ import { DEFAULT_DASHBOARD_LAYOUT, type DashCardId, type DashStatId, type Dashbo
 import { BillingAlert } from "../../components/dashboard/BillingAlert";
 import { apiErrorMessage, orgFetch, requestJson } from "../../lib/api";
 import { todayStr } from "../../lib/dates";
-import type { PaperIconName } from "../../components/paper/PaperIcon";
+import type { PaperIconName, PaperTone } from "../../components/paper/PaperIcon";
+import { PaperArt, type PaperArtName } from "../../components/paper/PaperArt";
 import type { MetricSnapshot } from "@/lib/metrics";
 
 // ─── Activity ID counter (module-level, reset-safe) ───────────────────────────
@@ -113,13 +114,13 @@ type KPIDrawerKey = "attendance" | "dues" | "gpa" | "service" | "treasury" | "do
 /** Stable empty list, so a disabled Events page doesn't re-derive the queue every render. */
 const NO_WRAP_UPS: { id: number; title: string; dueDate: string | null }[] = [];
 
-const DRAWER_CONFIGS: Record<KPIDrawerKey, { title: string; tone: string; iconKey: string }> = {
-  attendance: { title: "Avg Attendance",   tone: "info", iconKey: "attendance" },
-  dues:       { title: "Dues",             tone: "gold", iconKey: "dues"       },
-  gpa:        { title: "Chapter GPA",      tone: "vio",  iconKey: "gpa"        },
-  service:    { title: "Service Hours",    tone: "ok",   iconKey: "service"    },
-  treasury:   { title: "Treasury Balance", tone: "vio",  iconKey: "treasury"   },
-  door:       { title: "Door Revenue",     tone: "rose", iconKey: "door"       },
+const DRAWER_CONFIGS: Record<KPIDrawerKey, { title: string; art: PaperArtName; tone: PaperTone }> = {
+  attendance: { title: "Avg Attendance",   art: "ticket", tone: "mint"   },
+  dues:       { title: "Dues",             art: "coins",  tone: "butter" },
+  gpa:        { title: "Chapter GPA",      art: "grades", tone: "lilac"  },
+  service:    { title: "Service Hours",    art: "heart",  tone: "rose"   },
+  treasury:   { title: "Treasury Balance", art: "wallet", tone: "mint"   },
+  door:       { title: "Door Revenue",     art: "coins",  tone: "mint"   },
 };
 
 function KPIDetailDrawer({
@@ -481,9 +482,7 @@ function KPIDetailDrawer({
         {cfg && (
           <>
             <div className="dd-head">
-              <div className={`dd-icon ${cfg.tone}`}>
-                <SvgIcon d={KPI_ICONS[cfg.iconKey] ?? ""} />
-              </div>
+              <PaperArt name={cfg.art} tone={cfg.tone} />
               <h2 className="dd-title">{drawerTitle}</h2>
               <button onClick={onClose} className="dd-x" aria-label="Close">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -739,7 +738,6 @@ function WidgetDetailDrawer({
       <div className={`dash-drawer ${isOpen ? "" : "closed"}`}>
         {cfg && (
           <>
-            <div className={`dd-accent ${cfg.tone}`} />
             <div className="dd-head">
               <h2 className="dd-title">{cfg.title}</h2>
               <button onClick={onClose} className="dd-x" aria-label="Close">
@@ -783,9 +781,7 @@ function CustomMetricDetailDrawer({
         {snap && (
           <>
             <div className="dd-head">
-              <div className="dd-icon">
-                <SvgIcon d={KPI_ICONS["custom"] ?? ""} />
-              </div>
+              <PaperArt name="bars" tone="lilac" />
               <h2 className="dd-title">{snap.name}</h2>
               <button onClick={onClose} className="dd-x" aria-label="Close">
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -2151,7 +2147,7 @@ export default function Home() {
       onRetry={retrySections}
     />
   ) };
-  if (feature("operations", "brother-tracking")) dashCards.members = { label: v("Member", true), icon: "people", tone: "mint", blurb: "Who's here, who's drifting", wide: true, node: (
+  if (feature("operations", "brother-tracking")) dashCards.members = { label: v("Member", true), icon: "people", art: "people", tone: "sky", blurb: "Who's here, who's drifting", wide: true, node: (
     <MembersCard
       brothers={brotherList}
       loading={!rosterLoaded}
@@ -2193,7 +2189,7 @@ export default function Home() {
       onAddEvent={canEvents && eventsEnabled ? () => setActiveModal("event") : undefined}
     />
   ) };
-  if (financeEnabled) dashCards.treasury = { label: "Treasury", icon: "wallet", tone: "mint", blurb: "The balance and where it's heading", node: (
+  if (financeEnabled) dashCards.treasury = { label: "Treasury", icon: "wallet", art: "wallet", tone: "mint", blurb: "The balance and where it's heading", node: (
     <TreasuryRail
       balance={liveBalance}
       projected={liveProjected}
@@ -2208,7 +2204,7 @@ export default function Home() {
   ), glance: (
     <TreasuryGlance balance={liveBalance} projected={liveProjected} trend={liveTrend} loading={!treasuryLoaded} error={treasuryFailed} />
   ) };
-  dashCards.activity = { label: "Activity", icon: "spark", tone: "rose", blurb: "What changed lately", node: (
+  dashCards.activity = { label: "Activity", icon: "spark", art: "news", tone: "rose", blurb: "What changed lately", node: (
     <ActivityRail entries={activityFeed} loading={!activityLoaded} error={activityFailed} onRetry={retrySections} onAll={origin => setActivitySpot({ origin })} />
   ), glance: <ActivityGlance entries={activityFeed} loading={!activityLoaded} error={activityFailed} /> };
 
@@ -2244,7 +2240,7 @@ export default function Home() {
       onRetry={retryWeek}
     />
   ) };
-  if (isNavVisible("Docs", currentUser?.org?.enabledWorkflows ?? [])) dashCards.docs = { label: "Recent docs", icon: "doc", tone: "sky", blurb: "The newest docs in the library", node: (
+  if (isNavVisible("Docs", currentUser?.org?.enabledWorkflows ?? [])) dashCards.docs = { label: "Recent docs", icon: "doc", art: "folder", tone: "sky", blurb: "The newest docs in the library", node: (
     <RecentDocs onAll={() => router.push(orgPath("/docs"))} onAdd={can("MANAGE_DOCS") ? () => router.push(orgPath("/docs")) : undefined} />
   ), glance: <DocsGlance /> };
 

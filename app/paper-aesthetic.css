@@ -209,6 +209,8 @@ html[data-aesthetic="paper"] .pp-tile {
   background: var(--p-bg); border: 1.5px solid var(--p-bd); color: var(--p-fg);
 }
 html[data-aesthetic="paper"] .pp-tile svg { width: 16px; height: 16px; }
+html[data-aesthetic="paper"] .pp-tile.bare { width: 24px; height: 24px; background: none; border: 0; }
+html[data-aesthetic="paper"] .pp-tile.bare svg { width: 20px; height: 20px; }
 
 /* The paper itself: soft fixed washes behind the page, as on the landing page.
    On the scroll container's own background, which stays put while it scrolls. */
@@ -1013,16 +1015,13 @@ html[data-aesthetic="paper"] .dash .tl-end button {
 html[data-aesthetic="paper"] .dash .tl-end button:hover { color: var(--ink); border-bottom-color: var(--ink); }
 
 html[data-aesthetic="paper"] .dash .tl-empty { padding: 56px 20px; border: 1.5px dashed var(--line-med) !important; border-radius: 22px; color: var(--muted) !important; }
-html[data-aesthetic="paper"] .dash .tl-empty .art {
-  width: 64px; height: 64px; margin: 0 auto; border-radius: 20px; display: grid; place-items: center; transform: rotate(-4deg);
-  background: var(--pp-sky-soft); border: 1.5px solid var(--pp-sky-bd); color: var(--pp-sky-ink);
-}
+html[data-aesthetic="paper"] .dash .tl-empty .pp-art { margin: 0 auto; }
 html[data-aesthetic="paper"] .dash .tl-empty h3,
-html[data-aesthetic="paper"] .dash .tl-empty.filter > p:first-child {
+html[data-aesthetic="paper"] .dash .tl-empty.filter > p {
   margin-top: 16px; font-family: var(--font-fraunces) !important; font-style: normal !important; font-weight: 600; font-size: 1.2rem !important;
   letter-spacing: -.02em; color: var(--ink) !important;
 }
-html[data-aesthetic="paper"] .dash .tl-empty.filter > p:first-child { margin-top: 0; }
+html[data-aesthetic="paper"] .dash .tl-empty.filter > p { margin-top: 12px; }
 html[data-aesthetic="paper"] .dash .tl-empty:not(.filter) p { margin: 6px auto 16px; font-size: .9rem; color: var(--ink-soft); }
 html[data-aesthetic="paper"] .dash .tl-empty .tl-empty-add { margin-top: 0; }
 
@@ -1542,7 +1541,7 @@ html[data-aesthetic="paper"] .dash .jr-band {
   background: var(--pp-lilac-soft); border: 1.5px dashed var(--pp-lilac-bd);
 }
 html[data-aesthetic="paper"] .dash .jr-head { align-items: center; gap: 10px; }
-html[data-aesthetic="paper"] .dash .jr-head .jr-ic { width: 18px; height: 18px; color: var(--pp-lilac-ink); flex: none; }
+html[data-aesthetic="paper"] .dash .jr-head .pp-art { width: 34px; height: 34px; margin: -4px 0; }
 html[data-aesthetic="paper"] .dash .jr-title { font-family: var(--font-fraunces); font-weight: 600; font-size: 1.12rem; letter-spacing: -.022em; }
 html[data-aesthetic="paper"] .dash .jr-sub { font-size: .82rem; color: var(--ink-soft); }
 html[data-aesthetic="paper"] .dash .jr-seats { margin-left: auto; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
@@ -1671,7 +1670,7 @@ html[data-aesthetic="paper"] .bh-invite-meta b { color: var(--ink-soft); font-we
 /* the roster: a register --------------------------------------------------------- */
 html[data-aesthetic="paper"] .dash .roster { margin-top: 22px !important; overflow: hidden; }
 html[data-aesthetic="paper"] .dash .roster .card-h { align-items: center; row-gap: 12px; }
-html[data-aesthetic="paper"] .dash .roster .card-h h2 { margin-right: auto; }
+html[data-aesthetic="paper"] .dash .roster .card-h .count-chip { margin: 0 auto 0 2px; }
 html[data-aesthetic="paper"] .dash .roster .count-chip { background: var(--pp-sky-soft); color: var(--pp-sky-ink); border-color: var(--pp-sky-bd); }
 html[data-aesthetic="paper"] .dash .roster .count-chip::before { display: none; }
 html[data-aesthetic="paper"] .dash .roster-tools { gap: 10px; }
@@ -1744,7 +1743,7 @@ html[data-aesthetic="paper"] .dash .roster .row-skel { background: var(--card); 
   html[data-aesthetic="paper"] .dash .roster .c-gpa,
   html[data-aesthetic="paper"] .dash .roster .c-svc { display: none; }
   html[data-aesthetic="paper"] .dash .bh-inv { grid-template-columns: minmax(0,1fr); }
-  html[data-aesthetic="paper"] .dash .roster .card-h h2 { margin-right: 0; }
+  html[data-aesthetic="paper"] .dash .roster .card-h .count-chip { margin-right: 0; }
   html[data-aesthetic="paper"] .dash .head-actions { flex-basis: 100%; justify-content: flex-start; }
 }
 @media (max-width: 640px) {

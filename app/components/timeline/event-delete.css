@@ -46,12 +46,6 @@ html[data-theme="dusk"] .tl-tape { mix-blend-mode: screen; opacity: .8; }
 /* ── The slip ────────────────────────────────────────────────────────────────── */
 .tl-del-slip { color: var(--ink); }
 .tl-del-slip .ds-head { display: flex; align-items: center; gap: 10px; }
-.tl-del-slip .ds-tile {
-  width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 9px; transform: rotate(-4deg);
-  background: var(--tl-del-tint); border: 1.5px solid var(--ink); color: var(--tl-del-on);
-}
-.tl-del-slip.blocked .ds-tile { background: var(--pp-peach, var(--gold, #FFD5C4)); }
-.tl-del-slip .ds-tile svg { width: 15px; height: 15px; }
 .tl-del-slip .ds-kick { font: 600 .66rem var(--font-geist-sans), system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .tl-del-slip .ds-title { margin: 14px 0; font: 700 1.5rem/1.15 var(--font-fraunces), var(--font-geist-sans), system-ui, sans-serif; letter-spacing: -.03em; color: var(--ink); overflow-wrap: anywhere; }
 .tl-del-slip .ds-title em {
@@ -152,13 +146,7 @@ html[data-theme="dusk"] .tl-tape { mix-blend-mode: screen; opacity: .8; }
 .tl-del-toast.bye { animation: tl-del-toast-out .24s ease-in forwards; }
 @keyframes tl-del-toast-in { from { opacity: 0; transform: translate(-50%, 26px) rotate(-2deg); } }
 @keyframes tl-del-toast-out { to { opacity: 0; transform: translate(-50%, 20px) rotate(1deg); } }
-.tl-del-toast .ic {
-  width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 9px; transform: rotate(-4deg);
-  background: var(--tl-del-tint); border: 1.5px solid var(--ink); color: var(--tl-del-on);
-}
-.tl-del-toast.hard .ic { background: var(--pp-peach, var(--gold)); }
-.tl-del-toast.gone .ic { background: var(--pp-mint, var(--ok)); }
-.tl-del-toast .ic svg { width: 15px; height: 15px; }
+.tl-del-toast .pp-art { width: 32px; height: 32px; }
 .tl-del-toast .tx { min-width: 0; }
 .tl-del-toast .tx b { display: block; font-weight: 600; }
 .tl-del-toast .tx span { display: block; color: var(--muted); font-size: .78rem; }

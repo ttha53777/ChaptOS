@@ -8,7 +8,8 @@ import { useOrgPath } from "../hooks/useOrgPath";
 import { useVocab } from "../hooks/useVocab";
 import { useFeature } from "../hooks/useFeature";
 import { REIMBURSE_EVENT, REIMBURSE_QUERY, visibleQuickActions, type QuickActionKey } from "./dashboard/QuickActionsMenu";
-import { PaperIcon, PaperTile, type PaperIconName, type PaperTone } from "./paper/PaperIcon";
+import { PaperIcon, type PaperIconName, type PaperTone } from "./paper/PaperIcon";
+import { PaperArt, type PaperArtName } from "./paper/PaperArt";
 import { BottomSheet } from "./BottomSheet";
 import "./mobile-shell.css";
 import { orgSubpath } from "@/lib/org-paths";
@@ -27,15 +28,15 @@ export function isCreateKey(v: unknown): v is CreateKey {
   return typeof v === "string" && CREATE_KEYS.includes(v);
 }
 
-const FACE: Partial<Record<CreateKey, { label: string; icon: PaperIconName; tone: PaperTone }>> = {
-  event:        { label: "New event",   icon: "cal",       tone: "sky" },
-  task:         { label: "Add task",    icon: "box",       tone: "peach" },
-  announcement: { label: "Pinned note", icon: "pin",       tone: "butter" },
-  expense:      { label: "Log expense", icon: "wallet",    tone: "rose" },
-  revenue:      { label: "Log revenue", icon: "cash",      tone: "mint" },
-  reimburse:    { label: "Reimbursement", icon: "receipt", tone: "butter" },
-  excuse:       { label: "Log excuse",  icon: "form",      tone: "lilac" },
-  ig:           { label: "IG post",     icon: "camera",    tone: "peach" },
+const FACE: Partial<Record<CreateKey, { label: string; art: PaperArtName; tone: PaperTone }>> = {
+  event:        { label: "New event",   art: "event",      tone: "sky" },
+  task:         { label: "Add task",    art: "task",       tone: "peach" },
+  announcement: { label: "Pinned note", art: "note",       tone: "butter" },
+  expense:      { label: "Log expense", art: "wallet",     tone: "rose" },
+  revenue:      { label: "Log revenue", art: "coins",      tone: "mint" },
+  reimburse:    { label: "Reimbursement", art: "reimburse", tone: "butter" },
+  excuse:       { label: "Log excuse",  art: "excuse",     tone: "lilac" },
+  ig:           { label: "IG post",     art: "ig",         tone: "peach" },
 };
 
 /**
@@ -118,7 +119,7 @@ export function MobileTabBar({ onMore, moreBadge = 0 }: {
         </button>
       </nav>
 
-      <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="Create" icon="plus" tone="lilac" className="mtb-sheet">
+      <BottomSheet open={createOpen} onClose={() => setCreateOpen(false)} title="Create" className="mtb-sheet">
         {canAttendance && (
           <button type="button" className="mcr-hero" onClick={() => pick("checkin")}>
             <PaperIcon name="check" />
@@ -132,7 +133,7 @@ export function MobileTabBar({ onMore, moreBadge = 0 }: {
             if (!f) return null;
             return (
               <button key={k} type="button" className="mcr-it" onClick={() => pick(k)}>
-                <PaperTile icon={f.icon} tone={f.tone} />
+                <PaperArt name={f.art} tone={f.tone} />
                 <span>{f.label}</span>
               </button>
             );

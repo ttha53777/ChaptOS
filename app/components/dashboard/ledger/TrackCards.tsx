@@ -8,7 +8,8 @@ import type { MemberDuesStanding } from "@/lib/api-types/dues";
 import type { MetricSnapshot } from "@/lib/metrics";
 import { BrotherAvatar } from "../../BrotherAvatar";
 import { SectionError } from "./SectionError";
-import { PaperIcon, PaperTile, type PaperIconName, type PaperTone } from "../../paper/PaperIcon";
+import { PaperIcon, type PaperTone } from "../../paper/PaperIcon";
+import { CardHeading, type PaperArtName } from "../../paper/PaperArt";
 import "../track-cards.css";
 
 /*
@@ -25,16 +26,15 @@ const short = (iso: string) => { const d = utc(iso); return `${MON[d.getUTCMonth
 const n1 = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
 function Shell({
-  label, icon, tone, sub, onOpen, error, onRetry, what, children,
+  label, art, tone, sub, onOpen, error, onRetry, what, children,
 }: {
-  label: string; icon: PaperIconName; tone: PaperTone; sub?: string;
+  label: string; art: PaperArtName; tone: PaperTone; sub?: string;
   onOpen?: () => void; error?: boolean; onRetry?: () => void; what: string; children: React.ReactNode;
 }) {
   return (
     <section className="card tk" aria-label={label}>
       <div className="card-h">
-        <PaperTile icon={icon} tone={tone} />
-        <h2>{label}</h2>
+        <CardHeading art={art} tone={tone}>{label}</CardHeading>
         <div className="right">
           {sub && <span className="sub">{sub}</span>}
           {onOpen && !error && <button type="button" className="rd-all" onClick={onOpen}>Open <PaperIcon name="arrow-r" /></button>}
@@ -82,7 +82,7 @@ export function MoneyCard({ balance, today, loading: balanceLoading, error: bala
   const latest = [...live].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id).slice(0, 3);
   const mon = MON[utc(today).getUTCMonth()];
   return (
-    <Shell label="Money" icon="wallet" tone="mint" sub={`${mon[0]}${mon.slice(1).toLowerCase()}`} onOpen={onOpen} error={error} onRetry={retry} what="the books">
+    <Shell label="Money" art="coins" tone="mint" sub={`${mon[0]}${mon.slice(1).toLowerCase()}`} onOpen={onOpen} error={error} onRetry={retry} what="the books">
       {loading ? <Skel /> : (
         <>
           <div className="tk-big">{balance != null ? fmt$(balance) : "—"}</div>
@@ -130,7 +130,7 @@ export function DuesCard({ label, brothers, standings, selfId, selfAvatarUrl, av
   const due = owers.map(b => standings!.get(b.id)!.nextDueDate).filter((d): d is string => !!d).sort()[0];
   const coins = billed.slice(0, COIN_CAP);
   return (
-    <Shell label={label} icon="jar" tone="butter" onOpen={onOpen} what={label.toLowerCase()}>
+    <Shell label={label} art="receipt" tone="butter" onOpen={onOpen} what={label.toLowerCase()}>
       {!standings ? <Skel /> : billed.length === 0 ? <Empty>No {label.toLowerCase()} charged yet.</Empty> : (
         <>
           <div className="tk-top">
@@ -172,7 +172,7 @@ export function ServiceCard({ label, brothers, goal, loading, error, onRetry, on
   const max = Math.max(ranked[0]?.serviceHours ?? 0, goal, 1);
   const best = ranked.filter(b => b.serviceHours > 0).slice(0, 3);
   return (
-    <Shell label={`${label} hours`} icon="heart" tone="rose" onOpen={onOpen} error={error} onRetry={onRetry} what={`${label.toLowerCase()} hours`}>
+    <Shell label={`${label} hours`} art="heart" tone="rose" onOpen={onOpen} error={error} onRetry={onRetry} what={`${label.toLowerCase()} hours`}>
       {loading ? <Skel /> : total === 0 ? <Empty>No {label.toLowerCase()} hours logged yet.</Empty> : (
         <>
           <div className="tk-top">
@@ -224,7 +224,7 @@ export function GradesCard({ brothers, atRisk, loading, error, onRetry, onOpen }
   const below = gpas.filter(g => g < atRisk).length;
   const pos = (g: number) => `${((Math.min(Math.max(g, lo), 4) - lo) / (4 - lo)) * 100}%`;
   return (
-    <Shell label="Grades" icon="star" tone="lilac" onOpen={onOpen} error={error} onRetry={onRetry} what="grades">
+    <Shell label="Grades" art="grades" tone="lilac" onOpen={onOpen} error={error} onRetry={onRetry} what="grades">
       {loading ? <Skel /> : gpas.length === 0 ? <Empty>No grades on file yet.</Empty> : (
         <>
           <div className="tk-top">
@@ -273,7 +273,7 @@ export function InstagramCard({ tasks, today, loading, error, onRetry, onOpen }:
   const days = next ? Math.round((utc(next.dueDate).getTime() - utc(today).getTime()) / 86_400_000) : 0;
   const nextWhen = !next ? "" : days === 0 ? "Today" : days === 1 ? "Tomorrow" : days < 7 ? WD[utc(next.dueDate).getUTCDay()] : short(next.dueDate);
   return (
-    <Shell label="Media" icon="camera" tone="peach" onOpen={onOpen} error={error} onRetry={onRetry} what="social posts">
+    <Shell label="Media" art="ig" tone="peach" onOpen={onOpen} error={error} onRetry={onRetry} what="social posts">
       {loading ? <Skel /> : tasks.length === 0 ? <Empty>No posts planned yet.</Empty> : (
         <>
           <p className="tk-ig-top"><b>{thisMonth}</b> posted this month · <b>{planned.length}</b> planned</p>
@@ -310,7 +310,7 @@ export function MetricCard({ snap, onOpen }: { snap: MetricSnapshot; onOpen?: ()
   const seen = new Map<number, number>();
   const pct = (v: number) => (Math.min(v, max) / max) * 100;
   return (
-    <Shell label={snap.name} icon="bars" tone="sky" onOpen={onOpen} what={snap.name}>
+    <Shell label={snap.name} art="bars" tone="sky" onOpen={onOpen} what={snap.name}>
       {values.length === 0 ? <Empty>Nothing recorded yet.</Empty> : (
         <>
           <div className="tk-top">

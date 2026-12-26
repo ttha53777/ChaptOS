@@ -24,12 +24,7 @@ html[data-aesthetic="paper"] .sg { font-family: var(--font-geist-sans); }
    (130px at the foot under paper) must not come with it into a dialog. */
 html[data-aesthetic="paper"] .ui-modal-body > .dash { padding: 4px 0 2px; min-height: 0; }
 
-html[data-aesthetic="paper"] .sg-seal {
-  width: 50px; height: 50px; margin: 2px auto 18px; border-radius: 14px;
-  background: var(--pp-butter); border: 2px solid var(--pp-note-ink); color: var(--pp-note-ink);
-  transform: rotate(-4deg); box-shadow: 2.5px 2.5px 0 var(--pp-peach); filter: var(--pp-note-filter);
-}
-html[data-aesthetic="paper"] .sg-seal svg { width: 22px; height: 22px; }
+html[data-aesthetic="paper"] .sg-head .pp-art { width: 60px; height: 60px; margin: 2px auto 14px; }
 html[data-aesthetic="paper"] .sg-kicker {
   margin: 0 0 8px; font-family: var(--font-geist-sans); font-size: .66rem; font-weight: 600; letter-spacing: .12em; color: var(--muted);
 }

@@ -2,7 +2,8 @@ import React from "react";
 import { fmt$ } from "../../../data";
 import { useVocab } from "../../../hooks/useVocab";
 import { SectionError } from "./SectionError";
-import { PaperIcon, PaperTile } from "../../paper/PaperIcon";
+import { PaperIcon } from "../../paper/PaperIcon";
+import { CardHeading } from "../../paper/PaperArt";
 import { MiniAreaChart } from "./MiniAreaChart";
 import "../treasury-card.css";
 
@@ -72,8 +73,7 @@ export function TreasuryRail({
     return (
       <section id="sec-treasury" className="card" aria-label={v("Treasury")}>
         <div className="card-h">
-          <PaperTile icon="receipt" tone="mint" />
-          <h2>{v("Treasury")}</h2>
+          <CardHeading art="wallet" tone="mint">{v("Treasury")}</CardHeading>
         </div>
         <SectionError what="the books" onRetry={onRetry} />
       </section>
@@ -84,8 +84,7 @@ export function TreasuryRail({
     return (
       <section id="sec-treasury" className="card" aria-label={v("Treasury")}>
         <div className="card-h">
-          <PaperTile icon="receipt" tone="mint" />
-          <h2>{v("Treasury")}</h2>
+          <CardHeading art="wallet" tone="mint">{v("Treasury")}</CardHeading>
         </div>
         <div className="rail-skel" aria-busy="true" aria-label={`Loading ${v("Treasury").toLowerCase()}`}>
           <i className="big" />
@@ -99,8 +98,7 @@ export function TreasuryRail({
     return (
       <section id="sec-treasury" className="card tc" aria-label={v("Treasury")}>
         <div className="card-h">
-          <PaperTile icon="receipt" tone="mint" />
-          <h2>{v("Treasury")}</h2>
+          <CardHeading art="wallet" tone="mint">{v("Treasury")}</CardHeading>
           {onOpenBooks && <span className="tc-chip">New</span>}
         </div>
         {onOpenBooks ? (
@@ -134,8 +132,7 @@ export function TreasuryRail({
     return (
       <section id="sec-treasury" className="card tc" aria-label={v("Treasury")}>
         <div className="card-h">
-          <PaperTile icon="receipt" tone="mint" />
-          <h2>{v("Treasury")}</h2>
+          <CardHeading art="wallet" tone="mint">{v("Treasury")}</CardHeading>
           <span className="sub">Net balance</span>
         </div>
         <div className="treasury-body">
@@ -175,8 +172,7 @@ export function TreasuryRail({
   return (
     <section id="sec-treasury" className="card" aria-label={v("Treasury")}>
       <div className="card-h">
-        <PaperTile icon="receipt" tone="mint" />
-        <h2>{v("Treasury")}</h2>
+        <CardHeading art="wallet" tone="mint">{v("Treasury")}</CardHeading>
         <span className="sub">Net balance</span>
       </div>
       <div className="treasury-body">

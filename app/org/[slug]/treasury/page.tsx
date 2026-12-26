@@ -19,7 +19,8 @@ import { useTransactionCategories } from "../../../hooks/useTransactionCategorie
 import { TxForm, type TxFormEvent } from "../../../components/treasury/TxForm";
 import { TreasuryLocked } from "../../../components/treasury/TreasuryLocked";
 import { REIMBURSE_EVENT } from "../../../components/dashboard/QuickActionsMenu";
-import { PaperIcon, PaperTile, type PaperIconName } from "../../../components/paper/PaperIcon";
+import { PaperIcon, type PaperIconName } from "../../../components/paper/PaperIcon";
+import { CardHeading, PaperArt, type PaperArtName } from "../../../components/paper/PaperArt";
 import { PaperBalanceChart, PaperBreakdown, type PaperEntry, type PaperRange } from "../../../components/treasury/PaperTreasury";
 import { TreasuryOpenBooks } from "../../../components/treasury/TreasuryOpenBooks";
 import { useSemesters } from "../../../hooks/useActiveSemester";
@@ -359,7 +360,7 @@ function ReimbursementsView({
       {pending.length === 0 ? (<>
         <div className="tz-reimb-empty">
           <PpCalm
-            icon="receipt" tone="peach"
+            art="receipt" tone="peach"
             title={reimbEmpty(canTreasury, archived.length > 0).title}
             action={<button className="tz-calm-btn" onClick={onRequest}><PaperIcon name="receipt" />Request reimbursement</button>}
           >
@@ -582,15 +583,15 @@ function TreasuryIconButton({ onClick, title, className, children }: { onClick: 
   );
 }
 
-// The paper look's empty-card voice (the mock's .calm): a tilted pastel glyph,
+// The paper look's empty-card voice (the mock's .calm): a paper drawing,
 // one serif line of state, one line of what fills it, optionally an action.
-function PpCalm({ icon, tone, title, children, action }: {
-  icon: PaperIconName; tone: "mint" | "peach" | "sky" | "butter" | "lilac" | "rose";
+function PpCalm({ art, tone, title, children, action }: {
+  art: PaperArtName; tone: "mint" | "peach" | "sky" | "butter" | "lilac" | "rose";
   title: string; children: React.ReactNode; action?: React.ReactNode;
 }) {
   return (
-    <div className="tz-calm" data-tone={tone}>
-      <span className="art" aria-hidden="true"><PaperIcon name={icon} /></span>
+    <div className="tz-calm">
+      <PaperArt name={art} tone={tone} />
       <div>
         <h4>{title}</h4>
         <p>{children}</p>
@@ -1236,9 +1237,7 @@ export default function TreasuryPage() {
                 instruments it explains actually live. */}
             {statedUnstarted && navTab === "Overview" && (
               <div className="tr-first-entry">
-                <span className="bglyph">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-                </span>
+                <PaperArt name="ledger" tone="mint" />
                 <div className="btxt">
                   <h4>{canTreasury ? "Log your first transaction" : "Nothing logged yet"}</h4>
                   <p>
@@ -1379,8 +1378,7 @@ export default function TreasuryPage() {
               {/* ── Category Donut Card ────────────────────────────────────── */}
               <FinanceCard className="tr-brk-card flex flex-col overflow-hidden">
                 <div className="card-h">
-                  <PaperTile icon="bars" tone={donutMode === "income" ? "mint" : "peach"} />
-                  <h2><span>{donutMode === "income" ? "Where it came from" : "Where it went"}</span></h2>
+                  <CardHeading art="pie" tone={donutMode === "income" ? "mint" : "peach"}>{donutMode === "income" ? "Where it came from" : "Where it went"}</CardHeading>
                   <div className="tr-donut-toggle">
                     {(["income", "expense"] as const).map(m => (
                       <button key={m} onClick={() => setDonutMode(m)} className={donutMode === m ? "on" : ""}>
@@ -1437,13 +1435,12 @@ export default function TreasuryPage() {
               {/* ── Upcoming ──────────────────────────────────────────────── */}
               <FinanceCard className="tr-up-card">
                 <div className="card-h">
-                  <PaperTile icon="clock" tone="sky" />
-                  <h2><span>Coming up</span></h2>
+                  <CardHeading art="clock" tone="sky">Coming up</CardHeading>
                   <span className="sub">Events & txns</span>
                 </div>
                 {upcomingDues.length === 0 && upcomingParties.length === 0 && upcomingTxns.length === 0 ? (<>
                   <PpCalm
-                    icon="cal" tone="sky" title="Nothing on the calendar."
+                    art="event" tone="sky" title="Nothing on the calendar."
                     action={<>
                       {canTreasury && <button className="tz-calm-btn" onClick={() => setTxModal({ kind: "addTx" })}><PaperIcon name="clock" />Schedule a payment</button>}
                       <button className="tz-calm-btn ghost" onClick={() => setPartyModal({ kind: "addParty" })}><PaperIcon name="plus" />Add a party</button>
@@ -1494,8 +1491,7 @@ export default function TreasuryPage() {
               {/* ── Reports ───────────────────────────────────────────────── */}
               <FinanceCard className="tr-rep-card flex flex-col">
                 <div className="card-h">
-                  <PaperTile icon="sheet" tone="lilac" />
-                  <h2><span>{semester} so far</span></h2>
+                  <CardHeading art="ledger" tone="lilac">{semester} so far</CardHeading>
                   <span className="sub">{semester}</span>
                 </div>
                 {/* Same rule as the glance strip: the three summed lines and the
@@ -1567,12 +1563,14 @@ export default function TreasuryPage() {
               {txnsWithRunning.length === 0 ? (
                 activeTxns.length > 0 ? (
                   <div className="tr-table-empty">
+                    <PaperArt name="search" tone="butter" />
                     <b>Nothing matches.</b>
                     No entries match {txSearch.trim() ? <>“{txSearch.trim()}”</> : "this filter"}.{" "}
                     <button className="tr-link" onClick={() => { setTxTab("all"); setTxCategory("all"); setTxSearch(""); }}>Clear filters</button>
                   </div>
                 ) : (
                   <div className="tr-table-empty">
+                    <PaperArt name="receipt" tone="butter" />
                     <b>Nothing logged yet.</b>
                     <span>
                       {canTreasury

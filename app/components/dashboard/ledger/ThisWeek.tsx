@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { fmtRange, taskAssigneeLabel, type CalEventType, type CalendarEvent, type Task } from "../../../data";
 import { SectionError } from "./SectionError";
-import { PaperIcon, PaperTile } from "../../paper/PaperIcon";
+import { PaperIcon } from "../../paper/PaperIcon";
+import { CardHeading } from "../../paper/PaperArt";
 import type { WeekPeekTarget } from "./WeekItemPeek";
 import { compareEvents, formatEventTime, isEventOver } from "@/lib/event-time";
 import "../week-card.css";
@@ -139,8 +140,7 @@ export function ThisWeek({
   return (
     <section id="sec-deadlines" className="card wk" aria-label="This week">
       <div className="card-h">
-        <PaperTile icon="cal" tone="butter" />
-        <h2>This week</h2>
+        <CardHeading art="event" tone="butter">This week</CardHeading>
         <div className="right">
           {/* The week range is computed from the clock, not fetched — it is
               already true, so it stays put while the agenda loads. */}

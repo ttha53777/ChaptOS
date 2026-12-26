@@ -18,6 +18,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { PAvatar, Ic } from "./PaperTasks";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import type { PollFormInitial, PollFormValue, RoleOption, TaskEveryoneMode, TaskFormInitial, TaskFormValue } from "./task-forms";
 import type { Brother } from "../../../data";
 import {
@@ -153,7 +154,7 @@ export function PaperTaskSheet({
     <form className="ptk-sheet tks-scope tks-sheet tsh" noValidate onSubmit={e => { e.preventDefault(); if (!saving) submit(); }}
       onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!saving) submit(); } }}>
       <div className="mh">
-        <span className="tile"><Ic name="box" /></span>
+        <PaperArt name="task" tone="butter" />
         <h2>{editing ? "Edit task" : "New task"}</h2>
       </div>
       <div className="mb">
@@ -406,7 +407,7 @@ export function PaperPollSheet({
     <form className="ptk-sheet tks-scope tks-sheet tsh poll" noValidate onSubmit={e => { e.preventDefault(); if (!saving) submit(); }}
       onKeyDown={e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!saving) submit(); } }}>
       <div className="mh">
-        <span className="tile"><Ic name="bars" /></span>
+        <PaperArt name="ballot" tone="lilac" />
         <h2>{editing ? "Edit poll" : "New poll"}</h2>
       </div>
       <div className="mb">

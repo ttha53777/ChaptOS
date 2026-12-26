@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { PaperIcon, type PaperIconName } from "../../../components/paper/PaperIcon";
+import { PaperIcon } from "../../../components/paper/PaperIcon";
+import { PaperArt, type PaperArtName } from "../../../components/paper/PaperArt";
 
-/** The mock's composer sheet (.cm): tilted icon tile, "Instagram" kicker, title,
+/** The mock's composer sheet (.cm): drawing, "Instagram" kicker, title,
  *  then whatever body + footer the caller renders. A modal <dialog>, so focus,
  *  Escape and the backdrop come from the platform. */
-export function InstagramSheet({ title, icon, dismissable = true, closeButton = true, onClose, children }: {
-  title: string; icon: PaperIconName; dismissable?: boolean; closeButton?: boolean; onClose: () => void; children: React.ReactNode;
+export function InstagramSheet({ title, art, dismissable = true, closeButton = true, onClose, children }: {
+  title: string; art: PaperArtName; dismissable?: boolean; closeButton?: boolean; onClose: () => void; children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -23,7 +24,7 @@ export function InstagramSheet({ title, icon, dismissable = true, closeButton = 
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose();
     }}>
     <div className="igp-sheet-h">
-      <span className="tile"><PaperIcon name={icon} /></span>
+      <PaperArt name={art} tone="rose" />
       <div><p>Instagram</p><h3 id="igp-sheet-title">{title}</h3></div>
       {closeButton && <button type="button" className="igp-iconbtn" aria-label="Close" disabled={!dismissable} onClick={onClose}><PaperIcon name="plus" className="pp-ic igp-close" /></button>}
     </div>

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { PaperTile, type PaperIconName, type PaperTone } from "./paper/PaperIcon";
+import { PaperArt, type PaperArtName } from "./paper/PaperArt";
 import "./mobile-shell.css";
 
 /**
@@ -20,6 +21,7 @@ export function BottomSheet({
   onClose,
   title,
   icon,
+  art,
   tone = "butter",
   tall,
   className = "",
@@ -29,6 +31,8 @@ export function BottomSheet({
   onClose: () => void;
   title: string;
   icon?: PaperIconName;
+  /** A drawing instead of the icon tile. */
+  art?: PaperArtName;
   tone?: PaperTone;
   /** Fixed at 88% of the screen instead of hugging its content. */
   tall?: boolean;
@@ -116,7 +120,7 @@ export function BottomSheet({
         <div className="bsheet-drag" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           <span className="bsheet-grab" aria-hidden="true" />
           <div className="bsheet-h">
-            {icon && <PaperTile icon={icon} tone={tone} />}
+            {art ? <PaperArt name={art} tone={tone} /> : icon && <PaperTile icon={icon} tone={tone} />}
             <h2>{title}</h2>
             <button type="button" className="bsheet-x" onClick={onClose} aria-label="Close">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>

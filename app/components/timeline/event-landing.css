@@ -59,10 +59,7 @@
   background: var(--pp-rose-soft); border: 1.5px solid var(--pp-rose-ink); color: var(--ink); font-size: .84rem; line-height: 1.4;
   animation: cef-err-in .45s cubic-bezier(.16,.9,.3,1.02) .1s both;
 }
-.cef-err-band .ic, .tl-fail-toast .ic {
-  width: 22px; height: 22px; flex-shrink: 0; display: grid; place-items: center; border-radius: 7px; transform: rotate(-4deg);
-  background: var(--pp-rose); border: 1.5px solid var(--ink); font: 700 .8rem var(--font-geist-sans), system-ui, sans-serif; color: #26211B;
-}
+.cef-err-band .pp-art { width: 28px; height: 28px; margin-top: 3px; }
 .cef-err-band b { display: block; font-weight: 600; }
 .cef-err-band .w { color: var(--ink-soft); font-size: .8rem; }
 @keyframes cef-err-in { from { opacity: 0; transform: translateY(-6px); } }
@@ -81,7 +78,7 @@ html[data-aesthetic] .ui-modal-body .cef-sheet.err-date input.sched-date.cef-inp
 .tl-fail-toast.bye { animation: tl-toast-out .2s ease forwards; }
 @keyframes tl-toast-in { from { opacity: 0; transform: translate(-50%, 18px) rotate(-1deg); } }
 @keyframes tl-toast-out { to { opacity: 0; transform: translate(-50%, 12px); } }
-.tl-fail-toast .ic { width: 28px; height: 28px; border-radius: 9px; }
+.tl-fail-toast .pp-art { width: 32px; height: 32px; }
 .tl-fail-toast .tx { min-width: 0; }
 .tl-fail-toast .tx b { display: block; font-weight: 600; }
 .tl-fail-toast .tx span { color: var(--muted); font-size: .78rem; }

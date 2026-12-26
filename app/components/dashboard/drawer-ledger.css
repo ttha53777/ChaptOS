@@ -34,22 +34,9 @@
 .dash-drawer.closed { transform: translateX(100%); pointer-events: none; }
 .dash-drawer ::selection { background: var(--vio-bg); }
 
-/* accent hairline at the very top (Widget drawer) */
-.dash-drawer .dd-accent { height: 2px; flex-shrink: 0; background: var(--vio); opacity: .7; }
-.dash-drawer .dd-accent.gold { background: var(--gold); }
-.dash-drawer .dd-accent.rose { background: var(--rose); }
-.dash-drawer .dd-accent.ok   { background: var(--ok); }
-
 /* ── Header ──────────────────────────────────────────────────────────────────── */
 .dash-drawer .dd-head { display: flex; flex-shrink: 0; align-items: center; gap: 12px;
   min-height: 56px; padding: 0 18px; border-bottom: 1px solid var(--line); }
-.dash-drawer .dd-icon { display: grid; place-items: center; height: 32px; width: 32px; flex-shrink: 0;
-  border-radius: 9px; background: var(--vio-bg); color: var(--vio); }
-.dash-drawer .dd-icon.gold { background: var(--gold-bg); color: var(--gold); }
-.dash-drawer .dd-icon.ok   { background: var(--ok-bg);   color: var(--ok); }
-.dash-drawer .dd-icon.rose { background: var(--rose-bg); color: var(--rose); }
-.dash-drawer .dd-icon.info { background: var(--info-bg); color: var(--info); }
-.dash-drawer .dd-icon svg { height: 16px; width: 16px; }
 .dash-drawer .dd-title { flex: 1; min-width: 0; font-family: var(--serif); font-weight: 500; font-size: 17px;
   letter-spacing: -.01em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dash-drawer .dd-sub { font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase;

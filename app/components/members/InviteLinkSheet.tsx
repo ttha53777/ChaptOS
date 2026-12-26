@@ -111,7 +111,7 @@ export function InviteLinkSheet({ memberWord, seatsLeft, onClose, onCopied, onOp
   const shown = links.slice(0, 3);
 
   return (
-    <Modal title={`Invite ${memberWord}`} tone="dusk" icon="envelope" accent="sky" onClose={onClose}>
+    <Modal title={`Invite ${memberWord}`} tone="dusk" art="envelope" accent="sky" onClose={onClose}>
       <div className="space-y-4 bh-invite">
         {(error || err) && <div role="alert" className="jr-error">{err ?? error}</div>}
         {!loaded ? (

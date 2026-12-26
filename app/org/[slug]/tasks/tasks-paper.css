@@ -413,13 +413,13 @@ html[data-theme="dusk"] :is(.tks-yours,.tks-fx) .tks-ballot{--nb:#C6B8F2; --nt:#
 
 /* start → due bookends */
 .tks-spot .ends{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; padding:18px 28px 0; border-top:0}
-.tks-spot .end{display:inline-flex; align-items:center; gap:10px; padding:8px 14px 8px 8px; border-radius:14px; border:1.6px solid var(--ink); background:var(--card); box-shadow:3px 3px 0 var(--ec)}
-.tks-spot .end.s{--ec:var(--butter)}
-.tks-spot .end.d{--ec:var(--spc)}
-.tks-spot.up .end.d{--ec:var(--sky)}
-.tks-spot .end i{width:30px; height:30px; flex:none; border-radius:9px; display:grid; place-items:center; background:var(--ec); border:1.5px solid var(--note-ink); color:var(--note-ink); filter:var(--note-filter)}
-.tks-spot .end.s i::after{content:''; width:10px; height:10px; border-radius:50%; background:var(--card); border:1.6px solid var(--note-ink)}
-.tks-spot .end i .ptk-ic{width:15px; height:15px}
+.tks-spot .end{display:inline-flex; align-items:center; gap:10px; padding:8px 14px 8px 12px; border-radius:14px; border:1.6px solid var(--ink); background:var(--card); box-shadow:3px 3px 0 var(--ec)}
+.tks-spot .end.s{--ec:var(--butter); --ei:var(--pp-butter-ink,#9C6B08)}
+.tks-spot .end.d{--ec:var(--spc); --ei:var(--spi)}
+.tks-spot.up .end.d{--ec:var(--sky); --ei:var(--sky-ink)}
+.tks-spot .end i{width:22px; flex:none; display:grid; place-items:center; color:var(--ei)}
+.tks-spot .end.s i::after{content:''; width:12px; height:12px; border-radius:50%; border:2.2px solid currentColor}
+.tks-spot .end i .ptk-ic{width:21px; height:21px}
 .tks-spot .end small{display:block; font-family:var(--mono); font-size:.6rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-3)}
 .tks-spot .end b{display:block; font-weight:600; font-size:.92rem; white-space:nowrap}
 .tks-spot .len{position:relative; display:flex; justify-content:center; align-items:center; height:24px}
@@ -550,10 +550,9 @@ html[data-theme="dusk"] :is(.tks-yours,.tks-fx) .tks-ballot{--nb:#C6B8F2; --nt:#
   .tks-spot .bigtick{width:100%}
   .tks-spot .sp-sec{padding:18px}
   .tks-spot .ends{grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px 10px; padding:16px 18px 0}
-  .tks-spot .end{justify-self:stretch; min-width:0; padding:7px 10px 7px 7px; gap:8px}
+  .tks-spot .end{justify-self:stretch; min-width:0; padding:7px 10px; gap:7px}
   .tks-spot .end > span{min-width:0}
   .tks-spot .end b{font-size:.84rem; overflow:hidden; text-overflow:ellipsis}
-  .tks-spot .end i{width:26px; height:26px}
   .tks-spot .end.d{grid-column:2; grid-row:1}
   .tks-spot .len{grid-column:1 / -1; height:20px}
   .tks-spot .when-sec{grid-template-columns:minmax(0,1fr); padding:18px; gap:16px}
@@ -575,8 +574,7 @@ html[data-theme="dusk"] :is(.tks-yours,.tks-fx) .tks-ballot{--nb:#C6B8F2; --nt:#
    padding (paper-tasks.css) and the modal's own ✕ floats top-right. */
 .tks-sheet{display:block; --butter-bd:var(--pp-butter-bd,#F4DFA6)}
 .tks-sheet .mh{display:flex; align-items:center; gap:12px; padding:18px 60px 14px 22px; border-bottom:1.5px dashed var(--line-2)}
-.tks-sheet .mh .tile{width:36px; height:36px; flex:none; border-radius:11px; display:grid; place-items:center; background:var(--butter); border:1.5px solid var(--note-ink); color:var(--note-ink); transform:rotate(-4deg); filter:var(--note-filter)}
-.tks-sheet.poll .mh .tile{background:var(--lilac)}
+.tks-sheet .mh .pp-art{width:42px; height:42px; margin:-3px 0}
 .tks-sheet .mh h2{font-family:var(--display); font-weight:600; font-size:1.2rem; letter-spacing:-.024em}
 .tks-sheet .mb{padding:18px 22px 6px; display:grid; gap:18px}
 .tks-sheet .fld{display:grid; gap:8px; min-width:0}

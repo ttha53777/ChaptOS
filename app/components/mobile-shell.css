@@ -131,8 +131,6 @@
   border: 1.5px solid var(--line); background: var(--paper);
   font-family: var(--font-geist-sans); font-size: .8rem; font-weight: 600; color: var(--ink); text-align: center;
 }
-.mcr-it .pp-tile { width: 40px; height: 40px; border-radius: 12px; }
-.mcr-it .pp-tile svg { width: 19px; height: 19px; }
 .mcr-it:active { border-color: var(--ink); background: var(--card); }
 @media (hover: hover) {
   .mcr-it:hover { border-color: var(--line-med); background: var(--card); }

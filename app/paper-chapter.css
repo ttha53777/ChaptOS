@@ -117,13 +117,11 @@ html[data-aesthetic="paper"] .dash .ondeck .od-exc { margin-top: 10px; gap: 8px;
 html[data-aesthetic="paper"] .dash .ondeck .od-exc svg { width: 14px; height: 14px; }
 html[data-aesthetic="paper"] .dash .ondeck .actions { margin-top: 18px; gap: 10px; align-items: center; }
 
-/* nothing on deck: a dashed slot with a tilted gavel tile */
+/* nothing on deck: a dashed slot with a gavel */
 html[data-aesthetic="paper"] .dash .ondeck.empty {
   grid-template-columns: auto minmax(0,1fr); gap: 16px; align-items: center; padding: 22px 24px;
   border: 1.5px dashed var(--line-med); box-shadow: none; background: transparent;
 }
-html[data-aesthetic="paper"] .dash .ondeck.empty .pp-tile { width: 64px; height: 64px; border-radius: 20px; transform: rotate(-4deg); display: grid; }
-html[data-aesthetic="paper"] .dash .ondeck.empty .pp-tile svg { width: 30px; height: 30px; }
 html[data-aesthetic="paper"] .dash .ondeck.empty h3 { margin: 0; font-size: 1.12rem; letter-spacing: -.022em; line-height: 1.25; }
 html[data-aesthetic="paper"] .dash .ondeck.empty p { margin-top: 3px; font-family: var(--font-geist-sans); font-style: normal; font-size: .88rem; line-height: 1.5; color: var(--ink-soft); max-width: 52ch; }
 html[data-aesthetic="paper"] .dash .ondeck.empty .actions { margin-top: 14px !important; }

@@ -28,7 +28,6 @@
 
 /* ── Paper ──────────────────────────────────────────────────────────────────── */
 html[data-aesthetic="paper"] .ui-modal:has(.tg) { --acc: var(--pp-peach); }
-html[data-aesthetic="paper"] .tg .sg-seal { background: var(--pp-peach); box-shadow: 2.5px 2.5px 0 var(--pp-butter); }
 html[data-aesthetic="paper"] .tg-list { border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper-2); }
 html[data-aesthetic="paper"] .tg-list li { font-size: .86rem; color: var(--ink-soft); }
 html[data-aesthetic="paper"] .tg-list b { font-family: var(--font-geist-mono); font-size: .7rem; font-weight: 600; color: var(--ink); }

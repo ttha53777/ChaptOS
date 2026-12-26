@@ -148,8 +148,7 @@ body.ar-dragging * { cursor: grabbing !important; }
 .dash .ar-it.ph { opacity: .3; }
 .dash .ar-it-r { display: flex; align-items: center; gap: 8px; }
 .dash .ar-it-r b { flex: 1; min-width: 0; font-size: .86rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dash .ar-it .pp-tile { display: grid; width: 26px; height: 26px; border-radius: 8px; }
-.dash .ar-it .pp-tile svg { width: 14px; height: 14px; }
+.dash .ar-it .pp-tile { display: grid; }
 .dash .ar-add { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--ink); background: var(--card); }
 .dash .ar-add svg { width: 12px; height: 12px; }
 .dash .ar-th { display: block; width: 100%; height: 38px; }
@@ -274,10 +273,10 @@ body.ar-dragging * { cursor: grabbing !important; }
 .dash .dn-pick small { margin-left: auto; font-family: var(--mono); font-size: .62rem; color: var(--muted); }
 .dash .dn-pick .dn-on { margin-left: auto; width: 14px; height: 14px; color: var(--pp-mint-ink, var(--ink)); }
 .dash .dn-tile {
-  flex: none; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
-  color: var(--c, var(--ink-soft)); background: color-mix(in srgb, var(--c, var(--ink-soft)) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--c, var(--ink-soft)) 30%, transparent);
+  flex: none; width: 24px; height: 24px; display: grid; place-items: center;
+  color: var(--c, var(--ink-soft));
 }
-.dash .dn-tile svg { width: 12px; height: 12px; }
+.dash .dn-tile svg { width: 18px; height: 18px; }
 
 /* The tile's own sparkline rule (`.dash .measure svg`) positions and, below
    1024px, hides every svg in a measure; the edit overlay's glyphs opt out. */

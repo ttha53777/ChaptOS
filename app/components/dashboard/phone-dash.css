@@ -63,8 +63,7 @@ header.dash-toolbar .tb-me:active { transform: translate(1px, 1px); box-shadow: 
 }
 
 .dash .gl-h { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.dash .gl-h .pp-tile { width: 26px; height: 26px; border-radius: 8px; }
-.dash .gl-h .pp-tile svg { width: 14px; height: 14px; }
+.dash .gl-h .pp-art { margin: -2px 0 -2px -2px; }
 .dash .gl-lbl {
   min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-family: var(--font-geist-sans); font-size: .8rem; font-weight: 650; letter-spacing: -.01em; color: var(--ink-soft);
@@ -94,6 +93,6 @@ header.dash-toolbar .tb-me:active { transform: translate(1px, 1px); box-shadow: 
 /* A card opened in the sheet: the sheet is its frame and carries its name. */
 .dash .dash-sheet .bsheet-b { padding-left: 0; padding-right: 0; }
 html[data-aesthetic="paper"] .dash .dash-sheet .card { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
-.dash .dash-sheet .card > .card-h > :is(.pp-tile, h2) { display: none; }
+.dash .dash-sheet .card > .card-h > :is(.pp-tile, .pp-art, h2) { display: none; }
 html[data-aesthetic="paper"] .dash .dash-sheet .card > .card-h { padding-top: 0; }
 html[data-aesthetic="paper"] .dash .dash-sheet .card-f { background: transparent; }

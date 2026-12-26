@@ -19,7 +19,8 @@ import type { DuesBoard, DuesChargeSummary, DuesStanding, MemberDuesStanding } f
 import type { Brother } from "../../../data";
 import { personFor, rowFor, toPeople, type DuesFilter, type DuesPerson, type DuesRow as Row } from "@/lib/treasury/dues";
 import { BrotherAvatar } from "../../BrotherAvatar";
-import { PaperIcon } from "../../paper/PaperIcon";
+import { PaperIcon, type PaperTone } from "../../paper/PaperIcon";
+import { PaperArt, type PaperArtName } from "../../paper/PaperArt";
 import { apiErrorMessage } from "../../../lib/api";
 import { ChargeEditSheet } from "./ChargeEditSheet";
 import { DuesMemberDrawer, type DuesWriteDone } from "./DuesMemberDrawer";
@@ -131,7 +132,7 @@ export function DuesTab({
   if (!board) {
     return (
       <div className="du">
-        {error ? <div className="du-empty">{error}</div> : <div className="tr-skel" style={{ height: 360, marginTop: 28, borderRadius: 22 }} aria-busy={loading} />}
+        {error ? <div className="du-empty"><PaperArt name="warn" tone="rose" className="lg" />{error}</div> : <div className="tr-skel" style={{ height: 360, marginTop: 28, borderRadius: 22 }} aria-busy={loading} />}
       </div>
     );
   }
@@ -295,7 +296,7 @@ export function DuesTab({
       </div>
 
       {visible.length === 0 ? (
-        <div className="du-empty">Nobody matches that. <button type="button" className="du-link" onClick={() => { setFilter("all"); setQ(""); setScopeId(null); }}>Show everyone</button></div>
+        <div className="du-empty"><PaperArt name="search" tone="butter" className="lg" />Nobody matches that. <button type="button" className="du-link" onClick={() => { setFilter("all"); setQ(""); setScopeId(null); }}>Show everyone</button></div>
       ) : view === "list" ? (
         <Table rows={visible} onOpen={setOpenId} selfId={selfId} avatarRevision={avatarRevision} />
       ) : (
@@ -448,9 +449,9 @@ function DayOne({ count, canTreasury, duesWord, onStart }: { count: number; canT
         ? `Hand out the term’s ${duesWord.toLowerCase()} once and this page keeps the tab for all ${count} of you: who’s paid, who’s late, and what’s still out.`
         : `When your treasurer hands out ${duesWord.toLowerCase()}, this page shows what each of you owes, what’s been paid, and what’s late.`}</p>
       <div className="du-ways">
-        <Way icon="people" tone="sky" title="Everyone" body="One amount, the whole roster." eg={`Fall dues · $140 × ${count}`} onClick={start && (() => start({ mode: "all" }))} />
-        <Way icon="star" tone="lilac" title="By role" body="A rate per role. Holding two roles? They pay both." eg="Treasurer $60 · Social $40" onClick={start && (() => start({ mode: "role" }))} />
-        <Way icon="hand" tone="peach" title="A few people" body="Fines, a shirt, a retreat seat." eg="Late fine · $25 × 3" onClick={start && (() => start({ mode: "pick" }))} />
+        <Way art="people" tone="sky" title="Everyone" body="One amount, the whole roster." eg={`Fall dues · $140 × ${count}`} onClick={start && (() => start({ mode: "all" }))} />
+        <Way art="rosette" tone="lilac" title="By role" body="A rate per role. Holding two roles? They pay both." eg="Treasurer $60 · Social $40" onClick={start && (() => start({ mode: "role" }))} />
+        <Way art="nametag" tone="peach" title="A few people" body="Fines, a shirt, a retreat seat." eg="Late fine · $25 × 3" onClick={start && (() => start({ mode: "pick" }))} />
       </div>
       {start && <button type="button" className="du-btn du-d1-go" onClick={() => start({ mode: "all" })}><PaperIcon name="plus" />Hand out {duesWord.toLowerCase()}</button>}
       <div className="du-d1-strip">
@@ -461,9 +462,9 @@ function DayOne({ count, canTreasury, duesWord, onStart }: { count: number; canT
   );
 }
 
-function Way({ icon, tone, title, body, eg, onClick }: { icon: "people" | "star" | "hand"; tone: string; title: string; body: string; eg: string; onClick?: () => void }) {
+function Way({ art, tone, title, body, eg, onClick }: { art: PaperArtName; tone: PaperTone; title: string; body: string; eg: string; onClick?: () => void }) {
   const inner = <>
-    <span className="du-g"><PaperIcon name={icon} /></span>
+    <PaperArt name={art} tone={tone} />
     <h4>{title}</h4><p>{body}</p><div className="du-eg">{eg}</div>
   </>;
   const style = { "--c": `var(--pp-${tone})` } as React.CSSProperties;

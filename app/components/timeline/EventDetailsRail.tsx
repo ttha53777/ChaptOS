@@ -47,7 +47,7 @@ export function DirectionsNote({ details }: { details: EventDetail[] }) {
   );
 }
 
-/** A spine row's hint that the event carries details: up to three icon tiles. */
+/** A spine row's hint that the event carries details: up to three icons. */
 export function DetailStack({ details }: { details: EventDetail[] }) {
   const kinds = details.filter(isFilled).map(d => d.type);
   if (!kinds.length) return null;

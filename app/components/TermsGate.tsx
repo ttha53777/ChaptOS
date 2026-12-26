@@ -13,6 +13,7 @@ import type { TermsStatus } from "@/lib/api-types";
 import "./dashboard/dashboard-ledger.css";
 import "./semester-gate.css";
 import "./terms-gate.css";
+import { PaperArt } from "./paper/PaperArt";
 
 /**
  * TermsGate — asks a signed-in member to agree to the current Terms of Service.
@@ -84,11 +85,7 @@ export function TermsGate() {
       <div className="dash" data-dashboard-theme="dusk">
         <div className="sg tg">
           <div className="sg-head">
-            <div className="sg-seal" aria-hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" />
-              </svg>
-            </div>
+            <PaperArt name="doc" tone="peach" className="lg" />
             <p className="sg-kicker">Terms of service</p>
             <h2 className="sg-title">{title}</h2>
             <p className="sg-lede">

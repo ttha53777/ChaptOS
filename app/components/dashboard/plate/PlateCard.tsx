@@ -4,6 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fmt$, fmtDate } from "../../../data";
 import { useVocab } from "../../../hooks/useVocab";
 import { PaperIcon, PaperTile, type PaperIconName, type PaperTone } from "../../paper/PaperIcon";
+import { CardHeading } from "../../paper/PaperArt";
 import { SectionError } from "../ledger/SectionError";
 import { useToast } from "../Toast";
 import type { PlateItem, PlateLane, PlatePerm } from "./derive-plate";
@@ -266,7 +267,7 @@ export function PlateCard({
     return (
       <div key={it.key} className={`pl-it${isOpen ? " open" : ""}${out ? " out" : ""}`} data-lane={it.lane}>
         <div className="pl-r">
-          <span className="pl-tile">{out ? <PaperTile icon="check" tone="mint" /> : <PaperTile icon={icon} tone={tone} />}</span>
+          <span className="pl-tile">{out ? <PaperTile bare icon="check" tone="mint" /> : <PaperTile bare icon={icon} tone={tone} />}</span>
           <div className="pl-x">
             <b>{title}</b>
             <div className="pl-m">{meta}</div>
@@ -291,7 +292,6 @@ export function PlateCard({
     <div className="pl-clear"><span className="pl-stamp">ALL CLEAR</span><p>Nothing&rsquo;s waiting on you right now.</p></div>
   ) : (
     <div className="pl-hello">
-      <PaperTile icon="mug" tone="peach" />
       <div><b>Nothing here yet.</b><p>Tasks, votes and anything else waiting on you will show up here.</p></div>
     </div>
   );
@@ -343,8 +343,7 @@ export function PlateCard({
   return (
     <section className="card pl dash-group" aria-label="On your plate">
       <div className="card-h">
-        <PaperTile icon="flag" tone="peach" />
-        <h2>On your plate</h2>
+        <CardHeading art="plate" tone="peach">On your plate</CardHeading>
         {!loading && !error && (left > 0
           ? <span className="pl-left">{left} left</span>
           : hasData && <span className="pl-left clear">all clear</span>)}

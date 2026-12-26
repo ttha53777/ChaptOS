@@ -6,6 +6,7 @@
    happen. The choreography after Delete is event-delete.ts. */
 import React from "react";
 import { Modal } from "../dashboard/primitives";
+import { PaperArt } from "../paper/PaperArt";
 import type { CalendarEvent } from "../../data";
 
 /** GET /api/calendar/[id]/delete-preview (lib/services/calendar-service.ts DeletePreview). */
@@ -32,17 +33,13 @@ const svg = (d: string, sw = 1.9) => (
   </svg>
 );
 const I = {
-  trash:  () => svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
   check:  () => svg('<path d="M4 12.5l4.5 4.5L20 6"/>', 2.2),
   excuse: () => svg('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h4"/>'),
   till:   () => svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
   hand:   () => svg('<path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11M10 10V5a1.5 1.5 0 0 1 3 0v5M13 10V6a1.5 1.5 0 0 1 3 0v6M16 11.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4.3 14.6a1.5 1.5 0 0 1 2.4-1.8L7 13"/>'),
   board:  () => svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>'),
-  lock:   () => svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
   undo:   () => svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', 2),
   x:      () => svg('<path d="M6 6l12 12M18 6 6 18"/>', 2.2),
-  bang:   () => svg('<path d="M12 7v6M12 17v.5"/>', 2.6),
-  wifi:   () => svg('<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19v.5M3 3l18 18"/>'),
 };
 
 const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -81,7 +78,7 @@ export function DeleteEventSlip({ event, catStyle, catLabel, time, state, presse
     <Modal hideHeader ariaLabel={blocked ? `Can't delete ${event.title}` : `Delete ${event.title}`} onClose={onKeep} accent={blocked ? "peach" : "rose"} maxWidthClass="max-w-[460px]">
       <div className={`tl-del-slip${blocked ? " blocked" : ""}`} style={catStyle}>
         <div className="ds-head">
-          <span className="ds-tile">{blocked ? I.lock() : I.trash()}</span>
+          <PaperArt name={blocked ? "lock" : "trash"} tone={blocked ? "peach" : "rose"} />
           <span className="ds-kick">{blocked === "signin" ? "Signed out" : blocked ? "Can’t delete" : "Delete event"}</span>
         </div>
         <h2 className="ds-title">
@@ -137,12 +134,12 @@ export type DeleteToast =
   | { kind: "fail"; id: number; title: string; why: "offline" | "server" | "signin" | "events" | "parties"; message?: string }
   | { kind: "gone"; id: number; title: string };
 
-const FAIL_COPY: Record<Extract<DeleteToast, { kind: "fail" }>["why"], { title: (t: string) => string; body: string; icon: () => React.ReactNode; hard?: boolean }> = {
-  offline: { title: t => `Couldn’t delete ${t}`, body: "You’re offline. It’s back where it was.", icon: I.wifi },
-  server:  { title: t => `Couldn’t delete ${t}`, body: "Something went wrong on our end. It’s back where it was.", icon: I.bang },
-  signin:  { title: () => "You’ve been signed out", body: "Sign in again, then delete it. It’s back where it was.", icon: I.lock, hard: true },
-  events:  { title: t => `You can’t delete ${t}`, body: "Your role no longer includes managing events.", icon: I.lock, hard: true },
-  parties: { title: t => `You can’t delete ${t}`, body: "It has a party ledger, and deleting that needs Manage parties.", icon: I.lock, hard: true },
+const FAIL_COPY: Record<Extract<DeleteToast, { kind: "fail" }>["why"], { title: (t: string) => string; body: string; hard?: boolean }> = {
+  offline: { title: t => `Couldn’t delete ${t}`, body: "You’re offline. It’s back where it was." },
+  server:  { title: t => `Couldn’t delete ${t}`, body: "Something went wrong on our end. It’s back where it was." },
+  signin:  { title: () => "You’ve been signed out", body: "Sign in again, then delete it. It’s back where it was.", hard: true },
+  events:  { title: t => `You can’t delete ${t}`, body: "Your role no longer includes managing events.", hard: true },
+  parties: { title: t => `You can’t delete ${t}`, body: "It has a party ledger, and deleting that needs Manage parties.", hard: true },
 };
 
 export function DeleteToastView({ toast, leaving, onUndo, onExpire, onRetry, onSignIn, onDismiss, onLeft }: {
@@ -160,7 +157,7 @@ export function DeleteToastView({ toast, leaving, onUndo, onExpire, onRetry, onS
   if (toast.kind === "undo") {
     return (
       <div className={`tl-del-toast undo${leaving ? " bye" : ""}`} role="status" onAnimationEnd={end}>
-        <span className="ic">{I.trash()}</span>
+        <PaperArt name="trash" tone="rose" />
         <div className="tx"><b>{toast.title} deleted</b><span>{toast.records ? "Its records went with it." : "Off the timeline."}</span></div>
         <button type="button" className="act" onClick={onUndo}>{I.undo()}Undo <kbd>⌘Z</kbd></button>
         <button type="button" className="x" aria-label="Dismiss" onClick={onDismiss}>{I.x()}</button>
@@ -171,7 +168,7 @@ export function DeleteToastView({ toast, leaving, onUndo, onExpire, onRetry, onS
   if (toast.kind === "gone") {
     return (
       <div className={`tl-del-toast gone${leaving ? " bye" : ""}`} role="status" onAnimationEnd={end}>
-        <span className="ic">{I.check()}</span>
+        <PaperArt name="trash" tone="mint" />
         <div className="tx"><b>{toast.title} was already deleted</b><span>Another officer removed it first.</span></div>
         <button type="button" className="x" aria-label="Dismiss" onClick={onDismiss}>{I.x()}</button>
       </div>
@@ -180,7 +177,7 @@ export function DeleteToastView({ toast, leaving, onUndo, onExpire, onRetry, onS
   const c = FAIL_COPY[toast.why];
   return (
     <div className={`tl-del-toast fail${c.hard ? " hard" : ""}${leaving ? " bye" : ""}`} role="alert" onAnimationEnd={end}>
-      <span className="ic">{c.icon()}</span>
+      <PaperArt name={c.hard ? "lock" : "warn"} tone={c.hard ? "peach" : "rose"} />
       <div className="tx"><b>{c.title(toast.title)}</b><span>{toast.message ?? c.body}</span></div>
       {toast.why === "signin" && <button type="button" className="act" onClick={onSignIn}>Sign in</button>}
       {(toast.why === "offline" || toast.why === "server") && <button type="button" className="act" onClick={onRetry}>Try again</button>}

@@ -354,7 +354,7 @@ export default function ServicePage() {
 
       {/* ── Add / Edit service event modal ── */}
       {eventModal && (
-        <Modal title={eventModal === "add" ? FORM.add : FORM.edit} tone="dusk" icon="heart" accent="mint" onClose={() => setEventModal(null)}>
+        <Modal title={eventModal === "add" ? FORM.add : FORM.edit} tone="dusk" art="heart" accent="mint" onClose={() => setEventModal(null)}>
           <div className="cef-root cef svc-wide">
             <div className="cef-field">
               <label className="cef-label" htmlFor="svc-title">{FORM.title}</label>
@@ -393,7 +393,7 @@ export default function ServicePage() {
 
       {/* ── Log hours picker ── */}
       {logFor && (
-        <Modal title={LOG.title(logFor.title)} tone="dusk" icon="clock" accent="mint" onClose={() => !logBusy && setLogFor(null)}>
+        <Modal title={LOG.title(logFor.title)} tone="dusk" art="clock" accent="mint" onClose={() => !logBusy && setLogFor(null)}>
           <div className="svc-wide">
           <p className="svc-log-hint">{LOG.hint}</p>
           <label className="svc-search inmodal">
@@ -433,7 +433,7 @@ export default function ServicePage() {
 
       {/* ── Log my hours (self-service) ── */}
       {logMineOpen && (
-        <Modal title={MINE.title} tone="dusk" icon="clock" accent="mint" onClose={() => !logMineBusy && setLogMineOpen(false)}>
+        <Modal title={MINE.title} tone="dusk" art="clock" accent="mint" onClose={() => !logMineBusy && setLogMineOpen(false)}>
           <div className="svc-wide svc-mine">
             <div className="svc-mine-pick">
               <p className="svc-mine-k">{MINE.which}</p>
@@ -479,7 +479,7 @@ export default function ServicePage() {
 
       {/* ── Member detail drawer ── */}
       {memberDetail && (
-        <Modal title={memberDetail.name} tone="dusk" icon="heart" accent="mint" onClose={() => setMemberDetail(null)}>
+        <Modal title={memberDetail.name} tone="dusk" art="heart" accent="mint" onClose={() => setMemberDetail(null)}>
           <div className="svc-pmd">
             <div className="svc-pmd-big">
               <b>{r1(memberDetail.serviceHours)}</b>

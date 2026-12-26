@@ -14,6 +14,7 @@ import { requestJson } from "../../../lib/api";
 import { BrotherAvatar } from "../../BrotherAvatar";
 import { isNavVisible } from "../../Sidebar";
 import { ACTIVITY_CATEGORY } from "../ledger/ActivityRail";
+import { PaperArt } from "../../paper/PaperArt";
 
 /*
   Activity Spotlight — what the dashboard's Activity card opens.
@@ -107,14 +108,11 @@ function Icon({ d, className }: { d: string; className?: string }) {
   );
 }
 const I = {
-  clock:  "M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 0 0 0-17.2ZM12 7.4V12l3.2 2",
   search: "M10.8 4.2a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2ZM16 16l4.4 4.4",
   x:      "M6 6l12 12M18 6 6 18",
   chev:   "m9 5 7 7-7 7",
   arrow:  "M4 12h15m0 0-6-6m6 6-6 6",
   spark:  "M12 2.6c.7 5.1 3.6 8 8.7 8.8-5.1.7-8 3.6-8.7 8.7-.7-5.1-3.6-8-8.7-8.7 5.1-.8 8-3.7 8.7-8.8Z",
-  plant:  "M12 21v-8m0 0c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5Zm0-2C12 8 9.6 5.4 5 5.4c0 4 2.6 5.6 7 5.6Z",
-  warn:   "M12 4 2.8 19.6h18.4L12 4ZM12 10v4.2M12 17.2v.1",
   gear:   "M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8ZM12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7",
 };
 
@@ -382,7 +380,7 @@ export function ActivitySpotlight({ origin, onClose }: { origin: DOMRect | null;
   } else if (status === "error") {
     body = (
       <div className="asp-calm asp-t-peach">
-        <span className="art"><Icon d={I.warn} /></span>
+        <PaperArt name="warn" tone="peach" className="lg" />
         <h4>The log didn&apos;t load.</h4>
         <p>Nothing&apos;s lost. The activity is still recorded; this page just couldn&apos;t fetch it.</p>
         <button type="button" className="asp-btn ink" onClick={() => setReload(n => n + 1)}>Try again</button>
@@ -391,7 +389,7 @@ export function ActivitySpotlight({ origin, onClose }: { origin: DOMRect | null;
   } else if (dayOne) {
     body = (
       <div className="asp-calm asp-t-mint">
-        <span className="art"><Icon d={I.plant} /></span>
+        <PaperArt name="sprout" tone="mint" className="lg" />
         <h4>Nothing yet.</h4>
         <p>Every payment, check-in, approval and edit lands here, with who did it and when, the moment it happens.</p>
       </div>
@@ -399,7 +397,7 @@ export function ActivitySpotlight({ origin, onClose }: { origin: DOMRect | null;
   } else if (!visible.length) {
     body = (
       <div className="asp-calm asp-t-sky">
-        <span className="art"><Icon d={I.search} /></span>
+        <PaperArt name="search" tone="sky" className="lg" />
         <h4>{q ? <>No match for &ldquo;{q}&rdquo;.</> : `Nothing ${cat !== "all" ? `in ${ACTIVITY_CATEGORY[cat].label(v)} ` : ""}${phrase}.`}</h4>
         <p>{range !== "term" ? "Try a wider window. The whole term is one tap away." : filtered ? "Try a different word, or clear the filters." : "Activity appears here as your chapter uses the app."}</p>
         <div className="acts">
@@ -482,7 +480,6 @@ export function ActivitySpotlight({ origin, onClose }: { origin: DOMRect | null;
     <div className={`asp-overlay ${phase}`} onMouseDown={e => { if (e.target === e.currentTarget) close(); }}>
       <div ref={panelRef} className="asp" role="dialog" aria-modal="true" aria-labelledby="asp-title">
         <header className="asp-h">
-          <span className="asp-tile asp-t-rose"><Icon d={I.clock} /></span>
           <div className="asp-title">
             <h2 id="asp-title">Activity</h2>
             <p className="lede">{lede}</p>

@@ -18,6 +18,7 @@ import { todayISO } from "@/lib/dates";
 import "./dashboard/dashboard-ledger.css";
 import "./semester-gate.css";
 import { orgHref } from "@/lib/org-paths";
+import { PaperArt } from "./paper/PaperArt";
 
 /**
  * SemesterGate — the no-active-semester / semester-ended hard block.
@@ -178,7 +179,7 @@ export function SemesterGate() {
         };
 
   return (
-    // hideHeader: the body owns its own head (seal + mono kicker + serif line), the
+    // hideHeader: the body owns its own head (drawing + mono kicker + serif line), the
     // way the poll composer does — the default title bar would sit above and compete
     // with it. Non-dismissable, so no ✕ is lost by dropping the bar.
     <Modal tone="dusk" maxWidthClass="max-w-lg" dismissable={false} hideHeader ariaLabel={head.ariaLabel} onClose={() => {}}>
@@ -210,15 +211,7 @@ interface HeadCopy {
 function GateHead({ icon, kicker, title, lede }: HeadCopy) {
   return (
     <div className="sg-head">
-      <div className="sg-seal" aria-hidden>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-          {icon === "clock" ? (
-            <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>
-          ) : (
-            <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>
-          )}
-        </svg>
-      </div>
+      <PaperArt name={icon === "clock" ? "clock" : "event"} tone="butter" className="lg" />
       <p className="sg-kicker">{kicker}</p>
       <h2 className="sg-title">{title}</h2>
       <p className="sg-lede">{lede}</p>

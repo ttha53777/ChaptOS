@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { requestJson } from "../../../lib/api";
 import { SectionError } from "./SectionError";
-import { PaperIcon, PaperTile, type PaperTone } from "../../paper/PaperIcon";
+import { PaperIcon, type PaperTone } from "../../paper/PaperIcon";
+import { CardHeading } from "../../paper/PaperArt";
 import { relativeTime } from "../AnnouncementCard";
 import { hostOf, kindOf, KIND_LABEL, type Doc, type Kind } from "../../../org/[slug]/docs/lib";
 import "../core-cards.css";
@@ -53,8 +54,7 @@ export function RecentDocs({ onAll, onAdd }: { onAll: () => void; onAdd?: () => 
   return (
     <section className="card rd" aria-label="Recently added docs">
       <div className="card-h">
-        <PaperTile icon="doc" tone="sky" />
-        <h2>Recent docs</h2>
+        <CardHeading art="folder" tone="sky">Recent docs</CardHeading>
         <div className="right">
           {docs && docs.length > 0 && <button type="button" className="rd-all" onClick={onAll}>All <PaperIcon name="arrow-r" /></button>}
         </div>

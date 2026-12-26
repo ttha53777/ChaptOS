@@ -308,10 +308,11 @@ html[data-aesthetic="paper"] .dash .tr-table-empty {
   padding: 30px 20px 32px 96px; text-align: left; font-size: 14px; line-height: 30px; color: var(--muted);
   background: repeating-linear-gradient(transparent 0 29px, var(--pp-sky-bd) 29px 30px);
 }
-html[data-aesthetic="paper"] .dash .tr-log-card .tr-table-empty { position: relative; }
 html[data-aesthetic="paper"] .dash .tr-log-card .tr-table-empty::before {
   content: ''; position: absolute; left: 76px; top: 0; bottom: 0; width: 1.5px; background: var(--pp-rose-ink); opacity: .45; pointer-events: none;
 }
+html[data-aesthetic="paper"] .dash .tr-table-empty { position: relative; }
+html[data-aesthetic="paper"] .dash .tr-table-empty .pp-art { position: absolute; left: 18px; top: 30px; }
 html[data-aesthetic="paper"] .dash .tr-table-empty b { font-family: var(--font-fraunces); font-weight: 600; font-size: 18px; letter-spacing: -.02em; color: var(--ink); }
 html[data-aesthetic="paper"] .dash .tr-table-empty .tr-add { margin-top: 8px; line-height: 1.2; }
 html[data-aesthetic="paper"] .dash .tr-link { color: var(--ink); font-weight: 600; }
@@ -483,10 +484,6 @@ html[data-aesthetic="paper"] .dash .tr-first-entry {
   align-items: center; padding: 16px 18px; border-radius: 22px; border: 1.5px dashed var(--pp-mint-ink);
   background: color-mix(in srgb, var(--pp-mint-soft) 70%, transparent); box-shadow: none;
 }
-html[data-aesthetic="paper"] .dash .tr-first-entry .bglyph {
-  width: 44px; height: 44px; border-radius: 14px; background: var(--pp-mint); color: var(--pp-note-ink);
-  border: 1.5px solid var(--pp-note-ink); transform: rotate(-4deg); filter: var(--pp-note-filter);
-}
 html[data-aesthetic="paper"] .dash .tr-first-entry .btxt h4 { font-family: var(--font-fraunces); font-weight: 600; font-size: 17px; letter-spacing: -.02em; }
 html[data-aesthetic="paper"] .dash .tr-first-entry .btxt p { color: var(--ink-soft); font-size: 14px; }
 html[data-aesthetic="paper"] .dash .tr-state-chip { font-family: var(--font-geist-sans); font-size: 10.5px; font-weight: 700; letter-spacing: .07em; border-radius: 999px; padding: 2px 9px; margin-top: 4px; }
@@ -629,17 +626,8 @@ html[data-aesthetic="paper"] .dash .tz-card-f a:hover { color: var(--ink); text-
 @keyframes tz-grow { from { transform: scaleX(0); } }
 
 /* ── Empty cards: the mock's .calm (PpCalm) ────────────────────────────────── */
-html[data-aesthetic="paper"] .dash .tz-calm { --tz-t: var(--pp-mint); display: flex; gap: 16px; align-items: flex-start; padding: 14px 18px 18px; }
-html[data-aesthetic="paper"] .dash .tz-calm[data-tone="peach"]  { --tz-t: var(--pp-peach); }
-html[data-aesthetic="paper"] .dash .tz-calm[data-tone="sky"]    { --tz-t: var(--pp-sky); }
-html[data-aesthetic="paper"] .dash .tz-calm[data-tone="butter"] { --tz-t: var(--pp-butter); }
-html[data-aesthetic="paper"] .dash .tz-calm[data-tone="lilac"]  { --tz-t: var(--pp-lilac); }
-html[data-aesthetic="paper"] .dash .tz-calm[data-tone="rose"]   { --tz-t: var(--pp-rose); }
-html[data-aesthetic="paper"] .dash .tz-calm .art {
-  width: 52px; height: 52px; flex: none; display: grid; place-items: center; border-radius: 17px; margin-top: 2px;
-  background: var(--tz-t); color: var(--pp-note-ink); border: 1.5px solid var(--pp-note-ink); transform: rotate(-4deg); filter: var(--pp-note-filter);
-}
-html[data-aesthetic="paper"] .dash .tz-calm .art svg { width: 24px; height: 24px; }
+html[data-aesthetic="paper"] .dash .tz-calm { display: flex; gap: 16px; align-items: flex-start; padding: 14px 18px 18px; }
+html[data-aesthetic="paper"] .dash .tz-calm > .pp-art { width: 52px; height: 52px; margin-top: 2px; }
 html[data-aesthetic="paper"] .dash .tz-calm h4 { font-family: var(--font-fraunces); font-size: 17.5px; font-weight: 600; letter-spacing: -.022em; color: var(--ink); line-height: 1.2; }
 html[data-aesthetic="paper"] .dash .tz-calm p { margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); max-width: 52ch; }
 html[data-aesthetic="paper"] .dash .tz-calm p b { color: var(--ink); font-weight: 600; }
@@ -718,8 +706,9 @@ html[data-aesthetic="paper"] .dash .tr-open-unl .pl.sky    { color: var(--pp-sky
   html[data-aesthetic="paper"] .dash .tz-chart .xl.odd { display: none; }
   html[data-aesthetic="paper"] .dash .tz-donut { flex-direction: column; align-items: flex-start; }
   html[data-aesthetic="paper"] .dash .tix.add.first { grid-column: auto; }
+  html[data-aesthetic="paper"] .dash .tr-brk-card .card-h h2.pp-mark { font-size: 1.02rem; white-space: nowrap; }
   html[data-aesthetic="paper"] .dash .tz-calm { gap: 12px; }
-  html[data-aesthetic="paper"] .dash .tz-calm .art { width: 44px; height: 44px; border-radius: 14px; }
+  html[data-aesthetic="paper"] .dash .tz-calm > .pp-art { width: 44px; height: 44px; }
   html[data-aesthetic="paper"] .dash .tr-open { padding: 28px 18px 22px; }
   html[data-aesthetic="paper"] .dash .tr-bal-card { box-shadow: 5px 5px 0 var(--pp-mint); border-radius: 22px; }
   html[data-aesthetic="paper"] .dash .tr-bal-top { padding: 18px 16px 4px; flex-wrap: wrap; }

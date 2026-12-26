@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import type { CalEventType, CalendarEvent } from "../../../data";
 import { SectionError } from "./SectionError";
-import { PaperIcon, PaperTile, type PaperIconName } from "../../paper/PaperIcon";
+import { PaperIcon, type PaperIconName } from "../../paper/PaperIcon";
+import { CardHeading } from "../../paper/PaperArt";
 import { formatEventTime, startInstant } from "@/lib/event-time";
 import { paperCatVars } from "@/lib/event-hue";
 import { agendaPreview, countdown, factsOf, lastPast, untilLabel, upcoming, whenLabel as when, type Fact } from "@/lib/up-next";
@@ -119,8 +120,7 @@ export function UpNext({
   return (
     <section ref={cardRef} className="card un" aria-label="Up next">
       <div className="card-h">
-        <PaperTile icon="clock" tone="sky" />
-        <h2>Up next</h2>
+        <CardHeading art="clock" tone="sky">Up next</CardHeading>
         {next && <div className="right">
           {onAll
             ? <button type="button" className="rd-all" onClick={onAll}>{when(next.date, today)} <PaperIcon name="arrow-r" /></button>

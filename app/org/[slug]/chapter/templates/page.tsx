@@ -7,6 +7,7 @@ import { Sidebar } from "../../../../components/Sidebar";
 import { ConfirmDialog, LoadingSpinner } from "../../../../components/dashboard/primitives";
 import { useToast } from "../../../../components/dashboard/Toast";
 import { PaperIcon } from "../../../../components/paper/PaperIcon";
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import { AgendaBody, AGENDA_CATEGORY, categoryOf } from "../../../../components/agenda-templates/AgendaBody";
 import { nextMeetingDraft } from "../../../../components/meeting-notes/meeting-defaults";
 import { useChapter } from "../../../../context/ChapterContext";
@@ -381,6 +382,7 @@ export default function AgendaTemplatesPage() {
                   ? matches.map(x => <Sheet key={x.id} t={x} on={x.id === t?.id} onSelect={() => selectTemplate(x.id)} />)
                   : (
                     <div className="at-shelf-empty">
+                      <PaperArt name="search" tone="butter" className="lg" />
                       <span>Nothing in {filter === "all" ? "the drawer" : AGENDA_CATEGORY[filter].label} mentions “{query}”.</span>
                       <button type="button" className="at-link" onClick={() => { setQuery(""); setFilter("all"); }}>Clear the search</button>
                     </div>
@@ -396,6 +398,7 @@ export default function AgendaTemplatesPage() {
 
             {!t ? (
               <div className="at-desk-empty">
+                <PaperArt name="form" tone="lilac" className="lg" />
                 <h3>Nothing on the desk.</h3>
                 <p>Write your chapter’s standing agenda once — roll call to adjournment — and every new meeting can start from it.</p>
                 <button className="mt-add-btn" onClick={() => openEditor("new", STARTERS[0])}><PaperIcon name="plus" />Write the first one</button>
@@ -613,6 +616,7 @@ export default function AgendaTemplatesPage() {
               <LoadingSpinner size="md" label="Loading" className="py-24" tone="dusk" />
             ) : !canEvents ? (
               <div className="at-desk-empty" style={{ marginTop: 40 }}>
+                <PaperArt name="lock" tone="peach" className="lg" />
                 <h3>Agenda templates are for officers.</h3>
                 <p>Whoever schedules meetings keeps the chapter’s agendas here. Your minutes still start from them.</p>
                 <button className="mt-add-btn" onClick={toMeetings}><PaperIcon name="chev-l" />Back to {v("Meetings").toLowerCase()}</button>

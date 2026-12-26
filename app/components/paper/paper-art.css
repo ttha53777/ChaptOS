@@ -1,0 +1,45 @@
+/* Paper drawings and marked headings — see PaperArt.tsx. */
+.pp-a-peach { --af: #FFD5C4; --ad: #C9542D; --mk: var(--pp-peach, #FFD5C4); }
+.pp-a-sky { --af: #CFE2FF; --ad: #2A66C7; --mk: var(--pp-sky, #CFE2FF); }
+.pp-a-mint { --af: #C7EFDA; --ad: #1B815B; --mk: var(--pp-mint, #C7EFDA); }
+.pp-a-butter { --af: #FFE5A0; --ad: #9C6B08; --mk: var(--pp-butter, #FFE5A0); }
+.pp-a-lilac { --af: #E1D8FF; --ad: #6244CC; --mk: var(--pp-lilac, #E1D8FF); }
+.pp-a-rose { --af: #FFD6E6; --ad: #C23C77; --mk: var(--pp-rose, #FFD6E6); }
+
+.pp-art { --an: #26211B; --ap: #FFFDF7; flex: none; display: block; width: 40px; height: 40px; overflow: visible; }
+.pp-art > *, .pp-art g > * { stroke: var(--an); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.pp-art > g { stroke: none; }
+.pp-art .p { fill: var(--ap); }
+.pp-art .f { fill: var(--af); }
+.pp-art .d { fill: var(--ad); stroke: none; }
+.pp-art .r { fill: #F0805A; }
+.pp-art .ink { fill: var(--an); }
+.pp-art .c2 { stroke-width: 2; }
+.pp-art .m { stroke: var(--ad); stroke-width: 2.7; }
+.pp-art .c { stroke-width: 1.9; }
+.pp-art .l { stroke-opacity: .5; }
+.pp-art .s { stroke-opacity: .45; stroke-dasharray: 1.5 3; }
+.pp-art .ds { stroke-dasharray: .1 3.2; stroke-width: 1.9; }
+.pp-art .dot { stroke-width: 2.8; stroke-opacity: .38; }
+.pp-art .hi { stroke: #FFF; stroke-opacity: .85; }
+/* Under ~30px the fine marks turn to mush, so they go and the outline firms up. */
+.pp-art.sm { width: 28px; height: 28px; }
+.pp-art.sm > *, .pp-art.sm g > * { stroke-width: 2.1; }
+.pp-art.sm :is(.l, .s, .ds, .hi) { display: none; }
+.pp-art.sm .m { stroke-width: 3.2; }
+.pp-art.lg { width: 72px; height: 72px; }
+/* Night: a dark outline would vanish into the card, so the object gets a cut-paper edge. */
+html[data-theme="dusk"] .pp-art {
+  --ap: #EDE4D2;
+  filter: brightness(.93) saturate(.85) drop-shadow(1px 0 0 #EDE4D2) drop-shadow(-1px 0 0 #EDE4D2) drop-shadow(0 1px 0 #EDE4D2) drop-shadow(0 -1px 0 #EDE4D2);
+}
+
+/* The marker behind a card title: the swipe behind the name in the greeting. */
+html[data-aesthetic="paper"] .dash .card-h > .pp-art { margin: -4px 0 -4px -2px; }
+html[data-aesthetic="paper"] .dash .card-h h2.pp-mark {
+  position: relative; z-index: 0; display: block; margin-left: 2px; font-size: 1.24rem; line-height: 1.2; letter-spacing: -.03em;
+}
+.pp-mark::before {
+  content: ""; position: absolute; z-index: -1; left: -.28em; right: -.32em; bottom: -.04em; height: .56em;
+  background: var(--mk); opacity: var(--pp-mark-op, .85); border-radius: .4em .55em .38em .6em; transform: rotate(-.9deg);
+}

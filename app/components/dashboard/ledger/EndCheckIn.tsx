@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { PaperArt } from "../../paper/PaperArt";
 import type { LiveCheckIn as LiveCheckInData } from "@/lib/services/attendance-service";
 
 // No "use client" directive: ledger/* components inherit client-ness from
@@ -18,11 +19,6 @@ const LIKELY_WRONG_SHARE = 0.1;
  *  as the cancelled window lingers; this is the affordance, not the rule. */
 export const CANCEL_UNDO_MS = 10_000;
 
-const FileIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /><path d="m9.5 14.5 2 2 3.5-4" />
-  </svg>
-);
 export const VoidIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <circle cx="12" cy="12" r="8.5" /><path d="m6 6 12 12" />
@@ -62,7 +58,7 @@ function Slips({ data, busy, onRecord, onCancel }: {
     <div className="lce-slips">
       <div className="lce-slip record">
         <div className="top">
-          <span className="ic"><FileIcon /></span>
+          <PaperArt name="ticket" tone="mint" />
           <div>
             <h4>Yes — close &amp; record</h4>
             <p className="when">The meeting happened. File the roll.</p>
@@ -82,7 +78,7 @@ function Slips({ data, busy, onRecord, onCancel }: {
 
       <div className={`lce-slip cancel${likelyWrong ? " suggest" : ""}`}>
         <div className="top">
-          <span className="ic"><VoidIcon /></span>
+          <PaperArt name="trash" tone="rose" />
           <div>
             <h4>No — cancel, don&rsquo;t record</h4>
             <p className="when">Wrong event, a test, or it got called off.</p>

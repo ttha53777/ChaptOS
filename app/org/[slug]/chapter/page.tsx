@@ -16,6 +16,7 @@ import { useToast } from "../../../components/dashboard/Toast";
 import { MemberSpotlight } from "../../../components/members/MemberSpotlight";
 import { BrotherAvatar } from "../../../components/BrotherAvatar";
 import { PaperIcon } from "../../../components/paper/PaperIcon";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import { useChapter } from "../../../context/ChapterContext";
 import { useVocab } from "../../../hooks/useVocab";
 import { useOrgPath } from "../../../hooks/useOrgPath";
@@ -985,7 +986,7 @@ function MeetingDetailOverlay({
 
       {phone && (
         <div className="mt-sheets" onClick={e => e.stopPropagation()}>
-          <BottomSheet open={sheet === "who"} onClose={() => setSheet(null)} title="On this page" icon="people" tone="mint">
+          <BottomSheet open={sheet === "who"} onClose={() => setSheet(null)} title="On this page" art="people" tone="mint">
             <ul className="mt-peers">
               <li><span className="av">{initialsOf(selfName)}</span><div className="tx"><b>{selfName} <span>(you)</span></b><small><i />{keyboard ? "Writing" : "Here"}</small></div></li>
               {people.map(p => (
@@ -1001,7 +1002,7 @@ function MeetingDetailOverlay({
             </ul>
             <p className="mt-peers-note">Edits merge live — everyone writes on the same page.</p>
           </BottomSheet>
-          <BottomSheet open={sheet === "more"} onClose={() => setSheet(null)} title={event.title} icon="cal" tone="sky">
+          <BottomSheet open={sheet === "more"} onClose={() => setSheet(null)} title={event.title} art="event" tone="sky">
             <div className="mt-mrows">
               <button type="button" onClick={() => { setSheet(null); exportAct("copy"); }}>{icon(<><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2" /></>)}Copy as text</button>
               <button type="button" onClick={() => { setSheet(null); exportAct("md"); }}>{icon(<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14" />)}Download .md</button>
@@ -1505,6 +1506,7 @@ export default function ChapterPage() {
 
             {!loading && loadError && (
               <div className="flex flex-col items-center gap-2 py-24 text-center">
+                <PaperArt name="warn" tone="peach" className="lg" />
                 <p className="text-[14px] text-[color:var(--rose)]">{loadError}</p>
               </div>
             )}
@@ -1537,7 +1539,7 @@ export default function ChapterPage() {
                     />
                   ) : (
                     <div className="ondeck empty">
-                      <span className="pp-tile pp-t-sky" aria-hidden><PaperIcon name="gavel" /></span>
+                      <PaperArt name="gavel" tone="sky" className="lg" />
                       <div>
                         <h3>No chapter meeting on the calendar.</h3>
                         <p>

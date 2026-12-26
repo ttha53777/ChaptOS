@@ -206,11 +206,6 @@ html[data-aesthetic="paper"] .lce-slip.suggest { border-color: var(--ink); box-s
 @keyframes lce-slip { from { opacity: 0; transform: translateY(10px); } }
 html[data-aesthetic="paper"] .lce-slip .top { display: flex; align-items: center; gap: 10px; }
 html[data-aesthetic="paper"] .lce-slip .top > div { flex: 1; min-width: 0; }
-html[data-aesthetic="paper"] .lce-slip .ic {
-  width: 34px; height: 34px; flex: none; border-radius: 11px; display: grid; place-items: center;
-  background: var(--cb); color: var(--c); border: 1.5px solid color-mix(in srgb, var(--c) 30%, transparent);
-}
-html[data-aesthetic="paper"] .lce-slip .ic svg { width: 17px; height: 17px; }
 html[data-aesthetic="paper"] .lce-slip h4 { margin: 0; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; color: var(--ink); }
 html[data-aesthetic="paper"] .lce-slip .when { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
 html[data-aesthetic="paper"] .lce-slip .tag {
@@ -322,7 +317,7 @@ html[data-aesthetic="paper"] .lce-psheet .sub { margin: 0 2px; font-size: 13px; 
    line drops, and the tags ride the slip's top edge */
 html[data-aesthetic="paper"] .lce-psheet .lce-slips { grid-template-columns: minmax(0, 1fr); gap: 14px; }
 html[data-aesthetic="paper"] .lce-psheet .lce-slip { padding: 12px; gap: 9px; }
-html[data-aesthetic="paper"] .lce-psheet .lce-slip .ic { width: 30px; height: 30px; border-radius: 9px; }
+html[data-aesthetic="paper"] .lce-psheet .lce-slip .pp-art { width: 34px; height: 34px; }
 html[data-aesthetic="paper"] .lce-psheet .lce-slip h4 { font-size: 14.5px; }
 html[data-aesthetic="paper"] .lce-psheet .lce-slip .when { font-size: 12px; }
 html[data-aesthetic="paper"] .lce-psheet .lce-slip .tag { position: absolute; top: -9px; right: 12px; }

@@ -39,9 +39,13 @@ export type PaperTone = "peach" | "sky" | "mint" | "butter" | "lilac" | "rose";
 
 /** The pastel icon tile that leads a Paper card header. Paper-only: hidden
  *  under the Ledger aesthetic, so cards can carry it unconditionally. */
-export function PaperTile({ icon, tone }: { icon: PaperIconName; tone: PaperTone }) {
+export function PaperTile({ icon, tone, bare }: {
+  icon: PaperIconName; tone: PaperTone;
+  /** Just the glyph in its tone, no box: for rows and lists. */
+  bare?: boolean;
+}) {
   return (
-    <span className={`pp-tile pp-t-${tone}`} aria-hidden="true">
+    <span className={`pp-tile pp-t-${tone}${bare ? " bare" : ""}`} aria-hidden="true">
       <PaperIcon name={icon} />
     </span>
   );

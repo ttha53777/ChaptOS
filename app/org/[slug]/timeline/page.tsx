@@ -26,6 +26,7 @@ import { CalendarEventForm, type CalendarDraft, type CategoryOption } from "../.
 import { useActiveSemester } from "../../../hooks/useActiveSemester";
 import { useSemesterErrorHandler, resolveMutationError } from "../../../hooks/useSemesterErrorHandler";
 import { closeQuietly, docTop, findRow, formPanel, landEdit, landNew, recordPositions, shootForm, type AddLanding, type FailWhy, type RowDiff } from "../../../components/timeline/event-landing";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import "../../../components/timeline/event-landing.css";
 import { dropSlip, shootSlip, tearRow, type Tear } from "../../../components/timeline/event-delete";
 import "../../../components/timeline/event-delete.css";
@@ -2273,7 +2274,7 @@ export default function TimelinePage() {
                   </div>
                 ) : loadFailed && allEvents.length === 0 ? (
                   <div className="tl-empty" role="alert">
-                    <span className="art" aria-hidden><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 9v4m0 4h.01M10.3 4.3 2.6 17.5A2 2 0 004.3 20.5h15.4a2 2 0 001.7-3L13.7 4.3a2 2 0 00-3.4 0z" /></svg></span>
+                    <PaperArt name="warn" tone="peach" className="lg" />
                     <h3>The calendar didn&apos;t load.</h3>
                     <p>Your events couldn&apos;t be fetched. Check your connection and try again.</p>
                     <button type="button" className="tl-empty-add" onClick={retryCalendar}>Try again</button>
@@ -2281,7 +2282,7 @@ export default function TimelinePage() {
                 ) : allEvents.length === 0 ? (
                   /* Day one: nothing on the calendar at all, not just under this filter. */
                   <div className="tl-empty">
-                    <span className="art"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg></span>
+                    <PaperArt name="timeline" tone="sky" className="lg" />
                     <h3>Nothing on the calendar yet.</h3>
                     <p>Your first chapter meeting is the best first entry — make it required and check-in counts attendance for you.</p>
                     {canManageEvents && <button type="button" className="tl-empty-add" onClick={() => openEventModal("create")}>Add your first event</button>}
@@ -2299,6 +2300,7 @@ export default function TimelinePage() {
                   />
                 ) : !hasEvents ? (
                   <div className="tl-empty filter" style={{ textAlign: "center", padding: "72px 0", color: "var(--faint)" }}>
+                    <PaperArt name="search" tone="butter" className="lg" />
                     <p style={{ fontFamily: "var(--serif)", fontStyle: "italic", fontSize: 16, color: "var(--muted)" }}>No events on this filter.</p>
                     {activeLayer !== "all" && (
                       <button onClick={() => setActiveLayer("all")} className="jump" style={{ display: "inline-flex", marginTop: 14 }}>Show all events</button>
@@ -2545,7 +2547,7 @@ export default function TimelinePage() {
           role="alert"
           onAnimationEnd={e => { if (e.animationName === "tl-toast-out") setFailToast(null); }}
         >
-          <span className="ic" aria-hidden>!</span>
+          <PaperArt name="warn" tone="rose" />
           <span className="tx">
             <b>{failToast.draft.title} wasn&apos;t added</b>
             <span>{failToast.failure.message} Nothing you typed was lost.</span>

@@ -10,7 +10,8 @@ import { useChapter } from "../../context/ChapterContext";
 import { ApiError, apiErrorCode, apiErrorMessage, requestJson } from "../../lib/api";
 import { seatWallFrom } from "../../lib/seat-wall";
 import { BrotherAvatar } from "../BrotherAvatar";
-import { PaperIcon, PaperTile } from "../paper/PaperIcon";
+import { PaperIcon } from "../paper/PaperIcon";
+import { CardHeading } from "../paper/PaperArt";
 import { SectionError } from "./ledger/SectionError";
 import { useToast } from "./Toast";
 import type { JoinRequestRow } from "./JoinRequestsPanel";
@@ -398,8 +399,7 @@ export function MembersCard({
     <section id="sec-brothers" className="card mc dash-group" aria-label={many}>
       {hideButton}
       <div className="card-h">
-        <PaperTile icon="people" tone="sky" />
-        <h2>{many}</h2>
+        <CardHeading art="people" tone="sky">{many}</CardHeading>
         <button type="button" className="mc-lnk" onClick={() => onOpenAll()}>
           Roster <PaperIcon name="arrow-r" />
         </button>

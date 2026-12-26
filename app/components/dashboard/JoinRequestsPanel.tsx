@@ -6,6 +6,7 @@ import { inputDuskCls, btnDuskActionCls, btnDuskGhostCls } from "./styles";
 import { Modal, ConfirmDialog } from "./primitives";
 import { ApiError, apiErrorCode, apiErrorMessage, requestJson } from "../../lib/api";
 import { seatWallFrom, type SeatWall } from "../../lib/seat-wall";
+import { PaperArt } from "../paper/PaperArt";
 import { PaperIcon } from "../paper/PaperIcon";
 
 /**
@@ -196,7 +197,7 @@ export function JoinRequestsPanel({
     <>
       <section id="join-requests" className="jr-band" aria-label={`${total} people waiting to join`}>
         <div className="jr-head">
-          <PaperIcon name="envelope" className="jr-ic" />
+          <PaperArt name="envelope" tone="lilac" />
           <h2 className="jr-title">
             <span>{total === 1 ? "1 person wants in" : `${total} people want in`}</span>
           </h2>

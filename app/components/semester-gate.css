@@ -16,20 +16,9 @@
 
 .sg { font-family: var(--sans); }
 
-/* ── Head — seal + mono kicker + serif display line ──────────────────────────── */
+/* ── Head — drawing + mono kicker + serif display line ──────────────────────────── */
 
 .sg-head { text-align: center; padding: 2px 4px 0; }
-
-/* Ring-and-dot seal. Reads as a wax stamp / period marker rather than an alert
-   icon: this is a scheduled boundary, not an error. */
-.sg-seal {
-  width: 42px; height: 42px; margin: 0 auto 16px; border-radius: 50%;
-  display: grid; place-items: center;
-  border: 1px solid var(--vio-bg);
-  background: var(--vio-bg);
-  color: var(--vio);
-}
-.sg-seal svg { width: 18px; height: 18px; }
 
 .sg-kicker {
   font-family: var(--mono); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase;

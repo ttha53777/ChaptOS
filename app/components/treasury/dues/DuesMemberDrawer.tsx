@@ -162,13 +162,13 @@ export function DuesMemberDrawer({
               {manage && (
                 <div className="du-acts">
                   <button type="button" disabled={!owes} aria-pressed={mode === "pay"} onClick={() => mode === "pay" ? setMode(null) : open("pay")}>
-                    <span className="du-g" style={{ "--g": "var(--pp-mint)" } as React.CSSProperties}><PaperIcon name="wallet" /></span>Record payment
+                    <span className="du-g" style={{ "--g": "var(--pp-mint-ink)" } as React.CSSProperties}><PaperIcon name="wallet" /></span>Record payment
                   </button>
                   <button type="button" disabled={!owes} aria-pressed={mode === "waive"} onClick={() => mode === "waive" ? setMode(null) : open("waive")}>
-                    <span className="du-g" style={{ "--g": "var(--pp-butter)" } as React.CSSProperties}><PaperIcon name="flag" /></span>Waive some
+                    <span className="du-g" style={{ "--g": "var(--pp-butter-ink)" } as React.CSSProperties}><PaperIcon name="flag" /></span>Waive some
                   </button>
                   <button type="button" onClick={manage.onBill}>
-                    <span className="du-g" style={{ "--g": "var(--pp-peach)" } as React.CSSProperties}><PaperIcon name="plus" /></span>Bill {first}
+                    <span className="du-g" style={{ "--g": "var(--pp-peach-ink)" } as React.CSSProperties}><PaperIcon name="plus" /></span>Bill {first}
                   </button>
                 </div>
               )}

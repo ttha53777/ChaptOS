@@ -822,17 +822,17 @@ export default function PartiesPage() {
 
       {/* modals */}
       {modal === "add" && (
-        <Modal title={FORM.addTitle} onClose={closeModal} tone="dusk" icon="note" accent="rose">
+        <Modal title={FORM.addTitle} onClose={closeModal} tone="dusk" art="popper" accent="rose">
           <AddPartyForm onSubmit={handleAdd} onClose={closeModal} />
         </Modal>
       )}
       {modal === "edit" && editParty && (
-        <Modal title={FORM.editTitle} onClose={closeModal} tone="dusk" icon="note" accent="rose">
+        <Modal title={FORM.editTitle} onClose={closeModal} tone="dusk" art="popper" accent="rose">
           <EditPartyForm party={editParty} onSubmit={handleEdit} onClose={closeModal} />
         </Modal>
       )}
       {modal === "wrap-up" && wrapUpParty && (
-        <Modal title={WRAP.title} onClose={closeModal} tone="dusk" icon="receipt" accent="rose">
+        <Modal title={WRAP.title} onClose={closeModal} tone="dusk" art="receipt" accent="rose">
           <WrapUpForm
             party={wrapUpParty}
             brothers={brotherList}

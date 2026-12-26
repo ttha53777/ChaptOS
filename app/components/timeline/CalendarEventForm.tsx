@@ -8,6 +8,7 @@ import { toDateStr } from "../../lib/dates";
 import { DETAIL_KINDS, detailSummary, fromTemplate, type EventDetail } from "@/lib/event-details";
 import { EventDetailsEditor, type DetailMember } from "./EventDetailsEditor";
 import { DETAIL_ICON, UI_ICON } from "./detail-icons";
+import { PaperArt } from "../paper/PaperArt";
 import "./calendar-event-form.css";
 import "./event-details.css";
 import "./event-landing.css";
@@ -296,7 +297,7 @@ export function CalendarEventForm({
         />
         {failure && (
           <div className="cef-err-band" role="alert">
-            <span className="ic" aria-hidden>!</span>
+            <PaperArt name="warn" tone="rose" />
             <div><b>Not added. Nothing was lost.</b><span className="w">{failure.message}</span></div>
           </div>
         )}

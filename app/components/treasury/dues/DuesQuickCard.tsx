@@ -12,6 +12,7 @@
 import React from "react";
 import type { DuesBoard, DuesStanding } from "@/lib/api-types/dues";
 import { PaperIcon } from "../../paper/PaperIcon";
+import { PaperArt } from "../../paper/PaperArt";
 import type { DuesFilter, DuesPerson } from "./DuesTab";
 import { Stack } from "./HandOutDuesSheet";
 import { STANDING, STRIP_ORDER, fmtDay, money, plural } from "./dues-ui";
@@ -31,8 +32,8 @@ export function DuesQuickCard({ board, error, people, duesWord, canTreasury, sel
 }) {
   const head = (pill: React.ReactNode) => (
     <div className="du-dq-h">
-      <span className="du-tile"><PaperIcon name="jar" /></span>
-      <h3>{duesWord}</h3>
+      <PaperArt name="jar" tone="butter" />
+      <h3 className="pp-mark pp-a-butter">{duesWord}</h3>
       {pill}
       <span className="du-go-ar" aria-hidden="true"><PaperIcon name="arrow-r" /></span>
     </div>

@@ -15,6 +15,7 @@ import {
   type DashboardLayout,
 } from "@/lib/dashboard-layout";
 import { PaperIcon, PaperTile, type PaperIconName, type PaperTone } from "../../paper/PaperIcon";
+import { PaperArt, type PaperArtName } from "../../paper/PaperArt";
 import { BottomSheet } from "../../BottomSheet";
 import { thumbSvg } from "./thumbs";
 import { DashPortal } from "./DashPortal";
@@ -31,6 +32,8 @@ export interface WidgetMeta {
 
 export interface GridCard extends WidgetMeta {
   node: React.ReactNode;
+  /** The drawing its heading wears, for the folded tile and the sheet. */
+  art?: PaperArtName;
   /** Spans the full row once the grid collapses below desktop. */
   wide?: boolean;
   /** On a phone the card folds to a half-width tile showing this summary, and
@@ -80,7 +83,7 @@ export function ArrangeStrip({
       aria-label={fixed ? `${meta.label}. Delete puts it away.` : `${meta.label}. Arrow keys move it, Delete puts it away.`}
     >
       {!fixed && <span className="ar-grip" aria-hidden="true"><PaperIcon name="grip" /></span>}
-      <span className="pp-tile" aria-hidden="true"><PaperIcon name={meta.icon} /></span>
+      <span className="pp-tile bare" aria-hidden="true"><PaperIcon name={meta.icon} /></span>
       <b>{meta.label}</b>
       {fixed && <span className="ar-fixed-tag">Stays put</span>}
       <span className="ar-mini" aria-hidden="true" dangerouslySetInnerHTML={{ __html: thumbSvg(id) }} />
@@ -542,7 +545,7 @@ export function DashGrid({
             {card.glance && (
               <button type="button" className={`dw-glance pp-t-${card.tone}`} aria-haspopup="dialog" onClick={() => setSheet(k)}>
                 <span className="gl-h">
-                  <PaperTile icon={card.icon} tone={card.tone} />
+                  {card.art ? <PaperArt name={card.art} tone={card.tone} className="sm" /> : <PaperTile bare icon={card.icon} tone={card.tone} />}
                   <span className="gl-lbl">{card.label}</span>
                   <PaperIcon name="chev-r" className="pp-ic gl-chev" />
                 </span>
@@ -599,7 +602,7 @@ export function DashGrid({
       </div>
 
       {!editing && (
-        <BottomSheet open={!!sheet} onClose={() => setSheet(null)} title={sheetCard?.label ?? ""} icon={sheetCard?.icon} tone={sheetCard?.tone} tall={sheetCard?.tallSheet} className="dash-sheet">
+        <BottomSheet open={!!sheet} onClose={() => setSheet(null)} title={sheetCard?.label ?? ""} icon={sheetCard?.icon} art={sheetCard?.art} tone={sheetCard?.tone} tall={sheetCard?.tallSheet} className="dash-sheet">
           {sheetCard?.node}
         </BottomSheet>
       )}
@@ -664,7 +667,7 @@ function TrayFace({ id, meta }: { id: DashWidgetId; meta: WidgetMeta }) {
   return (
     <>
       <span className="ar-it-r">
-        <span className="pp-tile" aria-hidden="true"><PaperIcon name={meta.icon} /></span>
+        <span className="pp-tile bare" aria-hidden="true"><PaperIcon name={meta.icon} /></span>
         <b>{meta.label}</b>
         <span className="ar-add" aria-hidden="true"><PaperIcon name="plus" /></span>
       </span>
