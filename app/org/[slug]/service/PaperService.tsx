@@ -13,6 +13,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { BrotherAvatar } from "../../../components/BrotherAvatar";
 import { LoadingSpinner } from "../../../components/dashboard/primitives";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import { PaperIcon, type PaperIconName } from "../../../components/paper/PaperIcon";
 import { roleTitle, type Brother } from "../../../data";
 import type { Schedule } from "@/lib/calendar-feed/schedule";
@@ -414,14 +415,14 @@ export function PaperService(props: {
           <div className="psv-loading"><LoadingSpinner size="md" tone="dusk" label="Loading events" /></div>
         ) : !hasEvents ? (
           <div className="psv-empty">
-            <span className="art"><PaperIcon name="heart" /></span>
+            <PaperArt name="heart" tone="mint" className="lg" />
             <h3>{PAGE.emptyTitle}</h3>
             <p>{props.canService ? PAGE.emptyOfficer : PAGE.emptyMember}</p>
             {props.canService && <div className="actions"><button className="psv-btn" onClick={props.onNew}><PaperIcon name="plus" />{PAGE.newEvent}</button></div>}
           </div>
         ) : evF.length === 0 ? (
           <div className="psv-calm">
-            <span className="art"><PaperIcon name="search" /></span>
+            <PaperArt name="search" tone="butter" className="lg" />
             <div><h4>{PAGE.noMatch}</h4><p>{PAGE.noMatchLine}</p>
               <button className="psv-btn sm ghost" onClick={() => props.setSearch("")}>{PAGE.clear}</button></div>
           </div>
@@ -441,7 +442,7 @@ export function PaperService(props: {
         <div className="psv-loading"><LoadingSpinner size="md" tone="dusk" label="Loading members" /></div>
       ) : rosF.length === 0 ? (
         <div className="psv-calm">
-          <span className="art"><PaperIcon name="search" /></span>
+          <PaperArt name="search" tone="butter" className="lg" />
           <div><h4>{PAGE.noMembers}</h4><p>{PAGE.noMembersLine}</p></div>
         </div>
       ) : (

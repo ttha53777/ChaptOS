@@ -70,9 +70,6 @@ header.dash-toolbar .pty-crumb {
   box-shadow: 0 0 0 1px var(--gold-bg), var(--shadow); padding: 20px 22px; position: relative; overflow: hidden;
   display: flex; align-items: center; gap: 22px; }
 .dash .pty-needs::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--gold); }
-.dash .pty-needs .nd-icon { flex-shrink: 0; width: 42px; height: 42px; border-radius: 11px; background: var(--gold-bg);
-  display: grid; place-items: center; color: var(--gold); }
-.dash .pty-needs .nd-icon svg { width: 20px; height: 20px; }
 .dash .pty-needs .nd-body { min-width: 0; flex: 1; }
 .dash .pty-needs .nd-tag { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
 .dash .pty-needs .nd-title { font-family: var(--serif); font-weight: 500; font-size: 19px; color: var(--ink); margin-top: 4px; line-height: 1.2; }
@@ -173,9 +170,6 @@ header.dash-toolbar .pty-crumb {
 /* ── Empty state ─────────────────────────────────────────────────────────────── */
 .dash .pty-empty { border: 1px solid var(--line); border-radius: 12px; background: var(--card); box-shadow: var(--shadow);
   padding: 48px 24px; text-align: center; }
-.dash .pty-empty .ic { width: 52px; height: 52px; border-radius: 14px; margin: 0 auto 14px; display: grid; place-items: center;
-  background: var(--vio-bg); color: var(--vio); }
-.dash .pty-empty .ic svg { width: 24px; height: 24px; }
 .dash .pty-empty .t { font-family: var(--serif); font-weight: 500; font-size: 18px; color: var(--ink); }
 .dash .pty-empty .h { font-size: 12.5px; color: var(--faint); margin-top: 6px; }
 

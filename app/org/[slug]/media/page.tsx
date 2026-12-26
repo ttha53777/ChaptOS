@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "../../../components/Sidebar";
 import { LoadingSpinner } from "../../../components/dashboard/primitives";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import { PaperIcon, type PaperIconName } from "../../../components/paper/PaperIcon";
 import { useToast } from "../../../components/dashboard/Toast";
 import { useChapter } from "../../../context/ChapterContext";
@@ -126,11 +127,11 @@ export default function InstagramPage() {
         <section className="igp-brief">
           <div><p className="igp-kick"><span className="chip">{kickerChip(today)}</span> Content calendar{currentUser?.org?.instagramHandle && <> · @{currentUser.org.instagramHandle}</>}</p>
             <h1>What’s <span className="igp-hi">going out.</span></h1>
-            <div className="igp-digest">{igTaskList.length > 0 && <span className="igp-aichip"><PaperIcon name="spark" />Digest</span>}<p>{loading ? "Loading your content calendar…" : <Digest tasks={igTaskList} today={today} />}</p></div>
+            <div className="igp-digest">{igTaskList.length > 0 && <span className="igp-aichip"><PaperIcon name="spark" />Digest</span>}<p>{loading ? (failedLoading ? "Your content calendar didn’t load." : "Loading your content calendar…") : <Digest tasks={igTaskList} today={today} />}</p></div>
           </div>
           <div className="igp-head-actions">{canManage && <button className="igp-btn" onClick={() => openCreate()}><PaperIcon name="plus" />Add post</button>}<button className="igp-ask" onClick={() => window.dispatchEvent(new CustomEvent("chapt:ask", { detail: { q: ASK_NEXT } }))}><PaperIcon name="spark" />Ask what to post next<kbd>⌘K</kbd></button></div>
         </section>
-        {loading ? <div className="igp-loading">{failedLoading ? <p role="alert">{loadError ?? SAY.loadFail}</p> : <LoadingSpinner label="Loading posts" tone="dusk" />}<button className="igp-btn soft" disabled={loadRetrying} onClick={async () => { setLoadRetrying(true); try { await refreshChapterData(); } catch { toast.error(SAY.retryFail); } finally { setLoadRetrying(false); } }}>{loadRetrying ? "Retrying…" : "Retry loading"}</button></div> : !igTaskList.length ? <section className="igp-empty">
+        {loading ? <div className="igp-loading">{failedLoading ? <><PaperArt name="warn" tone="rose" className="lg" /><p role="alert">{loadError ?? SAY.loadFail}</p></> : <LoadingSpinner label="Loading posts" tone="dusk" />}<button className="igp-btn soft" disabled={loadRetrying} onClick={async () => { setLoadRetrying(true); try { await refreshChapterData(); } catch { toast.error(SAY.retryFail); } finally { setLoadRetrying(false); } }}>{loadRetrying ? "Retrying…" : "Retry loading"}</button></div> : !igTaskList.length ? <section className="igp-empty">
           <div className="art"><InstagramSnapshot type="Story" developing /><InstagramSnapshot type="Carousel" /><InstagramSnapshot type="Reel" developing /></div><h3>No posts on the calendar.</h3><p>Plan the chapter’s feed a few weeks out — each post gets a date and a format, and can promote an event so nobody forgets to hype it.</p>
           {canManage ? <><div className="igp-actions"><button className="igp-btn" onClick={() => openCreate()}><PaperIcon name="plus" />Plan the first post</button></div><div className="igp-ideas"><p className="k">A first week of posts</p><div className="chips">{IDEAS.map(idea => <button key={idea.title} className={`igp-ty-${formatKey(idea.type)}`} onClick={() => openCreate(idea)}><i />{idea.title}</button>)}</div></div></> : <p>Ask an officer to plan the first post.</p>}
         </section> : <>
@@ -139,7 +140,7 @@ export default function InstagramPage() {
             <div className="igp-tabs" aria-label="Calendar view" role="group">{(["lanes", "month"] as const).map(v => <button key={v} aria-pressed={view === v} onClick={() => setView(v)}><PaperIcon name={v === "lanes" ? "menu" : "cal"} />{v === "lanes" ? "Lanes" : "Month"}</button>)}</div>
             <div className="igp-leg">{INSTAGRAM_TYPES.map(t => <span className={`igp-ty-${formatKey(t)}`} key={t}><i />{t}</span>)}</div>
           </div>
-          {!filtered.length ? <div className="igp-nomatch"><div className="calm"><span className="art"><PaperIcon name="search" /></span><div><h4>No posts match “{query}”.</h4><p>Search looks at titles and formats.</p><button className="igp-btn ghost small" style={{ marginTop: 12 }} onClick={() => setQuery("")}>Clear search</button></div></div></div> : view === "month" ? <InstagramMonth tasks={filtered} events={events} today={today} month={month} onMonth={setMonth} onSelect={openDetail} /> : <div>{LANES.map(lane => {
+          {!filtered.length ? <div className="igp-nomatch"><div className="calm"><PaperArt name="search" tone="butter" className="lg" /><div><h4>No posts match “{query}”.</h4><p>Search looks at titles and formats.</p><button className="igp-btn ghost small" style={{ marginTop: 12 }} onClick={() => setQuery("")}>Clear search</button></div></div></div> : view === "month" ? <InstagramMonth tasks={filtered} events={events} today={today} month={month} onMonth={setMonth} onSelect={openDetail} /> : <div>{LANES.map(lane => {
             const posts = lanePosts(filtered, lane.id, today);
             return posts.length ? <section key={lane.id} id={`igp-lane-${lane.id}`} className="igp-lane"><div className={`igp-lh igp-ln-${lane.id}`}><span className="dot" /><h2>{lane.label}</h2><span className="sub">{lane.note}</span><span className="rule" /><span className="cnt">{postCount(posts.length)}</span></div><div className="igp-list">{posts.map(task => <InstagramPostCard key={task.id} task={task} lane={lane.id} today={today} canManage={canManage} busy={busy} selected={task.id === selectedId} fresh={task.id === freshId} linkedEventTitle={eventFor(task)?.title} onSelect={openDetail} onEdit={p => openDetail(p, true)} onDelete={askDelete} onComplete={markPosted} />)}</div></section> : null;
           })}</div>}

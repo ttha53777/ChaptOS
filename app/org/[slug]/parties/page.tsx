@@ -12,6 +12,7 @@ import { requestJson } from "../../../lib/api";
 import { todayStr } from "../../../lib/dates";
 import { ScheduleFields, initialSchedule, scheduleFromValue, type ScheduleValue } from "../../../components/timeline/ScheduleFields";
 import { scheduleDate, type Schedule } from "@/lib/calendar-feed/schedule";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import { PaperIcon } from "../../../components/paper/PaperIcon";
 import "../../../components/dashboard/dashboard-ledger.css";
 import "./parties-ledger.css";
@@ -716,9 +717,7 @@ export default function PartiesPage() {
                   <div className="pty-needs">
                     <svg className="flap" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 L50 34 L100 0" /></svg>
                     <span className="seal" aria-hidden="true">{orgInitials(orgName)}</span>
-                    <div className="nd-icon">
-                      <PaperIcon name="clock" className="pp-ic" />
-                    </div>
+                    <PaperArt name="clock" tone="rose" className="nd-art" />
                     <div className="nd-body">
                       <div className="nd-tag">{heroTag(heroParty.date, localToday())}</div>
                       <div className="nd-title">{heroParty.name}</div>

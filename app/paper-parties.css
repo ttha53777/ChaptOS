@@ -80,11 +80,7 @@ html[data-aesthetic="paper"] .dash .pty-needs .seal {
   background: var(--pp-rose); border: 1.5px solid var(--ink); display: grid; place-items: center;
   font-family: var(--pty-display); font-weight: 700; font-size: .6rem; color: var(--pp-note-ink); filter: var(--pp-note-filter);
 }
-html[data-aesthetic="paper"] .dash .pty-needs .nd-icon {
-  width: 52px; height: 52px; border-radius: 15px; background: var(--pp-rose); color: var(--pp-note-ink);
-  border: 1.5px solid var(--pp-note-ink); transform: rotate(-5deg); filter: var(--pp-note-filter);
-}
-html[data-aesthetic="paper"] .dash .pty-needs .nd-icon svg { width: 24px; height: 24px; }
+html[data-aesthetic="paper"] .dash .pty-needs .nd-art { width: 56px; height: 56px; }
 html[data-aesthetic="paper"] .dash .pty-needs .nd-tag { font-family: var(--pty-mono); font-size: .66rem; letter-spacing: .1em; color: var(--pp-rose-ink); }
 html[data-aesthetic="paper"] .dash .pty-needs .nd-title { margin-top: 3px; font-family: var(--pty-display); font-weight: 600; font-size: 1.5rem; letter-spacing: -.03em; line-height: 1.15; }
 html[data-aesthetic="paper"] .dash .pty-needs .nd-meta { margin-top: 4px; font-size: .88rem; color: var(--ink-soft); line-height: 1.5; }

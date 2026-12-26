@@ -228,20 +228,11 @@ html[data-aesthetic="paper"] .psv-holes .short { margin-left: auto; font-family:
 /* ── states ──────────────────────────────────────────────────────────────────── */
 html[data-aesthetic="paper"] .psv-loading { display: flex; justify-content: center; padding: 80px 0; }
 html[data-aesthetic="paper"] .psv-empty { margin-top: 22px; padding: 34px 30px 30px; text-align: center; border: 1.5px dashed var(--line-med); border-radius: 30px; }
-html[data-aesthetic="paper"] .psv-empty .art {
-  width: 78px; height: 78px; margin: 0 auto; border-radius: 22px; display: grid; place-items: center;
-  background: var(--pp-mint); color: var(--pp-note-ink); border: 1.5px solid var(--pp-note-ink); transform: rotate(-5deg); filter: var(--pp-note-filter);
-}
-html[data-aesthetic="paper"] .psv-empty .art svg { width: 34px; height: 34px; }
+html[data-aesthetic="paper"] .psv-empty .pp-art { margin: 0 auto; }
 html[data-aesthetic="paper"] .psv-empty h3 { margin-top: 16px; font-family: var(--font-fraunces); font-weight: 600; font-size: 1.5rem; letter-spacing: -.03em; color: var(--ink); }
 html[data-aesthetic="paper"] .psv-empty p { margin: 8px auto 0; max-width: 52ch; color: var(--ink-soft); font-size: .92rem; }
 html[data-aesthetic="paper"] .psv-empty .actions { display: flex; justify-content: center; margin-top: 22px; }
 html[data-aesthetic="paper"] .psv-calm { margin-top: 20px; display: flex; gap: 16px; align-items: center; padding: 6px 4px 4px; }
-html[data-aesthetic="paper"] .psv-calm .art {
-  width: 64px; height: 64px; flex: none; border-radius: 20px; display: grid; place-items: center; transform: rotate(-4deg);
-  background: var(--pp-butter-soft); border: 1.5px solid var(--pp-butter-bd); color: var(--pp-butter-ink);
-}
-html[data-aesthetic="paper"] .psv-calm .art svg { width: 30px; height: 30px; }
 html[data-aesthetic="paper"] .psv-calm h4 { font-family: var(--font-fraunces); font-size: 1.12rem; font-weight: 600; letter-spacing: -.022em; color: var(--ink); }
 html[data-aesthetic="paper"] .psv-calm p { font-size: .88rem; color: var(--ink-soft); margin-top: 3px; line-height: 1.5; }
 html[data-aesthetic="paper"] .psv-calm .psv-btn { margin-top: 12px; }

@@ -288,8 +288,6 @@ html[data-theme="dusk"] .igp-hi::before{opacity:var(--pp-mark-op,.42)}
 
 /* "no match" — the mock's calm block */
 .igp-nomatch .calm{display:flex; gap:16px; align-items:center; padding:6px 4px 4px; text-align:left}
-.igp-nomatch .calm .art{width:64px; height:64px; flex:none; border-radius:20px; display:grid; place-items:center; background:var(--butter-soft); border:1.5px solid var(--butter-bd); color:var(--butter-ink); transform:rotate(-4deg)}
-.igp-nomatch .calm .art .pp-ic{width:30px; height:30px}
 .igp-nomatch .calm h4{font-family:var(--display); font-size:1.12rem; font-weight:600; letter-spacing:-.022em}
 .igp-nomatch .calm p{font-size:.88rem; color:var(--ink-2); margin-top:3px; line-height:1.5; max-width:52ch}
 
