@@ -1411,7 +1411,7 @@ export default function Home() {
     const cacheKey = `chaptos_digest_narration:${digestKey}`;
     try {
       const stored = localStorage.getItem(cacheKey);
-      if (stored) { setDigestNarration(stored); return; } // persisted — no API call
+      if (stored) { setDigestNarration(stored); setDigestNarrationLoading(false); return; } // persisted — no API call
     } catch { /* localStorage unavailable — fall through to fetch */ }
 
     const controller = new AbortController();
@@ -1430,7 +1430,8 @@ export default function Home() {
         if (text) { try { localStorage.setItem(cacheKey, text); } catch { /* ignore */ } }
       })
       .catch(() => { /* network/abort — leave narration absent, card still renders */ })
-      .finally(() => setDigestNarrationLoading(false));
+      // A superseded request must not end the wait: its replacement is still running.
+      .finally(() => { if (!controller.signal.aborted) setDigestNarrationLoading(false); });
 
     return () => controller.abort();
   }, [digestKey, digestHasSignal, weekRange, weeklyDigest, igEnabled, calendarLoaded, loadedSections]);
