@@ -6,11 +6,10 @@
 }
 .dash .set-section .wf-dues.on { border-style: solid; border-color: var(--ink); background: color-mix(in oklab, var(--pp-butter-soft) 70%, var(--card)); }
 .dash .set-section .wf-dues-tile {
-  width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0;
-  background: var(--pp-butter); border: 1.5px solid var(--ink); color: #26211B;
+  width: 28px; height: 28px; display: grid; place-items: center; flex-shrink: 0; color: var(--pp-butter-ink);
 }
-.dash .set-section .wf-dues-tile svg { width: 18px; height: 18px; }
-.dash .set-section .wf-dues:not(.on) .wf-dues-tile { background: var(--card-3); }
+.dash .set-section .wf-dues-tile svg { width: 24px; height: 24px; }
+.dash .set-section .wf-dues:not(.on) .wf-dues-tile { color: var(--muted); }
 .dash .set-section .wf-dues-tx { flex: 1; min-width: 0; }
 .dash .set-section .wf-dues-tx b { display: block; font: 650 .9rem var(--sans); }
 .dash .set-section .wf-dues-tx small { color: var(--muted); font-size: .78rem; }

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Modal } from "../../../../components/dashboard/primitives";
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import { useChapter } from "../../../../context/ChapterContext";
 import { requestJson } from "../../../../lib/api";
 import { orgHref } from "@/lib/org-paths";
@@ -48,9 +49,7 @@ export function DangerZone({ onError, memberCount }: { onError: (msg: string) =>
   return (
     <>
       <section className="id-danger" aria-labelledby="id-dz">
-        <div className="ic">
-          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.44c-.8.08-1.57.18-2.34.32a.75.75 0 0 0 .27 1.48l.15-.03.84 10.06A2.75 2.75 0 0 0 7.66 18.5h4.68a2.75 2.75 0 0 0 2.74-2.48l.84-10.06.15.03a.75.75 0 0 0 .27-1.48c-.77-.14-1.55-.24-2.34-.32v-.44A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.67.02 2.5.07v-.32c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.32C8.33 4.02 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clipRule="evenodd" /></svg>
-        </div>
+        <PaperArt name="trash" tone="rose" />
         <div className="tx">
           <h3 id="id-dz">{C.title}</h3>
           <p>

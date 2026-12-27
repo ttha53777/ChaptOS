@@ -179,8 +179,7 @@
   margin-top: 22px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; border-radius: 16px;
   background: var(--pp-rose-soft); border: 1.5px solid var(--pp-rose-ink); box-shadow: 4px 4px 0 var(--pp-rose);
 }
-.id-danger .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: var(--card); border: 1.5px solid var(--pp-rose-ink); color: var(--pp-rose-ink); }
-.id-danger .ic svg { width: 20px; height: 20px; }
+.id-danger .pp-art { width: 52px; height: 52px; }
 .id-danger .tx { flex: 1; min-width: 220px; }
 .id-danger h3 { margin: 0 0 2px; font: 620 1.05rem var(--id-display); letter-spacing: -.02em; color: var(--pp-rose-ink); }
 .id-danger p { margin: 0; color: var(--ink-soft); font-size: .86rem; max-width: 56ch; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../../../../components/dashboard/primitives";
 import { requestJson } from "../../../../lib/api";
@@ -225,6 +226,7 @@ export function CustomMetricsSection({
 
       {defs.length === 0 && !showNew && (
         <div className="sc-empty">
+          <PaperArt name="bars" tone="mint" />
           <div className="t">{C.emptyTitle}</div>
           <div className="h">{C.emptyHint}</div>
         </div>

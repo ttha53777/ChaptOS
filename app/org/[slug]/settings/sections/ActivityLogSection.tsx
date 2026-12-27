@@ -1,5 +1,6 @@
 "use client";
 
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import React, { useCallback, useEffect, useState } from "react";
 import { orgFetch } from "../../../../lib/api";
 import {
@@ -62,6 +63,7 @@ export function ActivityLogSection({
   if (forbidden) {
     return (
       <div className="sc-empty" style={{ borderStyle: "solid", borderColor: "var(--gold-bg)", background: "var(--gold-bg)" }}>
+        <PaperArt name="lock" tone="butter" />
         <div className="t" style={{ color: "var(--gold)" }}>{C.forbiddenTitle}</div>
         <div className="h">{C.forbiddenHint}</div>
       </div>
@@ -85,7 +87,7 @@ export function ActivityLogSection({
       {loading ? (
         <div className="py-8 text-center sc-note">{C.loading}</div>
       ) : rows.length === 0 ? (
-        <div className="sc-empty"><div className="t">{C.empty}</div></div>
+        <div className="sc-empty"><PaperArt name="ledger" tone="sky" /><div className="t">{C.empty}</div></div>
       ) : (
         <div className="sc-card">
           <div className="max-h-[60vh] overflow-y-auto">

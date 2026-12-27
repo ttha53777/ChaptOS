@@ -87,6 +87,7 @@
 .ac-can.view { color: var(--faint); }
 .ac-chev { width: 15px; height: 15px; color: var(--faint); transition: transform .2s var(--ac-spring), color .15s; }
 .ac-empty { padding: 34px 20px; text-align: center; color: var(--muted); }
+.ac-empty .pp-art { width: 56px; height: 56px; margin: 0 auto 10px; }
 .ac-empty b { display: block; font: 650 1.05rem var(--ac-display); color: var(--ink); margin-bottom: 4px; }
 
 /* ── By area ──────────────────────────────────────────────────────────────── */
@@ -136,7 +137,7 @@
 }
 .ac-exit.del { --ei: var(--pp-rose-ink); --e: var(--pp-rose); --es: var(--pp-rose-soft); }
 .ac-exit-top { display: flex; align-items: center; gap: 11px; }
-.ac-exit-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--card); border: 1.5px solid var(--ei); color: var(--ei); }
+.ac-exit-top .pp-art { width: 48px; height: 48px; }
 .ac-exit h4 { margin: 0; font: 650 1.02rem var(--ac-display); letter-spacing: -.02em; color: var(--ei); }
 .ac-exit p { margin: 0; color: var(--ink-soft); font-size: .84rem; }
 .ac-scope { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -226,7 +227,9 @@
 
 .ac-master { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px; background: var(--card); border: 1.5px solid var(--line-med); transition: border-color .15s, background .2s; }
 .ac-master.on { border-color: var(--ink); background: color-mix(in oklab, var(--pp-lilac-soft) 70%, var(--card)); }
-.ac-tile { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; background: var(--pp-lilac); border: 1.5px solid var(--ink); color: #26211B; }
+.ac-tile { width: 28px; height: 28px; display: grid; place-items: center; flex-shrink: 0; color: var(--muted); }
+.ac-tile svg { width: 24px; height: 24px; }
+.ac-master.on .ac-tile { color: var(--pp-lilac-ink); }
 .ac-master-tx { flex: 1; min-width: 0; }
 .ac-master-tx b { display: block; font: 650 .9rem var(--sans); }
 .ac-master-tx small { color: var(--muted); font-size: .78rem; }

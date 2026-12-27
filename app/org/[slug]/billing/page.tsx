@@ -20,6 +20,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Sidebar } from "../../../components/Sidebar";
 import { Modal, LoadingSpinner } from "../../../components/dashboard/primitives";
 import { btnDuskActionCls, btnDuskGhostCls, btnDuskPrimaryCls, inputDuskCls } from "../../../components/dashboard/styles";
+import { PaperArt } from "../../../components/paper/PaperArt";
 import { useToast } from "../../../components/dashboard/Toast";
 import { useChapter } from "../../../context/ChapterContext";
 import { useIsOrgAdmin } from "../../../hooks/useIsOrgAdmin";
@@ -225,6 +226,7 @@ export default function BillingPage() {
       <>
         <BillingHead />
         <section className="bl-wall">
+          <PaperArt name="lock" tone="butter" className="lg" />
           <h2>An org admin handles this</h2>
           <p>
             The subscription belongs to whoever set this organization up. Nothing about your
@@ -243,6 +245,7 @@ export default function BillingPage() {
       <>
         <BillingHead />
         <section className="bl-wall">
+          <PaperArt name="warn" tone="rose" className="lg" />
           <h2>Couldn&rsquo;t load billing</h2>
           <p>{loadError ?? "No billing information came back."}</p>
           <button className={btnDuskActionCls} onClick={() => { setLoading(true); void load(); }}>

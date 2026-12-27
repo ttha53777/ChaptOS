@@ -1,5 +1,6 @@
 "use client";
 
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useChapter } from "../../../../context/ChapterContext";
 import { requestJson } from "../../../../lib/api";
@@ -121,6 +122,7 @@ export function MemberFieldsSection({
       <div className="space-y-2">
         {draft.length === 0 && (
           <div className="sc-empty">
+            <PaperArt name="form" tone="lilac" />
             <div className="t">{C.emptyTitle}</div>
             <div className="h">{C.emptyHint}</div>
           </div>

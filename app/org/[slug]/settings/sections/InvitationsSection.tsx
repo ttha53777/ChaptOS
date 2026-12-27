@@ -1,5 +1,6 @@
 "use client";
 
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import Link from "next/link";
 import { useOrgPath } from "../../../../hooks/useOrgPath";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -290,6 +291,7 @@ export function InvitationsSection({
           <p className="sc-note">Loading…</p>
         ) : invites.length === 0 ? (
           <div className="sc-empty">
+            <PaperArt name="link" tone="sky" />
             <div className="t">{showInactive ? "No invite links yet" : "No active invite links"}</div>
             <div className="h">Generate one above to start inviting {memberWord}.</div>
           </div>

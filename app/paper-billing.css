@@ -203,6 +203,7 @@ html[data-aesthetic="paper"] .dash-billing .bl-wall {
   margin-top: 26px; padding: 28px; max-width: 640px; background: transparent;
   border: 1.5px dashed var(--line-med); border-radius: 30px;
 }
+html[data-aesthetic="paper"] .dash-billing .bl-wall .pp-art { margin: 0 0 14px; }
 html[data-aesthetic="paper"] .dash-billing .bl-wall h2 { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 1.5rem; letter-spacing: -.03em; }
 html[data-aesthetic="paper"] .dash-billing .bl-wall p { margin: 8px 0 0; font-size: .92rem; line-height: 1.55; color: var(--ink-soft); }
 html[data-aesthetic="paper"] .dash-billing .bl-wall .bl-wall-sub { font-size: .84rem; color: var(--muted) !important; }

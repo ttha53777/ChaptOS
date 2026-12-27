@@ -5,6 +5,7 @@ import { useChapter } from "../../../../context/ChapterContext";
 import { useOrgPath } from "../../../../hooks/useOrgPath";
 import { LeaveOrgModal } from "../../../../components/LeaveOrgModal";
 import { DeleteAccountModal } from "../../../../components/DeleteAccountModal";
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import { PaperIcon } from "../../../../components/paper/PaperIcon";
 import { requestJson } from "../../../../lib/api";
 import { avatarDisplayUrl } from "@/lib/avatar";
@@ -211,7 +212,7 @@ export function AccountsSection({
     .filter(g => g.list.length);
 
   const byPerson = groups.length === 0 ? (
-    <div className="ac-roster"><div className="ac-empty"><b>Nobody matches</b>Try a different name, or clear the filter.</div></div>
+    <div className="ac-roster"><div className="ac-empty"><PaperArt name="search" tone="sky" /><b>Nobody matches</b>Try a different name, or clear the filter.</div></div>
   ) : groups.map(({ t, list }) => (
     <div key={t.id}>
       <div className="ac-grp-h" style={{ "--s": `var(--pp-${t.tone})` } as React.CSSProperties}><i />{t.title}<span>{list.length}</span></div>
@@ -332,7 +333,7 @@ export function AccountsSection({
           <div className="ac-exits">
             <div className="ac-exit">
               <div className="ac-exit-top">
-                <span className="ac-exit-ic"><PaperIcon name="out" className="ac-ic" /></span>
+                <PaperArt name="door" tone="butter" />
                 <h4>Leave this chapter</h4>
               </div>
               <div className="ac-scope">
@@ -344,7 +345,7 @@ export function AccountsSection({
             </div>
             <div className="ac-exit del">
               <div className="ac-exit-top">
-                <span className="ac-exit-ic"><PaperIcon name="trash" className="ac-ic" /></span>
+                <PaperArt name="trash" tone="rose" />
                 <h4>Delete my account</h4>
               </div>
               <div className="ac-scope">

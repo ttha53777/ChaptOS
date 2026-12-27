@@ -1,5 +1,6 @@
 "use client";
 
+import { PaperArt } from "../../../../components/paper/PaperArt";
 import React, { useState, useEffect } from "react";
 import { Modal } from "../../../../components/dashboard/primitives";
 import { useChapter } from "../../../../context/ChapterContext";
@@ -164,6 +165,7 @@ export function SemestersSection({
           <div className="py-8 text-center sc-note">{C.loading}</div>
         ) : semesters.length === 0 ? (
           <div className="sc-empty">
+            <PaperArt name="event" tone="sky" />
             <div className="t">{C.emptyTitle}</div>
             <div className="h">{C.emptyHint}</div>
           </div>
