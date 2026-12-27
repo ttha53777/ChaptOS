@@ -112,10 +112,18 @@ html[data-aesthetic="paper"] .chat-root .res .av {
   width: 30px; height: 30px; background: var(--pp-lilac); color: var(--pp-note-ink); font-family: var(--font-geist-sans);
   font-size: 10.5px; font-weight: 700; border: 1.5px solid rgba(38,33,27,.08);
 }
-html[data-aesthetic="paper"] .chat-root .res .glyph {
-  width: 30px; height: 30px; border-radius: 10px; background: var(--paper-2); border: 1.5px solid var(--line); color: var(--ink-soft);
-}
-html[data-aesthetic="paper"] .chat-root .res.sel .glyph { background: var(--pp-lilac-soft); border-color: var(--pp-lilac-bd); color: var(--pp-lilac-ink); }
+/* A record's icon is a plain line drawing in its kind's color, never a box.
+   Same colors as the which-part tiles (chat/area-glyphs.tsx). */
+html[data-aesthetic="paper"] .chat-root .glyph { --kc: var(--pp-lilac-ink); border-radius: 0; background: none; border: 0; color: var(--kc); }
+html[data-aesthetic="paper"] .chat-root .glyph:is([data-kind="money"], [data-kind="dues"], [data-kind="treasury"]) { --kc: var(--pp-butter-ink); }
+html[data-aesthetic="paper"] .chat-root .glyph:is([data-kind="timeline"], [data-kind="service"]) { --kc: var(--pp-sky-ink); }
+html[data-aesthetic="paper"] .chat-root .glyph:is([data-kind="task"], [data-kind="tasks"], [data-kind="programming"]) { --kc: var(--pp-peach-ink); }
+html[data-aesthetic="paper"] .chat-root .glyph[data-kind="attendance"] { --kc: var(--pp-mint-ink); }
+html[data-aesthetic="paper"] .chat-root .glyph:is([data-kind="roster"], [data-kind="person"], [data-kind="instagram"], [data-kind="parties"]) { --kc: var(--pp-rose-ink); }
+html[data-aesthetic="paper"] .chat-root .res .glyph { width: 30px; height: 30px; }
+html[data-aesthetic="paper"] .chat-root :is(.res, .appr-row) .glyph svg { width: 21px; height: 21px; }
+html[data-aesthetic="paper"] .chat-root .peek-id .glyph { width: 32px; height: 32px; }
+html[data-aesthetic="paper"] .chat-root .peek-id .glyph svg { width: 28px; height: 28px; }
 html[data-aesthetic="paper"] .chat-root .res .t { font-weight: 600; font-size: 14px; }
 html[data-aesthetic="paper"] .chat-root .res .s { color: var(--muted); }
 html[data-aesthetic="paper"] .chat-root .res .val { color: var(--ink); }
@@ -412,7 +420,6 @@ html[data-aesthetic="paper"] .chat-root .peek-id .av {
   border-radius: 50%; background: var(--pp-lilac); color: var(--pp-note-ink); font-family: var(--font-geist-sans); font-weight: 700;
   border: 1.5px solid rgba(38,33,27,.08);
 }
-html[data-aesthetic="paper"] .chat-root .peek-id .glyph { background: var(--paper-2); border: 1.5px solid var(--line); color: var(--ink-soft); }
 /* an event's card leads with its date stub, a size up from the row's, tilted like it was just torn off */
 html[data-aesthetic="paper"] .chat-root .peek-id .ev-stub { width: 52px; transform: rotate(-3deg); box-shadow: 3px 3px 0 var(--sc); }
 html[data-aesthetic="paper"] .chat-root .peek-id .ev-stub .mon { font-size: 10px; padding: 2px 0; }
@@ -461,10 +468,10 @@ html[data-aesthetic="paper"] .chat-root .inbox-sec > .lbl .date { order: 2; marg
 html[data-aesthetic="paper"] .chat-root .appr { border: 1.5px solid var(--line); border-radius: 14px; }
 html[data-aesthetic="paper"] .chat-root .appr:hover { border-color: var(--line-med); }
 html[data-aesthetic="paper"] .chat-root .appr.open { border-color: var(--ink); box-shadow: 3px 3px 0 var(--pp-lilac); }
-html[data-aesthetic="paper"] .chat-root .appr-row .glyph { border-radius: 10px; background: var(--paper-2); border: 1.5px solid var(--line); color: var(--ink-soft); }
 html[data-aesthetic="paper"] .chat-root .appr-row .t { font-weight: 600; }
 html[data-aesthetic="paper"] .chat-root .appr-row .s { color: var(--muted); }
 html[data-aesthetic="paper"] .chat-root .permpill { border: 1.5px solid var(--line); background: var(--paper-2); font-weight: 600; border-radius: 6px; }
+html[data-aesthetic="paper"] .chat-root .inbox-empty .pp-art { width: 56px; height: 56px; margin: 0 auto 12px; }
 html[data-aesthetic="paper"] .chat-root .inbox-empty .note { color: var(--muted); }
 
 @media (max-width: 600px) {
@@ -556,7 +563,8 @@ html[data-aesthetic="paper"] .chat-root .askback .ab-qt small { font-family: var
 html[data-aesthetic="paper"] .chat-root .shp-miss { border: 1.5px dashed var(--line-med); background: var(--paper-2); }
 html[data-aesthetic="paper"] .chat-root .lk { border-top: 1px dashed var(--line-med); font-family: var(--font-geist-sans); font-size: 13.4px; animation-timing-function: var(--pp-ease-spring); }
 html[data-aesthetic="paper"] .chat-root .lk:first-child { border-top: 0; }
-html[data-aesthetic="paper"] .chat-root .lk .g { background: var(--card); border: 1.5px solid var(--line-med); color: var(--muted); }
+html[data-aesthetic="paper"] .chat-root .lk .g { border: 0; border-radius: 0; background: none; color: var(--ink-soft); }
+html[data-aesthetic="paper"] .chat-root .lk .g svg { width: 17px; height: 17px; }
 html[data-aesthetic="paper"] .chat-root .lk .w small { font-family: var(--font-geist-mono); color: var(--muted); }
 html[data-aesthetic="paper"] .chat-root .lk .z { font-family: var(--font-geist-mono); color: var(--muted); }
 html[data-aesthetic="paper"] .chat-root .nomatch { top: 4px; border: 2.5px solid var(--muted); color: var(--muted); font-family: var(--font-geist-mono); font-size: 11.2px; animation-timing-function: var(--pp-ease-spring); }

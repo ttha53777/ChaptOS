@@ -76,9 +76,9 @@ html[data-aesthetic="paper"] .chat-root .slip {
   border: 1.5px solid var(--tone-bd); background: var(--tone-soft);
 }
 html[data-aesthetic="paper"] .chat-root .slip-g {
-  width: 28px; height: 28px; flex: none; display: grid; place-items: center; border-radius: 9px;
-  background: var(--tone); border: 1.5px solid var(--ink); color: var(--pp-note-ink, #26211B);
+  width: 26px; height: 26px; flex: none; display: grid; place-items: center; color: var(--tone-ink);
 }
+html[data-aesthetic="paper"] .chat-root .slip-g svg { width: 21px; height: 21px; }
 html[data-aesthetic="paper"] .chat-root .slip-tx { flex: 1; min-width: 18ch; font-family: var(--font-geist-sans); font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); }
 html[data-aesthetic="paper"] .chat-root .slip-tx b { display: block; font-weight: 600; color: var(--ink); }
 html[data-aesthetic="paper"] .chat-root .slip-act {
@@ -91,7 +91,7 @@ html[data-aesthetic="paper"] .chat-root .slip-act:hover { transform: translate(-
 html[data-aesthetic="paper"] .chat-root .slip-act svg { width: 13px; height: 13px; }
 /* Dashed: the user's own doing (Stop), nothing went wrong. */
 html[data-aesthetic="paper"] .chat-root .slip.dash { border-style: dashed; border-color: var(--line-med); background: none; }
-html[data-aesthetic="paper"] .chat-root .slip.dash .slip-g { background: var(--card); border-color: var(--line-med); color: var(--muted); }
+html[data-aesthetic="paper"] .chat-root .slip.dash .slip-g { color: var(--muted); }
 html[data-aesthetic="paper"] .chat-root .slip.dash .slip-act { box-shadow: 2px 2px 0 var(--pp-sky); }
 
 @media (max-width: 640px) {
@@ -115,8 +115,7 @@ html[data-aesthetic="paper"] .chat-root .ent-av {
   background: var(--pp-lilac); color: var(--pp-note-ink); font-size: 8px; font-weight: 700; letter-spacing: -.02em;
 }
 html[data-aesthetic="paper"] .chat-root .ent-g {
-  width: 17px; height: 17px; border-radius: 6px; display: grid; place-items: center; flex: none;
-  background: var(--card); border: 1px solid var(--line-med); color: var(--ink-soft);
+  width: 17px; height: 17px; display: grid; place-items: center; flex: none; color: var(--ink-soft);
 }
 
 /* Shared: the dark-on-ink button the new blocks end with */
@@ -224,10 +223,11 @@ html[data-aesthetic="paper"] .chat-root .sp-perm.no { color: var(--pp-peach-ink)
 
 /* ── Decline ──────────────────────────────────────────────────────────────── */
 html[data-aesthetic="paper"] .chat-root .dc {
-  display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; margin-top: 12px; padding: 13px 14px;
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; margin-top: 12px; padding: 13px 14px;
   border-radius: 16px; border: 1.5px dashed var(--line-med); background: var(--paper-2);
 }
-html[data-aesthetic="paper"] .chat-root .dc-g { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; border: 1.5px solid var(--line-med); background: var(--card); color: var(--muted); }
+html[data-aesthetic="paper"] .chat-root .dc-g { width: 28px; height: 28px; display: grid; place-items: center; color: var(--pp-sky-ink); }
+html[data-aesthetic="paper"] .chat-root .dc-g svg { width: 26px; height: 26px; }
 html[data-aesthetic="paper"] .chat-root .dc b { display: block; font-size: 14px; font-weight: 600; color: var(--ink); }
 html[data-aesthetic="paper"] .chat-root .dc p { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); text-wrap: pretty; }
 
@@ -240,7 +240,8 @@ html[data-aesthetic="paper"] .chat-root .ab-area {
 }
 html[data-aesthetic="paper"] .chat-root .ab-area:hover { transform: translate(-2px, -2px); box-shadow: 4px 4px 0 var(--c); }
 html[data-aesthetic="paper"] .chat-root .ab-area.on { background: var(--paper-2); box-shadow: inset 0 0 0 1.5px var(--ink); transform: none; }
-html[data-aesthetic="paper"] .chat-root .ab-area .g { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: var(--c); border: 1.5px solid var(--ink); color: var(--pp-note-ink); }
+html[data-aesthetic="paper"] .chat-root .ab-area .g { width: 26px; height: 26px; display: grid; place-items: center; color: var(--ci); }
+html[data-aesthetic="paper"] .chat-root .ab-area .g svg { width: 25px; height: 25px; }
 html[data-aesthetic="paper"] .chat-root .ab-area b { font-size: 14px; font-weight: 600; }
 html[data-aesthetic="paper"] .chat-root .ab-area .ln { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
 html[data-aesthetic="paper"] .chat-root .ab-area .sk { width: 100%; height: 26px; margin-top: 2px; }

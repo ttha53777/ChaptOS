@@ -79,15 +79,15 @@ const STARTERS = [
 // Desktop's welcome asks three whole questions that suit any org, dues or not.
 // The phone keeps STARTERS on its own landing (PhoneLanding).
 const DESK_STARTERS = [
-  { icon: <IcFlag size={15} />, tone: "var(--pp-butter)", q: "What's on my plate this week?" },
-  { icon: <IcCal size={15} />, tone: "var(--pp-sky)", q: "What's happening this week?" },
+  { icon: <IcFlag size={15} />, tone: "var(--pp-butter-ink)", q: "What's on my plate this week?" },
+  { icon: <IcCal size={15} />, tone: "var(--pp-sky-ink)", q: "What's happening this week?" },
 ] as const;
 // The third depends on whether the org has a meeting yet. On day one there are
 // no minutes to ask about, so whoever can add events is offered the first one
 // instead (Ask Chapt asks the type and date, then drafts it for approval).
 // Once a chapter meeting exists, booked or held, it asks about the last one.
-const LAST_MEETING_STARTER = { icon: <IcFile size={15} />, tone: "var(--pp-peach)", q: "What did we decide at the last meeting?" } as const;
-const FIRST_MEETING_STARTER = { icon: <IcPlus size={15} />, tone: "var(--pp-peach)", q: "Can you set up my first meeting?" } as const;
+const LAST_MEETING_STARTER = { icon: <IcFile size={15} />, tone: "var(--pp-peach-ink)", q: "What did we decide at the last meeting?" } as const;
+const FIRST_MEETING_STARTER = { icon: <IcPlus size={15} />, tone: "var(--pp-peach-ink)", q: "Can you set up my first meeting?" } as const;
 
 // The welcome → first message flight (desktop): the composer's spring.
 // How far below the thread's top edge a newest answer stops when followed —

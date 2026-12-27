@@ -39,7 +39,7 @@ export function PeekCardBody({ card, title, subtitle, kind, date, aside }: {
           ? <EventStub date={evDate} state={state ?? undefined} />
           : kind === "person"
           ? <span className="av">{initialsOf(title)}</span>
-          : <span className="glyph"><KindGlyph kind={kind} /></span>}
+          : <span className="glyph" data-kind={kind}><KindGlyph kind={kind} /></span>}
         <span className="peek-name">
           <span className="t">{title}</span>
           {subtitle && <span className="s">{subtitle}</span>}

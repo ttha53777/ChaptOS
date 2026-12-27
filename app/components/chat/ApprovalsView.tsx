@@ -10,6 +10,7 @@
 // server-signed proposal blob — see lib/services/chat-approval-service.ts).
 
 import { useEffect, useMemo, useState } from "react";
+import { PaperArt } from "../paper/PaperArt";
 import { orgFetch } from "../../lib/api";
 import { IcLock, IcTick, KindGlyph } from "./icons";
 
@@ -113,6 +114,7 @@ export function ApprovalsView() {
       {records === null && <div className="inbox-empty"><p className="note">Opening the record…</p></div>}
       {records !== null && shown.length === 0 && (
         <div className="inbox-empty">
+          <PaperArt name={failed ? "warn" : "ledger"} tone={failed ? "rose" : "lilac"} />
           <p className="note">
             {failed
               ? <>The record couldn&apos;t be opened — try again in a moment.</>

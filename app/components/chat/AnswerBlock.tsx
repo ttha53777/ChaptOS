@@ -121,7 +121,7 @@ function ResultRow({ row, selected, onAsk, onPeek, onNav, onIdea }: {
         // kind — the model has no reason to pick a kind for a recommendation,
         // so keying off it leaves a column of identical dots. KindGlyph already
         // understands screen-ish names (treasury, roster, timeline).
-        : <span className="glyph"><KindGlyph kind={glyphKind(row)} /></span>}
+        : <span className="glyph" data-kind={glyphKind(row)}><KindGlyph kind={glyphKind(row)} /></span>}
       <span className="rb">
         <span className="t">{title}</span>
         {state === "logged" && t && <TurnoutStrip t={t} />}
@@ -219,7 +219,7 @@ function AskBackBlock({ askback, onAsk }: { askback: AskBack; onAsk: (q: string)
                     key={`${area}-${ai}`}
                     type="button"
                     className={`ab-area${on ? " on" : ""}`}
-                    style={{ ["--c" as string]: tile.tone } as CSSProperties}
+                    style={{ ["--c" as string]: tile.tone, ["--ci" as string]: tile.ink } as CSSProperties}
                     aria-pressed={instant ? undefined : on}
                     onClick={() => tap(qi, q, chip)}
                   >

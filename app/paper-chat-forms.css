@@ -68,7 +68,7 @@ html[data-aesthetic="paper"] .chat-root .dr-tab {
 html[data-aesthetic="paper"] .chat-root .dr-tab i { color: var(--pp-note-ink); opacity: .7; }
 html[data-aesthetic="paper"] .chat-root .dr .dr-b { padding: 0; border: 1.5px solid var(--ink); border-radius: 14px; box-shadow: inset 0 5px 0 var(--c); }
 html[data-aesthetic="paper"] .chat-root .dr .dr-b .res:first-child { padding-top: 13px; }
-html[data-aesthetic="paper"] .chat-root .dr .res .glyph { background: var(--cs); border-color: var(--cb); color: var(--ci); }
+html[data-aesthetic="paper"] .chat-root .dr .res .glyph { color: var(--ci); }
 html[data-aesthetic="paper"] .chat-root .gp-r.sel { background: var(--pp-lilac-soft); }
 
 /* shared row bits */
